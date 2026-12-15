@@ -22,9 +22,9 @@ function spendLifeHTML(li){
   const lkParts = [['先天', L.base], ['牙齿/整形', L.perm], ['身材', L.fit], ['穿着', L.tmp], ['肉毒素', L.bt]].filter(([, v], i) => i === 0 || Math.abs(v) >= 0.1)
     .map(([l, v], i) => i === 0 ? `${l} ${Math.round(v)}` : `${l} ${fxTxt(v)}`).join(' ');
   return `<div>🛒 消费档次 <button class="btn small" onclick="showSpend()">调整 ⚡${ECOST_SPEND}</button>
-      <small>${li.cats ? (off.length ? off.join(' · ') : '全部"普通"（和同等收入、同样人口的家庭差不多）') + `<br>每季：${fxSummary(fx, li)}` : `${li.kind === 'parents' ? '住在父母家' : li.kind === 'board' ? '住校' : '单身服役'}：家里的开销不归你管，搬出去自己过以后才能选消费档次。`}</small></div>
-    <div>✨ 颜值 <b>${Math.round(S.a.looks)}</b>${Math.abs(L.v - S.a.looks) >= 0.5 ? `（按现在的安排，季末变成 ${Math.round(L.v)}）` : ''} <small>= ${lkParts}。每周运动 6 小时以上身材最好；牙齿矫正、整形是永久的，穿着打扮停了就没了。</small></div>
-    <div>🕯️ 寿命：今年的死亡风险约 <b>${pc(lf.p, lf.p < 0.1 ? 2 : 1)}</b> <small>（${S.year} 年 ${S.age} 岁的美国${sx}平均 ${pc(lf.avg, lf.avg < 0.1 ? 2 : 1)}；你是平均的 ${lf.hr.toFixed(2)} 倍：健康 ${Math.round(S.a.health)}，同龄人典型 ${Math.round(lf.ref)}${Math.abs(lf.cHR - 1) >= 0.01 ? `，医疗和饮食 ×${lf.cHR.toFixed(2)}` : ''}）。按今年的生命表，预计还能活约 <b>${Math.round(lf.e)}</b> 年（同龄人平均 ${Math.round(lf.eAvg)} 年）${S.ins ? ` · 🛡️ 寿险保额 ${money(S.ins.cover)}` : ''}</small></div>`;
+      <small>${li.cats ? (off.length ? off.join(' · ') : '全部"普通"') + `<br>每季：${fxSummary(fx, li)}` : `${li.kind === 'parents' ? '住在父母家' : li.kind === 'board' ? '住校' : '单身服役'}：家里的开销不归你管，搬出去自己过以后才能选消费档次。`}</small></div>
+    <div>✨ 颜值 <b>${Math.round(S.a.looks)}</b>${Math.abs(L.v - S.a.looks) >= 0.5 ? `（按现在的安排，季末变成 ${Math.round(L.v)}）` : ''} <small>= ${lkParts}</small> ${ib('looks', '颜值怎么变', '<p>每周运动 6 小时以上身材最好；牙齿矫正、整形是永久的，穿着打扮停了就没了。</p>')}</div>
+    <div>🕯️ 寿命：今年的死亡风险约 <b>${pc(lf.p, lf.p < 0.1 ? 2 : 1)}</b> <small>（同龄人 ${pc(lf.avg, lf.avg < 0.1 ? 2 : 1)}）· 预计还能活约 <b>${Math.round(lf.e)}</b> 年${S.ins ? ` · 🛡️ 寿险 ${money(S.ins.cover)}` : ''}</small> ${ib('life', '寿命怎么算', `<p>${S.year} 年 ${S.age} 岁的美国${sx}平均死亡风险 ${pc(lf.avg, lf.avg < 0.1 ? 2 : 1)}；你是平均的 ${lf.hr.toFixed(2)} 倍：健康 ${Math.round(S.a.health)}，同龄人典型 ${Math.round(lf.ref)}${Math.abs(lf.cHR - 1) >= 0.01 ? `，医疗和饮食 ×${lf.cHR.toFixed(2)}` : ''}。</p><p>按今年的生命表，预计还能活约 ${Math.round(lf.e)} 年（同龄人平均 ${Math.round(lf.eAvg)} 年）。</p>`)}</div>`;
 }
 
 // —— 消费安排（先选，再保存）

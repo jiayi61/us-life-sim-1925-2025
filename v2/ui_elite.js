@@ -27,23 +27,25 @@ const TODO_NAME = {
   amb: () => '🇺🇸 等新总统公布大使名单',
 };
 
-const favName = (c, f) => f === 'job' && c.lvl >= 2 ? (c.role === 'pol' ? '打招呼安排职位' : '直接安排职位') : FAVOR[f].name;
-function favPlanTxt(c){
-  const pl = favorJobPlan(c), who = c.g === 'F' ? '她' : '他';
-  if (!pl) return `💼 ${cTitle(c)}能直接给你安排职位，不过以你现在的学历和经历，${who}能安排的都不比你现在的工作好。`;
-  return `💼 ${cTitle(c)}开口就能直接给你安排职位（不用投简历、不用面试）：<b>${OCC[pl.k].titles[pl.lv]}</b>（${OCC[pl.k].name}），年薪约 <b>${money(pl.w)}</b>${c.role === 'pol' ? '——这就是"政治任命"' : ''}`;
+function showRefPick(id){
+  const c = contactBy(id); if (!c) return;
+  const os = refOptions(c).slice(0, 8), ta = taG(c.g);
+  openModal(`<h2>💼 请${esc(c.name)}推荐工作</h2>
+    <p class="hint">${cTitle(c)}能推荐${ta}那一行、和${ta}同级或低一级的职位：不用过简历筛选，这一季直接面试，"熟人推荐"加 ${os.length ? os[0].b : 0} 分。用掉一些情分（关系 −20），两年内不能再请${ta}帮忙。</p>
+    <table class="tbl">${os.map(o => `<tr><td>${OCC[o.k].icon} <b>${OCC[o.k].titles[o.lv]}</b> <small>${OCC[o.k].name}</small></td><td>年薪约 ${money(o.w)}</td><td>面试通过 <b>${pc(o.p)}</b></td><td><button class="btn small primary" onclick="doRefer(${c.id},'${o.k}',${o.lv})">推荐这个 ⚡${ECOST.favor}</button></td></tr>`).join('')}</table>
+    <button class="btn" onclick="closeModal()">算了</button>`, '', 'info');
 }
+function doRefer(id, k, lv){ closeModal(); circleDo(askFavor(id, 'job', k, lv)); }
 function contactCard(c){
   const R = CROLE[c.role], treated = c.tq === nowQ(), cost = treatCost(c);
   const favs = R.fav.map(f => { const bad = favorCheck(c, f);
-    return `<button class="btn small ${bad ? '' : 'primary'}" ${bad ? `disabled title="${esc(bad)}"` : `onclick="doFavor(${c.id},'${f}')"`}>${FAVOR[f].icon} 请${taG(c.g)}${favName(c, f)} ⚡4</button>`; }).join(' ');
-  const why = [...new Set(R.fav.filter(f => !(f === 'job' && c.lvl >= 2)).map(f => favorCheck(c, f)).filter(Boolean))];
+    return `<button class="btn small ${bad ? '' : 'primary'}" ${bad ? `disabled title="${esc(bad)}"` : `onclick="${f === 'job' ? `showRefPick(${c.id})` : `doFavor(${c.id},'${f}')`}"`}>${FAVOR[f].icon} 请${taG(c.g)}${FAVOR[f].name} ⚡${ECOST.favor}</button>`; }).join(' ');
+  const why = [...new Set(R.fav.map(f => favorCheck(c, f)).filter(Boolean))];
   return `<div class="org-card ${c.close >= 50 ? 'on' : ''}">
     <div class="org-h"><span class="org-ic">${R.icon}</span><b>${esc(c.name)}</b>&nbsp;<small>${cTitle(c)} · ${esc(c.from)}认识的</small><span class="org-st">关系 ${Math.round(c.close)}</span></div>
     ${meterHTML(c.close, c.close >= 50 ? 'sat' : '')}
-    ${c.lvl >= 2 && CROLE[c.role].fav.includes('job') ? `<div class="jr-info small">${favPlanTxt(c)}</div>` : ''}
-    <div class="jr-info small">能帮忙推荐的工作：${occNames(c.role)}${c.close >= 50 ? `（关系在 50 以上：应聘这些工作时，"熟人推荐"自动加 ${2 + 2 * c.lvl} 分）` : '（关系 50 以上才会帮你说话）'}</div>
-    <div class="opt-row"><button class="btn small" ${treated ? 'disabled title="这一季已经请过了"' : `onclick="doTreat(${c.id})"`}>🍽️ 请${taG(c.g)}吃饭、送礼 ${money(cost)} ⚡3</button> ${favs}</div>
+    <div class="jr-info small">💼 能推荐：${occNames(c.role)}等，${c.lvl > 1 ? `第 ${c.lvl - 1}–${c.lvl} 级` : '第 1 级'}的职位，直接面试</div>
+    <div class="opt-row"><button class="btn small" ${treated ? 'disabled title="这一季已经请过了"' : `onclick="doTreat(${c.id})"`}>🍽️ 请${taG(c.g)}吃饭、送礼 ${money(cost)} ⚡${ECOST.treat}</button> ${favs}</div>
     ${why.length ? `<div class="jr-info small">${why.map(esc).join('；')}</div>` : ''}
   </div>`;
 }

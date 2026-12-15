@@ -195,15 +195,22 @@ function timePage(){
     <div class="opt-row" style="margin-top:auto"><button class="btn primary" id="td-save" onclick="tdSave()">保存 ⚡${ECOST.time}</button><button class="btn" onclick="tdReset()">还原</button></div></section></div>
     <div class="col"><section class="pn grow"><h3>📊 这样安排的话</h3><div id="td-fixed">${timeBar(timeBudget(t))}</div><div id="td-prev">${tdPrevHTML(t)}</div></section></div></div>`;
 }
+// 社交时间换来的机会（时间页用）
+function socialLine(h){
+  const so = socialOdds(h), need = 0.6 * W_(), rich = investable() >= need;
+  if (!so.meet) return `🍻 社交每周 ${h} 小时：太少，基本认识不了新的人`;
+  return `🍻 社交每周 ${h} 小时 → 每季 <b>${pc(so.meet)}</b> 认识新熟人 · <b>${pc(so.deal)}</b> 有人拉你入股${rich ? '' : `（手头要有 ${money(need)} 闲钱）`}`;
+}
 function tdPrevHTML(t){
   const tb = timeBudget(t), f = t.focus, aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
   const studyG = 0.25 * t.study * room(av(S, f)) * learnRate(f);
   const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
   const rp = restPen(tb.rest), hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
-  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +2</b>' : '休息正常';
+  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5</b>' : '休息正常';
   const sg = v => (v >= 0 ? '+' : '') + v.toFixed(1);
   return `<div class="living"><div>😴 每周休息 <b>${tb.rest}</b> 小时：${restTxt}</div>
-    <div>每季预计：${labelOf(f)} <b>${sg(studyG)}</b> · 人脉 <b>${sg(netG)}</b> · 健康 <b>${sg(hG)}</b></div></div>`;
+    <div>每季预计：${labelOf(f)} <b>${sg(studyG)}</b> · 人脉 <b>${sg(netG)}</b> · 健康 <b>${sg(hG)}</b></div>
+    <div>${socialLine(t.social)}</div></div>`;
 }
 function tdUpd(){
   const tb = timeBudget(TD), a = document.getElementById('td-fixed'), b = document.getElementById('td-prev'), s = document.getElementById('td-save');

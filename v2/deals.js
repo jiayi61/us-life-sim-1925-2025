@@ -279,10 +279,10 @@ function dealOdds(){
   const src = (pairs, dflt) => { const on = pairs.filter(([k]) => orgOn(k)); return on.length ? on[0][1] : dflt; };
   if (t >= GSTC_OPEN && t <= GSTC_LAST && S.unlocked.stocks && inv >= 0.3 * W && !has('gstc'))
     out.push(['gstc', 0.35, '你的股票经纪人']);
-  const sch = typeof schoolCircle === 'function' ? schoolCircle() : { n:0 };   // 孩子在私立学校：家长圈子里有人拉你入股
+  const sch = typeof schoolCircle === 'function' ? schoolCircle() : { n:0 }, so = typeof socialOdds === 'function' ? socialOdds() : { deal:0 };   // 孩子在私立学校：家长圈子里有人拉你入股
   if (inv >= 0.6 * W){
-    const p = 0.01 + (orgOn('rotary') ? 0.05 : 0) + (orgOn('frat') ? 0.03 : 0) + (orgOn('church') ? 0.015 : 0) + (orgOn('club') ? 0.03 : 0) + (S.a.net >= 60 ? 0.01 : 0) + (sch.n ? 0.04 : 0);
-    out.push(['biz', p, sch.n ? `${sch.kid}学校的一位家长` : src([['rotary','扶轮社的一位会员'],['frat','会里的一位弟兄'],['club','俱乐部的球友'],['church','教会里的熟人']], '一个朋友')]);
+    const p = 0.01 + (orgOn('rotary') ? 0.05 : 0) + (orgOn('frat') ? 0.03 : 0) + (orgOn('church') ? 0.015 : 0) + (orgOn('club') ? 0.03 : 0) + (S.a.net >= 60 ? 0.01 : 0) + (sch.n ? 0.04 : 0) + so.deal;
+    out.push(['biz', p, sch.n ? `${sch.kid}学校的一位家长` : src([['rotary','扶轮社的一位会员'],['frat','会里的一位弟兄'],['club','俱乐部的球友'],['church','教会里的熟人']], so.deal ? '朋友聚会上认识的一位老板' : '一个朋友')]);
   }
   if (Y >= 1980 && acc && inv >= 0.5 * W){
     const tech = S.job && ['coder','datasci','engineer','finance','consultant','scientist'].includes(S.job.key);

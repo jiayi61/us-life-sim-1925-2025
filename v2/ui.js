@@ -448,7 +448,7 @@ function todoList(){
   if (S.debt > 1) t.push({ icon:'💸', text:`你欠了 ${money(S.debt)}，年息 ${Math.round(debtRate(Y) * 100)}%。有现金时会自动先还债。` });
   if (S.loan > 0){ const dd = marginCallDrop(); t.push({ icon:'📞', text:`你借了 ${money(S.loan)} 买股票。季度内只要跌 <b>${Math.abs(dd).toFixed(0)}%</b> 就会被强制平仓。` }); }
   if (S.q === 4 && S.job){ const p = promoOdds(); if (p && p.p > 0) t.push({ icon:'⬆️', text:`秋季是年终考评：这一季结束时，你有约 ${pc(p.p, p.p < 0.1 ? 1 : 0)} 的机会升为${OCC[S.job.key].titles[S.job.level + 1]}。加班或提高相关能力会有帮助。` }); }
-  if (S.energy < 6) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −${E_OD}，但每透支 ${E_ODH} 点，健康 −1。` });
+  if (S.energy < 20) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −${E_OD}，但每透支 ${E_ODH} 点，健康 −1。` });
   if (typeof extraTodos === 'function') t.push(...extraTodos());
   if (typeof careerTodos === 'function') t.push(...careerTodos());
   if (!t.length) t.push({ icon:'☕', text:`没有特别要处理的事。可以直接结束本季${tutSeen('t_ff') ? '，或者用"快进"跳到有事发生的时候' : ''}。`, idle:true });
@@ -512,7 +512,7 @@ function renderLife(){
       ${typeof spendLifeHTML === 'function' && (tutSeen('t_spend') || !li.cats) ? '<div class="lv-keep">' + spendLifeHTML(li) + '</div>' : ''}
       ${famItems.length ? `<div>👨‍👩‍👧 家庭的固定开支约 <b>${money(4 * fp.cost)}</b>/年 <small>${famItems.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}。这些先从收入里扣掉，剩下的才按同类家庭的习惯花和存。</small></div>` : ''}
       ${famIn.length ? `<div>📥 其他收入约 <b>${money(4 * fp.inc)}</b>/年 <small>${famIn.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}</small></div>` : ''}
-      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。你现在相当于家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%。（研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。）</small></div>` : ''}`;
+      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>（家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%）</small> ${ib('wealthC', '家底为什么会多花钱', `<p>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。</p><p>研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。</p>`)}</div>` : ''}`;
   if (SUB.me === 'time'){ $('#life').innerHTML = `<div class="pg">${meNav()}${timePage()}</div>`; return; }
   $('#life').innerHTML = `<div class="pg">${meNav()}<div class="pgb c2"><div class="col">
     <section class="pn"><h3>🧍 ${esc(S.name)} <small>${S.gender === 'F' ? '女' : '男'} · ${B.name} · 生于 ${S.born} · ${S.age} 岁</small></h3>
@@ -576,7 +576,7 @@ function renderAssets(){ const el = $('#assets'); if (!el) return; el.innerHTML 
 function renderBottom(){
   const t = qi(S.year, S.q), N = (END_YEAR - START_YEAR + 1) * 4, p = t / N * 100;
   const ticks = (S.genLog || []).map(g => `<i class="cy-tk" style="left:${((g.to - START_YEAR) / (END_YEAR - START_YEAR + 1) * 100).toFixed(1)}%" title="${g.to} 年交棒：${esc(g.name)} → 下一代"></i>`).join('');
-  const idle = S.energy < 6 || todoList().every(x => x.idle);
+  const idle = S.energy < 10 || todoList().every(x => x.idle);
   $('#bottom').innerHTML = `
     <div class="cy" title="一百年走到了第 ${t + 1} 季（共 ${N} 季）">
       <span class="cy-y">1925</span><div class="cy-bar"><i style="width:${p.toFixed(2)}%"></i>${ticks}<b class="cy-me" style="left:${p.toFixed(2)}%">${avatarOf(S.gender, S.age)}</b></div><span class="cy-y">2025</span>
@@ -597,9 +597,9 @@ function showEnergy(){
     <table class="tbl">
       <tr><td>基础</td><td>${E_BASE}</td></tr>
       <tr><td>健康 ${Math.round(S.a.health)}（低于 60 会降低上限）</td><td>× ${ei.hf.toFixed(2)}</td></tr>
-      <tr><td>年龄 ${S.age} 岁（40 岁以后逐年下降）</td><td>× ${ei.af.toFixed(2)}</td></tr>
-      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +2；不到 20 小时，每少 4 小时 −1）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
-      <tr class="sum"><td>本季上限</td><td>${ei.cap}</td></tr>
+      <tr><td>年龄 ${S.age} 岁（25–30 岁最高，越老降得越快）</td><td>× ${ei.af.toFixed(2)}</td></tr>
+      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5；不到 20 小时，每少 1 小时 −0.6）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
+      <tr class="sum"><td>本季上限（最多 110）</td><td>${ei.cap}</td></tr>
     </table>
     <h3>本季被提前消耗的</h3>
     ${S.eDrain.length ? `<table class="tbl">${S.eDrain.map(([l, v]) => `<tr><td>${l}</td><td class="neg">−${v}</td></tr>`).join('')}</table>` : '<p class="hint">没有。</p>'}
@@ -757,7 +757,7 @@ function showTimeModal(){
     const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
     const rp = restPen(tb.rest);
     const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
-    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +2，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
+    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
     $('#t-prev').innerHTML = `<div class="living"><b>每周休息 ${tb.rest} 小时</b> ${restTxt}<br>
       每季预计：${labelOf(f)} ${studyG >= 0 ? '+' : ''}${studyG.toFixed(1)} · 人脉 ${netG >= 0 ? '+' : ''}${netG.toFixed(1)} · 健康 ${hG >= 0 ? '+' : ''}${hG.toFixed(1)}
       <br><small>能力越高越难再涨；25 岁以前学得快，45 岁以后慢；精神状态太差时学习效率下降。</small></div>`;

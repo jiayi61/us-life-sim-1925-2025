@@ -2715,10 +2715,14 @@ const pct = (n, sign = true) => (sign && n > 0 ? '+' : '') + n.toFixed(1) + '%';
 const r1 = n => Math.round(n * 10) / 10;
 
 // —— 行动消耗的精力
-const ECOST = { trade:3, time:3, apply:5, interview:6, enroll:6, house:12, quit:3, drop:3, move:6,
-  date:5, propose:6, circle:3, family:3, divorce:12, kid:2 };
-// 精力：健康满分、40 岁以前每季 E_BASE 点；不够时最多透支到 −E_OD，每透支 E_ODH 点健康 −1
-const E_BASE = 40, E_OD = 10, E_ODH = 3;
+const ECOST = { trade:10, time:10, apply:16, interview:20, enroll:20, house:40, quit:10, drop:10, move:20,
+  date:16, propose:20, circle:10, family:10, divorce:40, kid:6, treat:6, favor:8 };
+// 精力：健康满分时每季 E_BASE × 年龄系数（25–30 岁最高 1.05），加上休息的影响，最多 110；
+// 不够时最多透支到 −E_OD，每透支 E_ODH 点健康 −1
+const E_BASE = 100, E_OD = 20, E_ODH = 5;
+// 年龄系数：参考最大摄氧量的长期追踪研究（Fleg 等 2005，Circulation）——
+// 20、30 多岁每十年降 3–6%，之后越降越快，70 岁以后每十年降 20% 以上
+const AGE_E = [[18, 1.0], [25, 1.05], [30, 1.05], [40, 1.0], [50, 0.93], [60, 0.84], [70, 0.72], [80, 0.58], [90, 0.45]];
 
 // ═════════ 与经典版事件卡兼容的函数 ═════════
 function payFrom(st, amt){
@@ -2854,15 +2858,15 @@ function fitTime(){
 }
 function annualIncomeEst(){ return jobWageAnnual() + spouseIncomeAnnual(); }
 // 休息不够：每周休息（清醒的 112 小时里，除去上班、上课、通勤、家务、带孩子、自学、社交、运动）少于 20 小时，
-// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −3）
+// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −6）
 const REST_MIN = 20;
-function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.25 * s) : 0 }; }
+function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.6 * s) : 0 }; }
 function energyInfo(){
   const tb = timeBudget();
   const hf = 0.5 + 0.5 * Math.min(1, S.a.health / 60);
-  const af = S.age <= 40 ? 1 : Math.max(0.6, 1 - (S.age - 40) * 0.01);
-  const restB = tb.rest >= 35 ? 2 : restPen(tb.rest).cap;
-  const cap = Math.max(8, Math.round(E_BASE * hf * af) + restB);
+  const af = tbl(AGE_E, S.age);
+  const restB = tb.rest >= 35 ? 5 : restPen(tb.rest).cap;
+  const cap = Math.min(110, Math.max(20, Math.round(E_BASE * hf * af) + restB));
   const drains = [];
   const over = Math.max(0, tb.work + tb.school - 40);
   if (over > 0) drains.push([`每周工作+上课 ${tb.work + tb.school} 小时（超过 40 小时的部分）`, over]);
@@ -6632,10 +6636,10 @@ function dealOdds(){
   const src = (pairs, dflt) => { const on = pairs.filter(([k]) => orgOn(k)); return on.length ? on[0][1] : dflt; };
   if (t >= GSTC_OPEN && t <= GSTC_LAST && S.unlocked.stocks && inv >= 0.3 * W && !has('gstc'))
     out.push(['gstc', 0.35, '你的股票经纪人']);
-  const sch = typeof schoolCircle === 'function' ? schoolCircle() : { n:0 };   // 孩子在私立学校：家长圈子里有人拉你入股
+  const sch = typeof schoolCircle === 'function' ? schoolCircle() : { n:0 }, so = typeof socialOdds === 'function' ? socialOdds() : { deal:0 };   // 孩子在私立学校：家长圈子里有人拉你入股
   if (inv >= 0.6 * W){
-    const p = 0.01 + (orgOn('rotary') ? 0.05 : 0) + (orgOn('frat') ? 0.03 : 0) + (orgOn('church') ? 0.015 : 0) + (orgOn('club') ? 0.03 : 0) + (S.a.net >= 60 ? 0.01 : 0) + (sch.n ? 0.04 : 0);
-    out.push(['biz', p, sch.n ? `${sch.kid}学校的一位家长` : src([['rotary','扶轮社的一位会员'],['frat','会里的一位弟兄'],['club','俱乐部的球友'],['church','教会里的熟人']], '一个朋友')]);
+    const p = 0.01 + (orgOn('rotary') ? 0.05 : 0) + (orgOn('frat') ? 0.03 : 0) + (orgOn('church') ? 0.015 : 0) + (orgOn('club') ? 0.03 : 0) + (S.a.net >= 60 ? 0.01 : 0) + (sch.n ? 0.04 : 0) + so.deal;
+    out.push(['biz', p, sch.n ? `${sch.kid}学校的一位家长` : src([['rotary','扶轮社的一位会员'],['frat','会里的一位弟兄'],['club','俱乐部的球友'],['church','教会里的熟人']], so.deal ? '朋友聚会上认识的一位老板' : '一个朋友')]);
   }
   if (Y >= 1980 && acc && inv >= 0.5 * W){
     const tech = S.job && ['coder','datasci','engineer','finance','consultant','scientist'].includes(S.job.key);
@@ -7508,7 +7512,7 @@ function treatContact(id){
   if (c.tq === nowQ()) return { ok:false, msg:'这一季已经请过了' };
   const cost = treatCost(c);
   if (Math.max(0, S.cash) + S.savings < cost) return { ok:false, msg:`现金和储蓄不够（要 ${money(cost)}）` };
-  if (!spend(3)) return { ok:false, msg:'精力不够了' };
+  if (!spend(ECOST.treat)) return { ok:false, msg:'精力不够了' };
   payE(cost, `🍽️ 请${c.name}吃饭、送礼`);
   c.tq = nowQ(); c.close = Math.min(100, c.close + 12);
   return { ok:true, msg:`你请${c.name}吃了顿饭，关系近了一些（${Math.round(c.close)}）` };
@@ -7520,42 +7524,39 @@ const FAVOR = {
   health: { name:'找最好的专家看病', icon:'🩺' },
   legal:  { name:'帮你做遗产规划', icon:'📜' },
   pol:    { name:'推荐你进政府顾问委员会', icon:'🏛️' },
-  school: { name:'给孩子写推荐信', icon:'✉️' },
+  school: { name:'推荐孩子上名校', icon:'✉️' },
   intro:  { name:'介绍上流社会的朋友', icon:'🥂' },
 };
-// 地位高的熟人（第 2、3 级）帮忙找工作，不只是"推荐"：直接安排一个职位（本季有效的录用通知），不用投简历、不用面试。
-// 生意圈的：第 2 级按你自己能进的级别安排，第 3 级（董事长、行长、名医……）对在这一行干过两年以上的人能高一级，但最多到中间一级（最高一级要靠自己干出来）。
-// 政界的：打个招呼，各行业的大公司都会给面子，按你自己能进的级别保证录用；
-// 公职（政府机关、公立学校、警察局……）还能往上提：州议员高一级、国会议员高两级，按资历排队的单位也能插进去——这就是"政治任命"
-// （1970 年以前，各地邮政局长由总统根据本地国会议员的推荐任命）。
-const GOV_OCC = ['postal', 'teacher', 'police', 'firefighter', 'clerk', 'lawyer'];
-const favPF = (k, lv) => clamp(Math.exp(0.012 * (jobScore(S, k, lv).s - levelMu(k, lv))), 0.75, 1.55) * 1.05;
-function favorJobPlan(c){
-  if (!c || c.lvl < 2 || S.mil) return null;
-  const pol = c.role === 'pol';
-  const keys = pol ? Object.keys(OCC) : CROLE[c.role].occ;
-  const curW = S.job ? jobWageAnnual() : 0;
-  let best = null;
-  for (const k of keys){
+for (const r of Object.values(CROLE)) r.fav = [...new Set(['job', 'deal', 'school', ...r.fav])];
+// 熟人推荐工作：只推荐自己那一行的职位，级别和他相同或低一级（第 1 级的熟人只能推荐最低一级）。
+// 推荐 = 不用过简历筛选、直接面试（这一季有效），面试时"熟人推荐"加分：级别越高的人说话越管用
+function refOptions(c){
+  if (!c || S.mil) return [];
+  const out = [], b = 6 + 6 * c.lvl, keep = S.elite.ref;
+  for (const k of CROLE[c.role].occ){
     const o = OCC[k]; if (!o || occCheck(S, k)) continue;
     if (k === 'doctor' && !S.flags.residencyDone) continue;
-    const gov = pol && GOV_OCC.includes(k);
-    const base = targetLevel(S, k);
-    let lv = base + (o.noLateral && !gov ? 0 : pol ? (gov ? (c.lvl >= 3 ? 2 : 1) : 0) : fieldYears(S, o.field) >= 2 ? c.lvl - 2 : 0);
-    if (!gov && !(typeof bestLevel === 'function' && bestLevel(S, k) >= lv)) lv = Math.min(lv, Math.max(base, o.titles.length - 2));
-    if (o.licLv && !(typeof bestLevel === 'function' && bestLevel(S, k) >= o.licLv)) lv = Math.min(lv, o.licLv - 1);
-    lv = clamp(lv, 0, o.titles.length - 1);
-    if (S.job && S.job.key === k && lv <= S.job.level) continue;
-    const pf = favPF(k, lv), w = occWage(S, k, lv, S.year, pf);
-    if (w <= curW * 1.05) continue;
-    if (!best || w > best.w) best = { k, lv, pf, w };
+    for (const lv of [c.lvl - 1, c.lvl - 2]){
+      if (lv < 0 || lv >= o.titles.length || (S.job && S.job.key === k && lv <= S.job.level)) continue;
+      S.elite.ref = { occ:[k], b, until: nowQ(), name: c.name };
+      const p = jobOdds(S, k, S.year, S.q, lv).pInterview;
+      if (p >= 0.01) out.push({ k, lv, b, p, w: occWage(S, k, lv, S.year, 1) });
+    }
   }
-  return best;
+  S.elite.ref = keep;
+  return out.sort((x, y) => y.w - x.w);
 }
 // 孩子在私立幼儿园、私立学校（培养方式"精英"、3–17 岁）或寄宿学校：家长圈子
 function schoolCircle(){
   const ks = (typeof kidsHome === 'function' ? kidsHome() : []).filter(k => kidAge(k) >= 3 && kidAge(k) < 18 && (k.inv === 'elite' || (k.prep && k.prep.fee)));
   return { n: ks.length, prep: ks.some(k => k.prep && k.prep.fee), kid: ks.length ? ks[0].name : '' };
+}
+// 每周社交时间带来的机会（每季）：认识新熟人、有人拉你入股小生意。每周 2 小时以下基本没有；人脉越广越容易
+function socialOdds(h){
+  if (h == null) h = S.time ? S.time.social : 0;
+  if (S.mil) h = Math.min(h, 4);
+  const k = Math.max(0, h - 2) / 10 * (0.5 + clamp(S.a.net, 0, 100) / 100);
+  return { h, meet: Math.min(0.1, 0.04 * k), deal: Math.min(0.05, 0.02 * k) };
 }
 function favorCheck(c, f){
   if (!c) return '找不到这个人';
@@ -7566,29 +7567,26 @@ function favorCheck(c, f){
     case 'deal': return S.unlocked.stocks && investableE() >= 0.6 * EW() ? null : '要先了解股票，手头还要有一笔闲钱（至少半年工资）';
     case 'school': return liveKids().some(k => kidAge(k) >= 12 && kidAge(k) < 18) ? null : '家里要有 12–17 岁的孩子';
     case 'legal': return S.elite.trust ? '你已经做过遗产规划了' : eliteTier() >= 1 ? null : '家产不多，用不着';
-    case 'job': return S.mil ? '服役期间用不上' : c.lvl >= 2 && !favorJobPlan(c) ? `以你现在的学历和经历，${c.g === 'F' ? '她' : '他'}能安排的职位都不比你现在的好` : null;
+    case 'job': return S.mil ? '服役期间用不上' : refOptions(c).length ? null : `${c.g === 'F' ? '她' : '他'}那一行没有你够条件、又比现在好的职位`;
   }
   return null;
 }
-function askFavor(id, f){
+function askFavor(id, f, k, lv){
   ensureElite(S);
   const c = contactBy(id), bad = favorCheck(c, f); if (bad) return { ok:false, msg:bad };
-  if (!spend(4)) return { ok:false, msg:'精力不够了' };
+  const ro = f === 'job' ? refOptions(c).find(x => x.k === k && x.lv === lv) : null;
+  if (f === 'job' && !ro) return { ok:false, msg:'这个职位推荐不了' };
+  if (!spend(ECOST.favor)) return { ok:false, msg:'精力不够了' };
   c.used = nowQ(); c.close = Math.max(10, c.close - 20);
   const E = S.elite, b = 4 + 4 * c.lvl;
   switch (f){
     case 'job':
-      if (c.lvl >= 2){
-        const pl = favorJobPlan(c), un = typeof drawUnion === 'function' ? drawUnion(pl.k) : false;
-        S.stats.apps++; S.stats.offers++;
-        S.apps = S.apps.filter(a => a.key !== pl.k);
-        S.apps.push({ id: S.stats.apps, key: pl.k, level: pl.lv, stage:'offer', pf: pl.pf, union: un, via: c.name,
-          salary: pl.w * (un && typeof unionPrem === 'function' ? 1 + unionPrem(pl.k) : 1), odds: { pScreen: 1, pInterview: 1 } });
-        return { ok:true, msg:`${c.name}打了几个电话：${OCC[pl.k].name}直接给你发了录用通知——${OCC[pl.k].titles[pl.lv]}，年薪约 ${money(pl.w)}。这一季内去"💼 事业"里决定接不接。` };
-      }
-      E.ref = { id:c.id, name:c.name, occ: CROLE[c.role].occ.filter(k => OCC[k]), b, until: nowQ() + 4 };
-      return { ok:true, msg:`${c.name}答应帮你留意：一年内应聘${occNames(c.role)}等工作，"熟人推荐"可以加 ${b} 分` };
-    case 'deal': E.dealTip = { name:c.name, title:cTitle(c), role:c.role, until: nowQ() + 2 }; return { ok:true, msg:`${c.name}说有好项目会先想到你（未来两个季度内）` };
+      E.ref = { id:c.id, name:c.name, occ:[k], b: ro.b, until: nowQ() };
+      S.stats.apps++;
+      S.apps = S.apps.filter(a => a.key !== k);
+      S.apps.push({ id: S.stats.apps, key:k, level:lv, odds: jobOdds(S, k, S.year, S.q, lv), stage:'interview', via: c.name });
+      return { ok:true, msg:`${c.name}把你推荐给了${OCC[k].name}：${OCC[k].titles[lv]}的面试就在这一季，通过的机会约 ${pcE(ro.p)}。去"💼 事业"里参加面试。` };
+    case 'deal': { const p = 0.35 + 0.15 * c.lvl; E.dealTip = { name:c.name, title:cTitle(c), role:c.role, until: nowQ() + 1 + c.lvl, p }; return { ok:true, msg:`${c.name}说有好项目会先想到你：未来 ${1 + c.lvl} 个季度，每季约 ${pcE(p)} 的机会` }; }
     case 'health': { const g = Math.max(0, Math.min(3 * c.lvl, 95 - S.a.health)); addA('health', g); addA('mood', 2); return { ok:true, msg:`${c.name}帮你约到了最好的专家，做了一次全面检查（健康 +${g.toFixed(0)}）` }; }
     case 'legal': E.trust = { relief: trustRelief(), y: S.year, by: c.name }; return { ok:true, msg:`${c.name}没收律师费，帮你设计了家族信托和每年的免税赠与：以后交班时，遗产税大约能少交 ${Math.round(trustRelief() * 100)}%` };
     case 'pol': addA('rep', 2 + c.lvl); addA('net', 2); return { ok:true, msg:`${c.name}推荐你进了一个政府顾问委员会：声誉 +${2 + c.lvl}` };
@@ -8059,7 +8057,7 @@ function eliteBegin(important){
   const E = S.elite;
   if (S.mil || S.dead || S.age < 21) return;
   // 熟人答应介绍的投资机会
-  if (E.dealTip && nowQ() <= E.dealTip.until && !S.dealOffer && typeof makeOffer === 'function' && RNG() < 0.6){
+  if (E.dealTip && nowQ() <= E.dealTip.until && !S.dealOffer && typeof makeOffer === 'function' && RNG() < (E.dealTip.p || 0.6)){
     const acc = typeof accredInfo === 'function' && accredInfo().ok, Y = S.year, has = ty => (S.deals || []).some(x => x.type === ty);
     const ty = E.dealTip.role === 'banker' && Y >= 1966 && acc && investableE() >= 10 * EW() && !has('hedge') ? 'hedge' : E.dealTip.role === 'exec' && Y >= 1980 && acc ? 'angel' : 'biz';
     S.dealOffer = makeOffer(ty, `${E.dealTip.name}（${E.dealTip.title}）`);
@@ -8110,6 +8108,12 @@ function eliteQuarter(M, notes, important, lessons){
     const c = addContact(sch.prep ? richRole() : pickRole([['owner', 3], ['exec', 3], ['lawyer', 2], ['doctor', 2], ['banker', 1], ['pol', 1], ['society', 1]]),
       sch.prep ? 2 + (RNG() < 0.4 ? 1 : 0) : 1 + (RNG() < 0.3 ? 1 : 0), `${sch.kid}学校的家长会上`, 45);
     if (E.contacts.includes(c)) important.push(`🏫 在${sch.kid}学校的家长会上，你认识了${c.name}（${cTitle(c)}）。去"🤝 人脉"里看看——关系到 50 以上就能请${c.g === 'F' ? '她' : '他'}帮忙。`);
+  }
+  // 每周的社交时间：朋友聚会、同事聚餐上认识新的人
+  const so = socialOdds();
+  if (so.meet && RNG() < so.meet){
+    const c = addContact(pickRole([['owner', 4], ['exec', 2], ['foreman', 2], ['lawyer', 1], ['doctor', 1], ['banker', 1], ['pol', 1]]), RNG() < 0.15 ? 2 : 1, '朋友聚会上', 40);
+    if (E.contacts.includes(c)) important.push(`🍻 每周的社交时间有了回报：你在朋友聚会上认识了${c.name}（${cTitle(c)}）。去"🤝 人脉"里看看。`);
   }
   // 董事会
   for (const b of [...E.boards]){
@@ -8890,7 +8894,7 @@ function todoList(){
   if (S.debt > 1) t.push({ icon:'💸', text:`你欠了 ${money(S.debt)}，年息 ${Math.round(debtRate(Y) * 100)}%。有现金时会自动先还债。` });
   if (S.loan > 0){ const dd = marginCallDrop(); t.push({ icon:'📞', text:`你借了 ${money(S.loan)} 买股票。季度内只要跌 <b>${Math.abs(dd).toFixed(0)}%</b> 就会被强制平仓。` }); }
   if (S.q === 4 && S.job){ const p = promoOdds(); if (p && p.p > 0) t.push({ icon:'⬆️', text:`秋季是年终考评：这一季结束时，你有约 ${pc(p.p, p.p < 0.1 ? 1 : 0)} 的机会升为${OCC[S.job.key].titles[S.job.level + 1]}。加班或提高相关能力会有帮助。` }); }
-  if (S.energy < 6) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −${E_OD}，但每透支 ${E_ODH} 点，健康 −1。` });
+  if (S.energy < 20) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −${E_OD}，但每透支 ${E_ODH} 点，健康 −1。` });
   if (typeof extraTodos === 'function') t.push(...extraTodos());
   if (typeof careerTodos === 'function') t.push(...careerTodos());
   if (!t.length) t.push({ icon:'☕', text:`没有特别要处理的事。可以直接结束本季${tutSeen('t_ff') ? '，或者用"快进"跳到有事发生的时候' : ''}。`, idle:true });
@@ -8954,7 +8958,7 @@ function renderLife(){
       ${typeof spendLifeHTML === 'function' && (tutSeen('t_spend') || !li.cats) ? '<div class="lv-keep">' + spendLifeHTML(li) + '</div>' : ''}
       ${famItems.length ? `<div>👨‍👩‍👧 家庭的固定开支约 <b>${money(4 * fp.cost)}</b>/年 <small>${famItems.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}。这些先从收入里扣掉，剩下的才按同类家庭的习惯花和存。</small></div>` : ''}
       ${famIn.length ? `<div>📥 其他收入约 <b>${money(4 * fp.inc)}</b>/年 <small>${famIn.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}</small></div>` : ''}
-      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。你现在相当于家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%。（研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。）</small></div>` : ''}`;
+      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>（家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%）</small> ${ib('wealthC', '家底为什么会多花钱', `<p>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。</p><p>研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。</p>`)}</div>` : ''}`;
   if (SUB.me === 'time'){ $('#life').innerHTML = `<div class="pg">${meNav()}${timePage()}</div>`; return; }
   $('#life').innerHTML = `<div class="pg">${meNav()}<div class="pgb c2"><div class="col">
     <section class="pn"><h3>🧍 ${esc(S.name)} <small>${S.gender === 'F' ? '女' : '男'} · ${B.name} · 生于 ${S.born} · ${S.age} 岁</small></h3>
@@ -9018,7 +9022,7 @@ function renderAssets(){ const el = $('#assets'); if (!el) return; el.innerHTML 
 function renderBottom(){
   const t = qi(S.year, S.q), N = (END_YEAR - START_YEAR + 1) * 4, p = t / N * 100;
   const ticks = (S.genLog || []).map(g => `<i class="cy-tk" style="left:${((g.to - START_YEAR) / (END_YEAR - START_YEAR + 1) * 100).toFixed(1)}%" title="${g.to} 年交棒：${esc(g.name)} → 下一代"></i>`).join('');
-  const idle = S.energy < 6 || todoList().every(x => x.idle);
+  const idle = S.energy < 10 || todoList().every(x => x.idle);
   $('#bottom').innerHTML = `
     <div class="cy" title="一百年走到了第 ${t + 1} 季（共 ${N} 季）">
       <span class="cy-y">1925</span><div class="cy-bar"><i style="width:${p.toFixed(2)}%"></i>${ticks}<b class="cy-me" style="left:${p.toFixed(2)}%">${avatarOf(S.gender, S.age)}</b></div><span class="cy-y">2025</span>
@@ -9039,9 +9043,9 @@ function showEnergy(){
     <table class="tbl">
       <tr><td>基础</td><td>${E_BASE}</td></tr>
       <tr><td>健康 ${Math.round(S.a.health)}（低于 60 会降低上限）</td><td>× ${ei.hf.toFixed(2)}</td></tr>
-      <tr><td>年龄 ${S.age} 岁（40 岁以后逐年下降）</td><td>× ${ei.af.toFixed(2)}</td></tr>
-      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +2；不到 20 小时，每少 4 小时 −1）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
-      <tr class="sum"><td>本季上限</td><td>${ei.cap}</td></tr>
+      <tr><td>年龄 ${S.age} 岁（25–30 岁最高，越老降得越快）</td><td>× ${ei.af.toFixed(2)}</td></tr>
+      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5；不到 20 小时，每少 1 小时 −0.6）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
+      <tr class="sum"><td>本季上限（最多 110）</td><td>${ei.cap}</td></tr>
     </table>
     <h3>本季被提前消耗的</h3>
     ${S.eDrain.length ? `<table class="tbl">${S.eDrain.map(([l, v]) => `<tr><td>${l}</td><td class="neg">−${v}</td></tr>`).join('')}</table>` : '<p class="hint">没有。</p>'}
@@ -9199,7 +9203,7 @@ function showTimeModal(){
     const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
     const rp = restPen(tb.rest);
     const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
-    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +2，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
+    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
     $('#t-prev').innerHTML = `<div class="living"><b>每周休息 ${tb.rest} 小时</b> ${restTxt}<br>
       每季预计：${labelOf(f)} ${studyG >= 0 ? '+' : ''}${studyG.toFixed(1)} · 人脉 ${netG >= 0 ? '+' : ''}${netG.toFixed(1)} · 健康 ${hG >= 0 ? '+' : ''}${hG.toFixed(1)}
       <br><small>能力越高越难再涨；25 岁以前学得快，45 岁以后慢；精神状态太差时学习效率下降。</small></div>`;
@@ -9710,7 +9714,7 @@ function divorceSec(sp){
   }
   const cust = !n ? '' : `孩子的抚养权：${Y < 1975 ? '那时法院几乎总把孩子判给母亲（约九成）' : Y < 1995 ? '约四分之三判给母亲' : '约六成判给母亲'}${Y >= 1990 ? '，约三成共同抚养' : ''}；不跟孩子生活的一方付子女抚养费（一个孩子约为收入的 17%，两个 25%，三个 29%）。`;
   return `<h3>⚖️ 离婚</h3>
-    <p>如果你提出离婚：${di.nofault ? '1970 年加州率先实行"无过错离婚"，各州随后跟进，不用再证明对方有错。' : '1970 年以前必须证明对方有过错（通奸、虐待、遗弃等），官司又贵又难看。'}律师费约 <b>${money(di.fees)}</b>；结婚以后增加的家产约 ${money(di.marital)}，一人一半，你要分给对方约 <b>${money(di.give)}</b>。${ali}${cust}${Y < 1970 ? '那个年代离婚的人，尤其是女性，会被人指指点点（声誉下降）。' : ''}</p>
+    <p>如果你提出离婚：律师费约 <b>${money(di.fees)}</b>，要分给对方约 <b>${money(di.give)}</b>。${ali} ${ib('divorce', '离婚的规则', `<p>${di.nofault ? '1970 年加州率先实行"无过错离婚"，各州随后跟进，不用再证明对方有错。' : '1970 年以前必须证明对方有过错（通奸、虐待、遗弃等），官司又贵又难看。'}</p><p>结婚以后增加的家产约 ${money(di.marital)}，一人一半。</p><p>${cust}${Y < 1970 ? '那个年代离婚的人，尤其是女性，会被人指指点点（声誉下降）。' : ''}</p>`)}</p>
     <button class="btn small warn" onclick="doDivorce()">提出离婚 ⚡${ECOST.divorce}</button>`;
 }
 // 家庭的内容都直接铺在 💞 家庭页上；这里只是跳过去（sub = 子页）
@@ -9945,9 +9949,9 @@ function spendLifeHTML(li){
   const lkParts = [['先天', L.base], ['牙齿/整形', L.perm], ['身材', L.fit], ['穿着', L.tmp], ['肉毒素', L.bt]].filter(([, v], i) => i === 0 || Math.abs(v) >= 0.1)
     .map(([l, v], i) => i === 0 ? `${l} ${Math.round(v)}` : `${l} ${fxTxt(v)}`).join(' ');
   return `<div>🛒 消费档次 <button class="btn small" onclick="showSpend()">调整 ⚡${ECOST_SPEND}</button>
-      <small>${li.cats ? (off.length ? off.join(' · ') : '全部"普通"（和同等收入、同样人口的家庭差不多）') + `<br>每季：${fxSummary(fx, li)}` : `${li.kind === 'parents' ? '住在父母家' : li.kind === 'board' ? '住校' : '单身服役'}：家里的开销不归你管，搬出去自己过以后才能选消费档次。`}</small></div>
-    <div>✨ 颜值 <b>${Math.round(S.a.looks)}</b>${Math.abs(L.v - S.a.looks) >= 0.5 ? `（按现在的安排，季末变成 ${Math.round(L.v)}）` : ''} <small>= ${lkParts}。每周运动 6 小时以上身材最好；牙齿矫正、整形是永久的，穿着打扮停了就没了。</small></div>
-    <div>🕯️ 寿命：今年的死亡风险约 <b>${pc(lf.p, lf.p < 0.1 ? 2 : 1)}</b> <small>（${S.year} 年 ${S.age} 岁的美国${sx}平均 ${pc(lf.avg, lf.avg < 0.1 ? 2 : 1)}；你是平均的 ${lf.hr.toFixed(2)} 倍：健康 ${Math.round(S.a.health)}，同龄人典型 ${Math.round(lf.ref)}${Math.abs(lf.cHR - 1) >= 0.01 ? `，医疗和饮食 ×${lf.cHR.toFixed(2)}` : ''}）。按今年的生命表，预计还能活约 <b>${Math.round(lf.e)}</b> 年（同龄人平均 ${Math.round(lf.eAvg)} 年）${S.ins ? ` · 🛡️ 寿险保额 ${money(S.ins.cover)}` : ''}</small></div>`;
+      <small>${li.cats ? (off.length ? off.join(' · ') : '全部"普通"') + `<br>每季：${fxSummary(fx, li)}` : `${li.kind === 'parents' ? '住在父母家' : li.kind === 'board' ? '住校' : '单身服役'}：家里的开销不归你管，搬出去自己过以后才能选消费档次。`}</small></div>
+    <div>✨ 颜值 <b>${Math.round(S.a.looks)}</b>${Math.abs(L.v - S.a.looks) >= 0.5 ? `（按现在的安排，季末变成 ${Math.round(L.v)}）` : ''} <small>= ${lkParts}</small> ${ib('looks', '颜值怎么变', '<p>每周运动 6 小时以上身材最好；牙齿矫正、整形是永久的，穿着打扮停了就没了。</p>')}</div>
+    <div>🕯️ 寿命：今年的死亡风险约 <b>${pc(lf.p, lf.p < 0.1 ? 2 : 1)}</b> <small>（同龄人 ${pc(lf.avg, lf.avg < 0.1 ? 2 : 1)}）· 预计还能活约 <b>${Math.round(lf.e)}</b> 年${S.ins ? ` · 🛡️ 寿险 ${money(S.ins.cover)}` : ''}</small> ${ib('life', '寿命怎么算', `<p>${S.year} 年 ${S.age} 岁的美国${sx}平均死亡风险 ${pc(lf.avg, lf.avg < 0.1 ? 2 : 1)}；你是平均的 ${lf.hr.toFixed(2)} 倍：健康 ${Math.round(S.a.health)}，同龄人典型 ${Math.round(lf.ref)}${Math.abs(lf.cHR - 1) >= 0.01 ? `，医疗和饮食 ×${lf.cHR.toFixed(2)}` : ''}。</p><p>按今年的生命表，预计还能活约 ${Math.round(lf.e)} 年（同龄人平均 ${Math.round(lf.eAvg)} 年）。</p>`)}</div>`;
 }
 
 // —— 消费安排（先选，再保存）
@@ -10286,7 +10290,7 @@ function orgCard(k){
     <div class="org-h"><span class="org-ic">${icon}</span><b>${name}</b>${since}<span class="org-st">${on ? '✔ 已加入' : bad ? '🔒' : ''}</span></div>
     <div class="jr-info">${desc}</div>
     <div class="jr-info">⏱️💵 ${cost} · 📈 ${fx}</div>
-    ${jobs.length ? `<div class="jr-info">🔎 求职时有人推荐（+${ref.b} 分）：${jobs.join('、')}</div>` : ''}
+    ${jobs.length ? `<div class="jr-info">🔎 求职时有人推荐（+${ref.b} 分）：${jobs.slice(0, 4).join('、')}${jobs.length > 4 ? ` 等 ${jobs.length} 种` : ''}</div>` : ''}
     ${deal ? `<div class="jr-info">💼 ${deal}</div>` : ''}
     ${data ? `<div class="jr-info small">📚 ${data}</div>` : ''}
     ${bad && !on ? `<div class="jr-bad">🔒 ${bad}</div>` : ''}
@@ -10358,12 +10362,17 @@ function holdHTML(d){
     <div class="jr-info">${st}</div>
     ${ex.ok ? `<button class="btn small" onclick="doSellDeal(${d.id})">${ex.how}：约 ${money(ex.v)} ⚡${ECOST.trade}</button>` : `<div class="jr-info small">🔒 ${ex.why}</div>`}</div>`;
 }
+function dealOddsHTML(){
+  const rows = dealOdds().filter(x => x[1] > 0).map(([t, p]) => `${DEAL_TYPE[t].icon} ${DEAL_TYPE[t].name} <b>${pc(p)}</b>`).join(' · ');
+  return `<p class="small">🎲 每季有人找你投资的机会：${rows || `暂时没有（手头闲钱要有 ${money(0.6 * W_())} 以上）`}。加入扶轮社、乡村俱乐部，多花时间社交，孩子上私立学校，都会多一些。</p>`;
+}
 function showDeals(){
   ensureDeals(S);
   const o = S.dealOffer, log = S.dealLog.slice(-8).reverse();
   const html = `<div class="jobs2">
     <h2>💼 私人投资 <small>${qName(S.year, S.q)}</small></h2>
-    <p class="hint">私人投资不在交易所买卖：要靠熟人介绍，信息少、很难中途卖掉，所以更要先看真实的成功率、再看有没有危险信号。加入扶轮社、乡村俱乐部、天使投资人俱乐部，找上门的机会会多很多。</p>
+    <p class="hint">私人投资靠熟人介绍：信息少、中途很难卖掉，先看成功率和危险信号。</p>
+    ${dealOddsHTML()}
     ${o ? offerHTML(o) : '<p>这一季没有人找你投资。</p>'}
     ${S.deals.length ? `<h3>📂 你持有的</h3>${S.deals.map(holdHTML).join('')}` : ''}
     ${log.length ? `<h3>🗂️ 结束了的</h3><table class="tbl">${log.map(d => `<tr><td>${DEAL_TYPE[d.type].icon} ${d.name} <small>${qOf(d.t0)[0]}–${qOf(d.end)[0]} · ${d.how}</small></td><td>投 ${money(d.type === 'madoff' ? d.inv : d.cost)} → 拿回 <b class="${d.got >= (d.type === 'madoff' ? d.inv : d.cost) ? 'pos' : 'neg'}">${money(d.got)}</b></td></tr>`).join('')}</table>` : ''}
@@ -10560,23 +10569,25 @@ const TODO_NAME = {
   amb: () => '🇺🇸 等新总统公布大使名单',
 };
 
-const favName = (c, f) => f === 'job' && c.lvl >= 2 ? (c.role === 'pol' ? '打招呼安排职位' : '直接安排职位') : FAVOR[f].name;
-function favPlanTxt(c){
-  const pl = favorJobPlan(c), who = c.g === 'F' ? '她' : '他';
-  if (!pl) return `💼 ${cTitle(c)}能直接给你安排职位，不过以你现在的学历和经历，${who}能安排的都不比你现在的工作好。`;
-  return `💼 ${cTitle(c)}开口就能直接给你安排职位（不用投简历、不用面试）：<b>${OCC[pl.k].titles[pl.lv]}</b>（${OCC[pl.k].name}），年薪约 <b>${money(pl.w)}</b>${c.role === 'pol' ? '——这就是"政治任命"' : ''}`;
+function showRefPick(id){
+  const c = contactBy(id); if (!c) return;
+  const os = refOptions(c).slice(0, 8), ta = taG(c.g);
+  openModal(`<h2>💼 请${esc(c.name)}推荐工作</h2>
+    <p class="hint">${cTitle(c)}能推荐${ta}那一行、和${ta}同级或低一级的职位：不用过简历筛选，这一季直接面试，"熟人推荐"加 ${os.length ? os[0].b : 0} 分。用掉一些情分（关系 −20），两年内不能再请${ta}帮忙。</p>
+    <table class="tbl">${os.map(o => `<tr><td>${OCC[o.k].icon} <b>${OCC[o.k].titles[o.lv]}</b> <small>${OCC[o.k].name}</small></td><td>年薪约 ${money(o.w)}</td><td>面试通过 <b>${pc(o.p)}</b></td><td><button class="btn small primary" onclick="doRefer(${c.id},'${o.k}',${o.lv})">推荐这个 ⚡${ECOST.favor}</button></td></tr>`).join('')}</table>
+    <button class="btn" onclick="closeModal()">算了</button>`, '', 'info');
 }
+function doRefer(id, k, lv){ closeModal(); circleDo(askFavor(id, 'job', k, lv)); }
 function contactCard(c){
   const R = CROLE[c.role], treated = c.tq === nowQ(), cost = treatCost(c);
   const favs = R.fav.map(f => { const bad = favorCheck(c, f);
-    return `<button class="btn small ${bad ? '' : 'primary'}" ${bad ? `disabled title="${esc(bad)}"` : `onclick="doFavor(${c.id},'${f}')"`}>${FAVOR[f].icon} 请${taG(c.g)}${favName(c, f)} ⚡4</button>`; }).join(' ');
-  const why = [...new Set(R.fav.filter(f => !(f === 'job' && c.lvl >= 2)).map(f => favorCheck(c, f)).filter(Boolean))];
+    return `<button class="btn small ${bad ? '' : 'primary'}" ${bad ? `disabled title="${esc(bad)}"` : `onclick="${f === 'job' ? `showRefPick(${c.id})` : `doFavor(${c.id},'${f}')`}"`}>${FAVOR[f].icon} 请${taG(c.g)}${FAVOR[f].name} ⚡${ECOST.favor}</button>`; }).join(' ');
+  const why = [...new Set(R.fav.map(f => favorCheck(c, f)).filter(Boolean))];
   return `<div class="org-card ${c.close >= 50 ? 'on' : ''}">
     <div class="org-h"><span class="org-ic">${R.icon}</span><b>${esc(c.name)}</b>&nbsp;<small>${cTitle(c)} · ${esc(c.from)}认识的</small><span class="org-st">关系 ${Math.round(c.close)}</span></div>
     ${meterHTML(c.close, c.close >= 50 ? 'sat' : '')}
-    ${c.lvl >= 2 && CROLE[c.role].fav.includes('job') ? `<div class="jr-info small">${favPlanTxt(c)}</div>` : ''}
-    <div class="jr-info small">能帮忙推荐的工作：${occNames(c.role)}${c.close >= 50 ? `（关系在 50 以上：应聘这些工作时，"熟人推荐"自动加 ${2 + 2 * c.lvl} 分）` : '（关系 50 以上才会帮你说话）'}</div>
-    <div class="opt-row"><button class="btn small" ${treated ? 'disabled title="这一季已经请过了"' : `onclick="doTreat(${c.id})"`}>🍽️ 请${taG(c.g)}吃饭、送礼 ${money(cost)} ⚡3</button> ${favs}</div>
+    <div class="jr-info small">💼 能推荐：${occNames(c.role)}等，${c.lvl > 1 ? `第 ${c.lvl - 1}–${c.lvl} 级` : '第 1 级'}的职位，直接面试</div>
+    <div class="opt-row"><button class="btn small" ${treated ? 'disabled title="这一季已经请过了"' : `onclick="doTreat(${c.id})"`}>🍽️ 请${taG(c.g)}吃饭、送礼 ${money(cost)} ⚡${ECOST.treat}</button> ${favs}</div>
     ${why.length ? `<div class="jr-info small">${why.map(esc).join('；')}</div>` : ''}
   </div>`;
 }
@@ -11665,15 +11676,22 @@ function timePage(){
     <div class="opt-row" style="margin-top:auto"><button class="btn primary" id="td-save" onclick="tdSave()">保存 ⚡${ECOST.time}</button><button class="btn" onclick="tdReset()">还原</button></div></section></div>
     <div class="col"><section class="pn grow"><h3>📊 这样安排的话</h3><div id="td-fixed">${timeBar(timeBudget(t))}</div><div id="td-prev">${tdPrevHTML(t)}</div></section></div></div>`;
 }
+// 社交时间换来的机会（时间页用）
+function socialLine(h){
+  const so = socialOdds(h), need = 0.6 * W_(), rich = investable() >= need;
+  if (!so.meet) return `🍻 社交每周 ${h} 小时：太少，基本认识不了新的人`;
+  return `🍻 社交每周 ${h} 小时 → 每季 <b>${pc(so.meet)}</b> 认识新熟人 · <b>${pc(so.deal)}</b> 有人拉你入股${rich ? '' : `（手头要有 ${money(need)} 闲钱）`}`;
+}
 function tdPrevHTML(t){
   const tb = timeBudget(t), f = t.focus, aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
   const studyG = 0.25 * t.study * room(av(S, f)) * learnRate(f);
   const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
   const rp = restPen(tb.rest), hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
-  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +2</b>' : '休息正常';
+  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5</b>' : '休息正常';
   const sg = v => (v >= 0 ? '+' : '') + v.toFixed(1);
   return `<div class="living"><div>😴 每周休息 <b>${tb.rest}</b> 小时：${restTxt}</div>
-    <div>每季预计：${labelOf(f)} <b>${sg(studyG)}</b> · 人脉 <b>${sg(netG)}</b> · 健康 <b>${sg(hG)}</b></div></div>`;
+    <div>每季预计：${labelOf(f)} <b>${sg(studyG)}</b> · 人脉 <b>${sg(netG)}</b> · 健康 <b>${sg(hG)}</b></div>
+    <div>${socialLine(t.social)}</div></div>`;
 }
 function tdUpd(){
   const tb = timeBudget(TD), a = document.getElementById('td-fixed'), b = document.getElementById('td-prev'), s = document.getElementById('td-save');
@@ -12128,7 +12146,7 @@ function jobDetail(r){
   const c = bad ? 'lk' : r.p >= 0.5 ? 'hi' : r.p >= 0.15 ? 'mid' : 'lo', notes = jobNotes(k, od), extra = jobExtras(k);
   return `<div class="jd-h"><span class="li-i">${o.icon}</span><h3>${o.titles[r.lv]} <small>${o.name}${r.lv ? ' · 有经验，按中级岗位应聘' : ''}</small></h3><span class="odds ${c}">${bad ? '🔒' : pc(r.p, r.p < 0.1 ? 1 : 0)}</span></div>
     <div class="ad-rate"><span>💵 起薪约 <b>${money(r.w)}</b>/年</span><span>⏱️ 每周 <b>${r.h}</b> 小时</span><span>💲 时薪约 <b>$${r.hr.toFixed(2)}</b></span><span>📉 裁员风险${riskName(o.risk)}</span>${o.bonus ? '<span>奖金随股市浮动</span>' : ''}${o.cyc ? '<span>提成随经济冷暖</span>' : ''}</div>
-    ${bad ? `<div class="jr-bad">🔒 ${bad}</div>` : `<div class="jr-info">📊 这一季约 <b>${pc(od.r, od.r < 0.1 ? 1 : 0)}</b> 的应聘者能被录取（约每 ${(1 / od.r).toFixed(1)} 人录 1 人）· 你的竞争力 <b>${od.sc.s.toFixed(0)}</b>，应聘者平均 ${od.mu}，录取线约 ${od.T.toFixed(0)} · 你的录取概率 <b>${pc(od.pLo)}–${pc(od.pHi)}</b> ${ib('jcalc-' + k, `${o.titles[r.lv]}：竞争力和概率是怎么算的`, jobCalcHTML(od))}</div>
+    ${bad ? `<div class="jr-bad">🔒 ${bad}</div>` : `<div class="jr-info">📊 你的录取概率 <b>${pc(od.pLo) === pc(od.pHi) ? pc(od.pLo) : pc(od.pLo) + '–' + pc(od.pHi)}</b>（这一季约每 ${(1 / od.r).toFixed(1)} 个应聘者录 1 个；你的竞争力 ${od.sc.s.toFixed(0)}，录取线约 ${od.T.toFixed(0)}）${ib('jcalc-' + k, `${o.titles[r.lv]}：竞争力和概率是怎么算的`, jobCalcHTML(od))}</div>
       ${od.gaps.length ? `<div class="jr-info">🧩 最拖后腿：${od.gaps.map(g => `${labelOf(g.k)} ${Math.round(g.v)}`).join('、')}</div>` : ''}`}
     ${notes.length ? `<div class="jr-info">${notes.join(' · ')}</div>` : ''}
     <div class="jr-sec"><div class="jr-sec-h">🪜 晋升路线 <small>按你${S.job && S.job.key === k ? '现在的工资水平' : '现在的竞争力'}估计的 ${S.year} 年年薪</small> ${ib('jlad-' + k, `${o.name}：每一级怎么升`, ladderDetail(k) + `<p class="hint">${o.desc}</p>`)}</div>${ladderHTML(k, r.pf)}</div>

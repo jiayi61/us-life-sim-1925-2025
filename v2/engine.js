@@ -11,10 +11,14 @@ const pct = (n, sign = true) => (sign && n > 0 ? '+' : '') + n.toFixed(1) + '%';
 const r1 = n => Math.round(n * 10) / 10;
 
 // —— 行动消耗的精力
-const ECOST = { trade:3, time:3, apply:5, interview:6, enroll:6, house:12, quit:3, drop:3, move:6,
-  date:5, propose:6, circle:3, family:3, divorce:12, kid:2 };
-// 精力：健康满分、40 岁以前每季 E_BASE 点；不够时最多透支到 −E_OD，每透支 E_ODH 点健康 −1
-const E_BASE = 40, E_OD = 10, E_ODH = 3;
+const ECOST = { trade:10, time:10, apply:16, interview:20, enroll:20, house:40, quit:10, drop:10, move:20,
+  date:16, propose:20, circle:10, family:10, divorce:40, kid:6, treat:6, favor:8 };
+// 精力：健康满分时每季 E_BASE × 年龄系数（25–30 岁最高 1.05），加上休息的影响，最多 110；
+// 不够时最多透支到 −E_OD，每透支 E_ODH 点健康 −1
+const E_BASE = 100, E_OD = 20, E_ODH = 5;
+// 年龄系数：参考最大摄氧量的长期追踪研究（Fleg 等 2005，Circulation）——
+// 20、30 多岁每十年降 3–6%，之后越降越快，70 岁以后每十年降 20% 以上
+const AGE_E = [[18, 1.0], [25, 1.05], [30, 1.05], [40, 1.0], [50, 0.93], [60, 0.84], [70, 0.72], [80, 0.58], [90, 0.45]];
 
 // ═════════ 与经典版事件卡兼容的函数 ═════════
 function payFrom(st, amt){
@@ -150,15 +154,15 @@ function fitTime(){
 }
 function annualIncomeEst(){ return jobWageAnnual() + spouseIncomeAnnual(); }
 // 休息不够：每周休息（清醒的 112 小时里，除去上班、上课、通勤、家务、带孩子、自学、社交、运动）少于 20 小时，
-// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −3）
+// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −6）
 const REST_MIN = 20;
-function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.25 * s) : 0 }; }
+function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.6 * s) : 0 }; }
 function energyInfo(){
   const tb = timeBudget();
   const hf = 0.5 + 0.5 * Math.min(1, S.a.health / 60);
-  const af = S.age <= 40 ? 1 : Math.max(0.6, 1 - (S.age - 40) * 0.01);
-  const restB = tb.rest >= 35 ? 2 : restPen(tb.rest).cap;
-  const cap = Math.max(8, Math.round(E_BASE * hf * af) + restB);
+  const af = tbl(AGE_E, S.age);
+  const restB = tb.rest >= 35 ? 5 : restPen(tb.rest).cap;
+  const cap = Math.min(110, Math.max(20, Math.round(E_BASE * hf * af) + restB));
   const drains = [];
   const over = Math.max(0, tb.work + tb.school - 40);
   if (over > 0) drains.push([`每周工作+上课 ${tb.work + tb.school} 小时（超过 40 小时的部分）`, over]);

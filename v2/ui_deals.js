@@ -66,7 +66,7 @@ function orgCard(k){
     <div class="org-h"><span class="org-ic">${icon}</span><b>${name}</b>${since}<span class="org-st">${on ? '✔ 已加入' : bad ? '🔒' : ''}</span></div>
     <div class="jr-info">${desc}</div>
     <div class="jr-info">⏱️💵 ${cost} · 📈 ${fx}</div>
-    ${jobs.length ? `<div class="jr-info">🔎 求职时有人推荐（+${ref.b} 分）：${jobs.join('、')}</div>` : ''}
+    ${jobs.length ? `<div class="jr-info">🔎 求职时有人推荐（+${ref.b} 分）：${jobs.slice(0, 4).join('、')}${jobs.length > 4 ? ` 等 ${jobs.length} 种` : ''}</div>` : ''}
     ${deal ? `<div class="jr-info">💼 ${deal}</div>` : ''}
     ${data ? `<div class="jr-info small">📚 ${data}</div>` : ''}
     ${bad && !on ? `<div class="jr-bad">🔒 ${bad}</div>` : ''}
@@ -138,12 +138,17 @@ function holdHTML(d){
     <div class="jr-info">${st}</div>
     ${ex.ok ? `<button class="btn small" onclick="doSellDeal(${d.id})">${ex.how}：约 ${money(ex.v)} ⚡${ECOST.trade}</button>` : `<div class="jr-info small">🔒 ${ex.why}</div>`}</div>`;
 }
+function dealOddsHTML(){
+  const rows = dealOdds().filter(x => x[1] > 0).map(([t, p]) => `${DEAL_TYPE[t].icon} ${DEAL_TYPE[t].name} <b>${pc(p)}</b>`).join(' · ');
+  return `<p class="small">🎲 每季有人找你投资的机会：${rows || `暂时没有（手头闲钱要有 ${money(0.6 * W_())} 以上）`}。加入扶轮社、乡村俱乐部，多花时间社交，孩子上私立学校，都会多一些。</p>`;
+}
 function showDeals(){
   ensureDeals(S);
   const o = S.dealOffer, log = S.dealLog.slice(-8).reverse();
   const html = `<div class="jobs2">
     <h2>💼 私人投资 <small>${qName(S.year, S.q)}</small></h2>
-    <p class="hint">私人投资不在交易所买卖：要靠熟人介绍，信息少、很难中途卖掉，所以更要先看真实的成功率、再看有没有危险信号。加入扶轮社、乡村俱乐部、天使投资人俱乐部，找上门的机会会多很多。</p>
+    <p class="hint">私人投资靠熟人介绍：信息少、中途很难卖掉，先看成功率和危险信号。</p>
+    ${dealOddsHTML()}
     ${o ? offerHTML(o) : '<p>这一季没有人找你投资。</p>'}
     ${S.deals.length ? `<h3>📂 你持有的</h3>${S.deals.map(holdHTML).join('')}` : ''}
     ${log.length ? `<h3>🗂️ 结束了的</h3><table class="tbl">${log.map(d => `<tr><td>${DEAL_TYPE[d.type].icon} ${d.name} <small>${qOf(d.t0)[0]}–${qOf(d.end)[0]} · ${d.how}</small></td><td>投 ${money(d.type === 'madoff' ? d.inv : d.cost)} → 拿回 <b class="${d.got >= (d.type === 'madoff' ? d.inv : d.cost) ? 'pos' : 'neg'}">${money(d.got)}</b></td></tr>`).join('')}</table>` : ''}
