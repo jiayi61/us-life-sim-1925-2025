@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美国百年 · 1925–2025</title>
+<style>
+:root{
+  --bg:#eef3df; --ink:#1f1f1f; --card:#fff; --yellow:#ffd23f; --red:#e85d75; --blue:#2f7de1; --green:#2fa84f;
+  --soft:#f6f8ee; --line:3px solid var(--ink); --shadow:0 4px 0 var(--ink);
+}
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--ink);
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif; padding-bottom:110px; }
+small{ color:#666; font-weight:normal; }
+.pos{ color:var(--green); } .neg{ color:#d33; }
+
+/* 顶栏 */
+#top{ position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; padding:12px; background:var(--bg); border-bottom:2px dashed #c9cfb4; }
+.pill{ background:#fff; border:var(--line); border-radius:999px; padding:6px 14px; font-weight:800; font-size:15px; box-shadow:0 3px 0 var(--ink); }
+.pill.year{ background:var(--yellow); }
+.pill.money{ color:var(--green); }
+.pill.real{ color:var(--blue); }
+.btnpill{ cursor:pointer; font-family:inherit; }
+
+main{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; padding:14px; max-width:1100px; margin:0 auto; }
+#dash{ grid-column:1; grid-row:1; } #life{ grid-column:1; grid-row:2; } #assets{ grid-column:2; grid-row:1 / span 2; }
+@media (max-width:820px){ main{ grid-template-columns:1fr; } #dash,#life,#assets{ grid-column:1; grid-row:auto; } }
+
+.card{ background:var(--card); border:var(--line); border-radius:20px; box-shadow:var(--shadow); padding:14px 16px; }
+.card h3{ margin:0 0 10px; font-size:18px; }
+canvas{ width:100%; height:auto; background:var(--soft); border-radius:12px; margin-top:10px; }
+
+.ind-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+@media (max-width:500px){ .ind-grid{ grid-template-columns:repeat(2,1fr); } }
+.ind{ background:var(--soft); border:2px solid var(--ink); border-radius:12px; padding:8px; text-align:center; cursor:help; }
+.ind-l{ font-size:12px; color:#555; } .ind-v{ font-size:20px; font-weight:900; }
+.rules{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font-size:13px; }
+.rules span{ background:#e7f5e9; border-radius:8px; padding:3px 8px; } .rules .off{ background:#f3e3e3; }
+
+.life-row{ display:flex; gap:10px; align-items:center; margin-bottom:8px; }
+.big-icon{ font-size:32px; }
+
+.asset{ display:grid; grid-template-columns: 1fr auto; gap:4px 10px; padding:10px 0; border-bottom:2px dashed #ddd; align-items:center; }
+.asset:last-child{ border-bottom:none; }
+.asset.cash{ background:#fffbe6; border-radius:12px; padding:10px; border:2px solid var(--ink); }
+.a-name{ font-weight:800; cursor:pointer; white-space:nowrap; } .a-val{ text-align:right; font-weight:800; }
+.a-ctl{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.a-ctl input{ width:100px; padding:6px 8px; border:2px solid var(--ink); border-radius:10px; font-size:14px; font-family:inherit; }
+
+/* 按钮 */
+.btn{ font-family:inherit; font-weight:800; font-size:15px; border:var(--line); border-radius:14px; background:#fff; padding:10px 16px; cursor:pointer; box-shadow:0 3px 0 var(--ink); transition:transform .05s; }
+.btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--ink); }
+.btn:disabled{ opacity:.45; cursor:not-allowed; }
+.btn.primary{ background:var(--yellow); }
+.btn.big{ font-size:18px; padding:12px 24px; }
+.btn.small{ font-size:13px; padding:5px 10px; border-width:2px; border-radius:10px; box-shadow:0 2px 0 var(--ink); }
+.btn.warn{ background:#ffe0e6; }
+.chip{ font-family:inherit; border:2px solid var(--ink); border-radius:999px; background:#fff; padding:4px 10px; font-size:12px; cursor:pointer; font-weight:700; }
+.chip.on{ background:var(--blue); color:#fff; }
+
+footer#bottom{ position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap;
+  padding:12px; background:rgba(238,243,223,.96); border-top:3px solid var(--ink); }
+.pred{ font-weight:800; display:flex; gap:6px; align-items:center; }
+
+/* 弹窗 */
+.modal{ display:none; position:fixed; inset:0; background:rgba(30,30,20,.55); z-index:20; align-items:center; justify-content:center; padding:16px; }
+.modal.show{ display:flex; }
+.modal-body{ background:#fff; border:var(--line); border-radius:24px; box-shadow:0 6px 0 var(--ink); max-width:560px; width:100%; max-height:90vh; overflow:auto; padding:22px; animation:pop .2s ease-out; }
+.modal.report .modal-body, .modal.start .modal-body{ max-width:680px; }
+@keyframes pop{ from{ transform:scale(.92); opacity:0; } to{ transform:none; opacity:1; } }
+.modal h2{ margin:6px 0 10px; } .modal h3{ margin:18px 0 8px; }
+
+.ev{ text-align:center; }
+.ev-tag{ display:inline-block; font-weight:800; font-size:13px; padding:3px 12px; border-radius:999px; border:2px solid var(--ink); background:var(--yellow); }
+.ev-tag.post{ background:#ffd6de; }
+.ev-icon{ font-size:64px; margin:6px 0; }
+.ev-text{ text-align:left; line-height:1.75; font-size:16px; }
+.ev-effect{ background:#fffbe6; border:2px solid var(--ink); border-radius:12px; padding:10px; margin:10px 0; font-weight:700; text-align:left; }
+.why-btn{ font-family:inherit; background:none; border:2px dashed var(--blue); color:var(--blue); border-radius:12px; padding:8px 14px; font-weight:800; cursor:pointer; margin:6px 0; font-size:15px; }
+.why{ text-align:left; background:#eaf2ff; border-radius:14px; padding:12px 14px; line-height:1.75; margin:6px 0; }
+.concept-tag{ margin-top:8px; font-weight:800; color:var(--blue); }
+.new-k{ margin-top:4px; font-weight:800; color:#c78a00; animation:pop .3s; }
+.choices{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+
+.tbl{ width:100%; border-collapse:collapse; font-size:14px; }
+.tbl td,.tbl th{ padding:5px 6px; border-bottom:1px solid #eee; text-align:right; }
+.tbl td:first-child,.tbl th:first-child{ text-align:left; }
+.tbl tr.sum td{ font-weight:900; border-top:2px solid var(--ink); }
+.macro-strip{ display:flex; flex-wrap:wrap; gap:8px; }
+.macro-strip span{ background:var(--soft); border:2px solid var(--ink); border-radius:10px; padding:4px 10px; }
+.note{ background:#fff1f1; border-left:5px solid var(--red); border-radius:8px; padding:8px 10px; margin:8px 0; }
+.lesson{ background:#eaf2ff; border-left:5px solid var(--blue); border-radius:8px; padding:8px 10px; margin:8px 0; line-height:1.7; font-size:14px; }
+.nw-line{ margin:14px 0; padding:12px; background:#fffbe6; border-radius:12px; border:2px solid var(--ink); }
+.report .btn.big{ width:100%; margin-top:12px; }
+
+.start{ text-align:center; }
+.start .logo{ font-size:56px; } .start h1{ margin:4px 0; } .sub{ color:#666; font-size:17px; }
+.start p{ line-height:1.75; }
+.jobs{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.btn.job{ text-align:left; display:block; width:100%; margin-bottom:8px; }
+.jobs .btn.job{ margin:0; }
+.jicon{ font-size:26px; float:left; margin-right:8px; }
+.hint{ color:#666; font-size:13px; }
+.title-badge{ display:inline-block; font-size:22px; font-weight:900; background:var(--yellow); border:var(--line); border-radius:999px; padding:6px 20px; margin:6px 0 10px; }
+.end{ text-align:left; } .end h1{ text-align:center; } .end .title-badge{ display:block; text-align:center; }
+.gl{ background:var(--soft); border-radius:10px; padding:8px 12px; margin:6px 0; }
+.gl summary{ font-weight:800; cursor:pointer; } .gl p{ line-height:1.7; }
+.gl.locked{ color:#999; }
+.help li{ margin:6px 0; line-height:1.6; }
+
+.rate{ grid-column:1 / -1; font-size:12.5px; color:#555; background:#f4f7ea; border-radius:8px; padding:4px 8px; }
+.rate b{ color:#1a6e33; }
+#toast{ position:fixed; left:50%; bottom:100px; transform:translateX(-50%) translateY(20px); background:var(--ink); color:#fff; padding:10px 16px; border-radius:12px; opacity:0; transition:.25s; z-index:30; max-width:90vw; pointer-events:none; }
+#toast.show{ opacity:1; transform:translateX(-50%); }
+
+.prop{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; background:#fffbe6; border:2px solid var(--ink); border-radius:10px; padding:6px 10px; font-weight:700; }
+
+</style>
+</head>
+<body>
+  <header id="top"></header>
+  <main>
+    <section class="card" id="dash"></section>
+    <section class="card" id="assets"></section>
+    <section class="card" id="life"></section>
+  </main>
+  <footer id="bottom"></footer>
+
+  <div class="modal" id="modal"><div class="modal-body" id="modal-body"></div></div>
+  <div id="toast"></div>
+
+  <script>
+// 1924–1950 年度数据（教学用近似值）
+// 来源思路：标普/长期国债/短期国债年度总回报参考 Ibbotson/Shiller 系列；CPI 为年均通胀；
+// 失业率参考 Lebergott 估计；工资为平均年收入（美元，名义）；房价为粗略估计；
+// dd = 当年盘中相对年初的最大跌幅（用于保证金爆仓判定）；farm = 农业收入相对系数。
+const RAW = [
+//  年,   股票,  长债,  短债, CPI,  失业, 工资,  房价, 盘中最大跌幅, 农业
+  [1924, 26.2,  4.9,  2.8,  0.0,  5.0, 1400,  1,  -6, 1.00],
+  [1925, 29.5,  5.4,  3.0,  2.3,  3.2, 1434,  2,  -8, 1.00],
+  [1926, 11.6,  7.8,  3.3,  1.1,  1.8, 1473,  0, -15, 0.95],
+  [1927, 37.5,  8.9,  3.1, -1.7,  3.3, 1480, -1,  -6, 0.95],
+  [1928, 43.6,  0.1,  3.6, -1.7,  4.2, 1488, -1,  -8, 0.95],
+  [1929, -8.4,  3.4,  4.7,  0.0,  3.2, 1490, -2, -34, 0.92],
+  [1930,-24.9,  4.7,  2.4, -2.3,  8.7, 1450, -5, -37, 0.80],
+  [1931,-43.3, -5.3,  1.1, -9.0, 15.9, 1370, -8, -55, 0.60],
+  [1932, -8.2, 16.8,  1.0, -9.9, 23.6, 1220,-10, -47, 0.45],
+  [1933, 54.0, -0.1,  0.3, -5.1, 24.9, 1150, -5, -17, 0.55],
+  [1934, -1.4, 10.0,  0.2,  3.1, 21.7, 1190,  2, -20, 0.65],
+  [1935, 47.7,  5.0,  0.2,  2.2, 20.1, 1240,  3, -12, 0.75],
+  [1936, 33.9,  7.5,  0.2,  1.5, 16.9, 1290,  3,  -8, 0.80],
+  [1937,-35.0,  0.2,  0.3,  3.6, 14.3, 1370,  2, -37, 0.85],
+  [1938, 31.1,  5.5,  0.0, -2.1, 19.0, 1320,  0, -18, 0.75],
+  [1939, -0.4,  5.9,  0.0, -1.4, 17.2, 1360,  1, -15, 0.75],
+  [1940, -9.8,  6.1,  0.0,  0.7, 14.6, 1400,  2, -26, 0.80],
+  [1941,-11.6,  0.9,  0.1,  5.0,  9.9, 1550,  4, -20, 1.00],
+  [1942, 20.3,  3.2,  0.3, 10.9,  4.7, 1810,  6, -15, 1.25],
+  [1943, 25.9,  2.1,  0.4,  6.1,  1.9, 2050,  8,  -8, 1.40],
+  [1944, 19.8,  2.8,  0.3,  1.7,  1.2, 2190,  8,  -5, 1.40],
+  [1945, 36.4, 10.7,  0.3,  2.3,  1.9, 2240,  8,  -5, 1.40],
+  [1946, -8.1, -0.1,  0.4,  8.3,  3.9, 2400, 15, -15, 1.40],
+  [1947,  5.7, -2.6,  0.5, 14.4,  3.9, 2600, 12, -10, 1.40],
+  [1948,  5.5,  3.4,  0.8,  8.1,  3.8, 2800,  6, -10, 1.30],
+  [1949, 18.8,  6.4,  1.1, -1.2,  5.9, 2850,  0, -10, 1.10],
+  [1950, 31.7,  0.1,  1.2,  1.3,  5.3, 3010,  4,  -8, 1.10],
+];
+const D = {};
+RAW.forEach(r => D[r[0]] = { sp:r[1], bond:r[2], bill:r[3], cpi:r[4], unemp:r[5], wage:r[6], house:r[7], dd:r[8], farm:r[9] });
+
+// 1951–2025：股票(标普总回报) 10年国债总回报 3月国库券 CPI 失业率 房价 盘中最大跌幅 农业系数 30年房贷利率
+// 工资不在表里，由社保"平均工资指数"锚点插值得到（见下）
+const RAW2 = [
+//  年,   股票,  国债, 短债,  CPI, 失业, 房价, 跌幅, 农业, 房贷
+  [1951, 24.0, -0.3,  1.5,  7.9,  3.3,  5,  -5, 1.15, 4.5],
+  [1952, 18.4,  2.3,  1.7,  1.9,  3.0,  3,  -5, 1.10, 4.6],
+  [1953, -1.0,  4.1,  1.9,  0.8,  2.9,  2, -10, 1.00, 4.8],
+  [1954, 52.6,  3.3,  1.0,  0.7,  5.5,  1,  -3, 0.95, 4.8],
+  [1955, 31.6, -1.3,  1.7, -0.4,  4.4,  2,  -5, 0.90, 4.7],
+  [1956,  6.6, -2.3,  2.6,  1.5,  4.1,  2,  -8, 0.90, 5.0],
+  [1957,-10.8,  6.8,  3.2,  3.3,  4.3,  2, -15, 0.90, 5.4],
+  [1958, 43.4, -2.1,  1.8,  2.8,  6.8,  1,  -4, 0.90, 5.5],
+  [1959, 12.0, -2.6,  3.4,  0.7,  5.5,  1,  -5, 0.90, 5.8],
+  [1960,  0.3, 11.6,  2.9,  1.7,  5.5,  1, -10, 0.90, 6.2],
+  [1961, 26.6,  2.1,  2.4,  1.0,  6.7,  1,  -3, 0.90, 5.9],
+  [1962, -8.8,  5.7,  2.8,  1.0,  5.5,  1, -26, 0.90, 5.9],
+  [1963, 22.6,  1.7,  3.2,  1.3,  5.7,  1,  -5, 0.90, 5.8],
+  [1964, 16.4,  3.7,  3.5,  1.3,  5.2,  1,  -3, 0.90, 5.8],
+  [1965, 12.4,  0.7,  4.0,  1.6,  4.5,  2,  -8, 0.90, 5.8],
+  [1966,-10.0,  2.9,  4.9,  2.9,  3.8,  2, -20, 0.90, 6.4],
+  [1967, 23.8, -1.6,  4.3,  3.1,  3.8,  3,  -5, 0.90, 6.5],
+  [1968, 10.8,  3.3,  5.3,  4.2,  3.6,  4,  -8, 0.90, 7.0],
+  [1969, -8.2, -5.0,  6.7,  5.5,  3.5,  5, -15, 0.90, 7.8],
+  [1970,  3.6, 16.8,  6.5,  5.7,  4.9,  4, -25, 0.90, 8.5],
+  [1971, 14.2,  9.8,  4.4,  4.4,  5.9,  5,  -5, 0.90, 7.5],
+  [1972, 18.8,  2.8,  4.1,  3.2,  5.6,  5,  -3, 0.95, 7.4],
+  [1973,-14.3,  3.7,  7.0,  6.2,  4.9,  8, -18, 1.30, 8.0],
+  [1974,-25.9,  2.0,  7.9, 11.0,  5.6,  9, -38, 1.20, 9.2],
+  [1975, 37.0,  3.6,  5.8,  9.1,  8.5,  8,  -5, 1.10, 9.1],
+  [1976, 23.8, 16.0,  5.0,  5.8,  7.7,  9,  -3, 1.00, 8.9],
+  [1977, -7.0,  1.3,  5.3,  6.5,  7.1, 13, -12, 1.00, 8.9],
+  [1978,  6.5, -0.8,  7.2,  7.6,  6.1, 14, -12, 1.00, 9.6],
+  [1979, 18.5,  0.7, 10.0, 11.3,  5.8, 13,  -5, 1.00, 11.2],
+  [1980, 31.7, -3.0, 11.5, 13.5,  7.1,  8, -10, 0.90, 13.7],
+  [1981, -4.7,  8.2, 14.0, 10.3,  7.6,  5, -15, 0.85, 16.6],
+  [1982, 20.4, 32.8, 10.7,  6.2,  9.7,  2, -15, 0.70, 16.0],
+  [1983, 22.3,  3.2,  8.6,  3.2,  9.6,  4,  -3, 0.65, 13.2],
+  [1984,  6.2, 13.7,  9.5,  4.3,  7.5,  4, -10, 0.65, 13.9],
+  [1985, 31.2, 25.7,  7.5,  3.6,  7.2,  5,  -3, 0.60, 12.4],
+  [1986, 18.5, 24.3,  6.0,  1.9,  7.0,  6,  -5, 0.65, 10.2],
+  [1987,  5.8, -5.0,  5.8,  3.6,  6.2,  6, -10, 0.75, 10.2],
+  [1988, 16.5,  8.2,  6.7,  4.1,  5.5,  6,  -5, 0.85, 10.3],
+  [1989, 31.5, 17.7,  8.1,  4.8,  5.3,  5,  -5, 0.85, 10.3],
+  [1990, -3.1,  6.2,  7.5,  5.4,  5.6,  1, -15, 0.85, 10.1],
+  [1991, 30.2, 15.0,  5.4,  4.2,  6.8,  1,  -5, 0.85, 9.3],
+  [1992,  7.5,  9.4,  3.4,  3.0,  7.5,  1,  -5, 0.85, 8.4],
+  [1993, 10.0, 14.2,  3.0,  3.0,  6.9,  2,  -3, 0.85, 7.3],
+  [1994,  1.3, -8.0,  4.3,  2.6,  6.1,  3,  -8, 0.85, 8.4],
+  [1995, 37.2, 23.5,  5.5,  2.8,  5.6,  2,  -2, 0.85, 7.9],
+  [1996, 22.7,  1.4,  5.0,  3.0,  5.4,  3,  -5, 0.95, 7.8],
+  [1997, 33.1,  9.9,  5.1,  2.3,  4.9,  4,  -5, 0.85, 7.6],
+  [1998, 28.3, 14.9,  4.8,  1.6,  4.5,  6, -10, 0.85, 6.9],
+  [1999, 20.9, -8.3,  4.7,  2.2,  4.2,  7,  -5, 0.85, 7.4],
+  [2000, -9.0, 16.7,  5.9,  3.4,  4.0,  8, -12, 0.85, 8.1],
+  [2001,-11.9,  5.6,  3.4,  2.8,  4.7,  7, -26, 0.85, 7.0],
+  [2002,-22.0, 15.1,  1.6,  1.6,  5.8,  9, -33, 0.85, 6.5],
+  [2003, 28.4,  0.4,  1.0,  2.3,  6.0, 10, -14, 0.85, 5.8],
+  [2004, 10.7,  4.5,  1.4,  2.7,  5.5, 13,  -7, 0.85, 5.8],
+  [2005,  4.8,  2.9,  3.2,  3.4,  5.1, 14,  -6, 0.85, 5.9],
+  [2006, 15.6,  2.0,  4.7,  3.2,  4.6,  2,  -3, 0.85, 6.4],
+  [2007,  5.5, 10.2,  4.4,  2.8,  4.6, -5,  -5, 1.00, 6.3],
+  [2008,-36.6, 20.1,  1.4,  3.8,  5.8,-12, -48, 1.05, 6.0],
+  [2009, 25.9,-11.1,  0.15,-0.4,  9.3, -4, -27, 0.90, 5.0],
+  [2010, 14.8,  8.5,  0.14, 1.6,  9.6, -4,  -8, 1.00, 4.7],
+  [2011,  2.1, 16.0,  0.05, 3.2,  8.9, -4, -12, 1.20, 4.5],
+  [2012, 15.9,  3.0,  0.09, 2.1,  8.1,  6,  -3, 1.20, 3.7],
+  [2013, 32.1, -9.1,  0.06, 1.5,  7.4, 11,  -3, 1.20, 4.0],
+  [2014, 13.5, 10.8,  0.03, 1.6,  6.2,  5,  -6, 1.10, 4.2],
+  [2015,  1.4,  1.3,  0.05, 0.1,  5.3,  5, -10, 0.90, 3.9],
+  [2016, 11.8,  0.7,  0.32, 1.3,  4.9,  5, -11, 0.90, 3.7],
+  [2017, 21.6,  2.8,  0.93, 2.1,  4.4,  6,  -2, 0.90, 4.0],
+  [2018, -4.2,  0.0,  1.94, 2.4,  3.9,  5, -12, 0.85, 4.5],
+  [2019, 31.2,  9.6,  2.06, 1.8,  3.7,  4,  -3, 0.85, 3.9],
+  [2020, 18.0, 11.3,  0.35, 1.2,  8.1, 10, -31, 0.90, 3.1],
+  [2021, 28.5, -4.4,  0.05, 4.7,  5.4, 19,  -3, 1.00, 3.0],
+  [2022,-18.0,-17.8,  2.0,  8.0,  3.6,  6, -25, 1.10, 5.3],
+  [2023, 26.1,  3.9,  5.1,  4.1,  3.6,  5,  -8, 1.00, 6.8],
+  [2024, 24.9, -1.6,  5.0,  2.9,  4.0,  4,  -3, 0.90, 6.7],
+  [2025, 17.9,  7.0,  4.1,  2.7,  4.3,  1.5,-15, 0.85, 6.6],
+];
+// 社保平均工资指数锚点（×1.183 与 1950 年前的序列衔接），中间年份按几何插值
+const AWI = [[1950,2544],[1955,3301],[1960,4007],[1965,4659],[1970,6186],[1975,8631],[1980,12513],[1985,16823],[1990,21028],[1995,24706],[2000,32155],[2005,36953],[2010,41674],[2015,48098],[2020,55628],[2025,72000]];
+function awi(y){
+  for (let i=0;i<AWI.length-1;i++){ const [a,va]=AWI[i],[b,vb]=AWI[i+1];
+    if (y>=a && y<=b) return va*Math.pow(vb/va,(y-a)/(b-a)); }
+  return AWI[AWI.length-1][1];
+}
+RAW2.forEach(r => D[r[0]] = { sp:r[1], bond:r[2], bill:r[3], cpi:r[4], unemp:r[5], wage:Math.round(awi(r[0])*1.183), house:r[6], dd:r[7], farm:r[8], mort:r[9] });
+
+// 年末金价（1971 年后自由浮动；1975 年起美国人可以合法持有）
+const GOLD_END = {1971:43,1972:64,1973:112,1974:187,1975:140,1976:135,1977:165,1978:226,1979:512,1980:590,1981:400,1982:448,1983:380,1984:308,1985:327,1986:391,1987:487,1988:410,1989:401,1990:386,1991:353,1992:333,1993:391,1994:383,1995:387,1996:369,1997:290,1998:288,1999:290,2000:272,2001:277,2002:342,2003:416,2004:438,2005:513,2006:632,2007:834,2008:870,2009:1087,2010:1405,2011:1531,2012:1657,2013:1205,2014:1206,2015:1060,2016:1146,2017:1291,2018:1280,2019:1515,2020:1888,2021:1806,2022:1812,2023:2063,2024:2625,2025:4300};
+
+const START_YEAR = 1925, END_YEAR = 2025;
+// 三代人：每 30–40 年交接一次
+const GENS = [
+  { from:1925, born:1900, label:'第一代' },
+  { from:1965, born:1930, label:'第二代' },
+  { from:1995, born:1960, label:'第三代' },
+];
+
+// 券商保证金贷款利率（1928–29 年"通知贷款"利率极高）
+const CALL_RATE = { 1925:4.5, 1926:4.5, 1927:4.0, 1928:7.0, 1929:8.0 };
+function callRate(y){ return CALL_RATE[y] ?? (D[y].bill + 2.0); }
+
+// 最多可借 = 倍数 × 自有股票权益（保证金规则随时代变化）
+function maxLeverage(y){
+  if (y < 1934) return 2.0;      // 约 33% 保证金，事实上 1920s 有人只付 10%
+  if (y < 1946) return 1.0;      // 1934 年《证券交易法》后美联储设定保证金要求
+  if (y < 1949) return y === 1946 ? 0 : 0.33; // 1946 年保证金要求一度为 100%
+  if (y < 1974) return 0.5;      // 50–90% 保证金时期
+  return 1.0;                    // 1974 年起 Reg T 保证金 50%
+}
+// 某年年初的金价
+function goldPrice(y){
+  if (y <= 1933) return 20.67;
+  if (y <= 1971) return 35;
+  return GOLD_END[y-1] ?? GOLD_END[2025];
+}
+function goldLegal(y){ return y <= 1932 || y >= 1975; }
+function taxRate(y){
+  if (y < 1932) return 0;
+  if (y < 1941) return 0.01;
+  if (y === 1941) return 0.03;
+  if (y === 1942) return 0.08;
+  if (y <= 1945) return 0.14;
+  if (y <= 1950) return 0.12;
+  if (y < 1964) return 0.15;
+  if (y < 1982) return 0.17;   // 含社保工资税上升、通胀导致的"税级爬升"
+  if (y < 2001) return 0.16;
+  return 0.14;
+}
+// 失业时还能拿到多少（零工 → 新政救济 → 失业保险 → 疫情加码）
+function reliefRate(y){
+  if (y < 1933) return 0.15; if (y < 1935) return 0.30;
+  if (y === 2020) return 0.9;              // CARES 法案每周额外 $600
+  if (y === 2009 || y === 2010) return 0.5;
+  return 0.45;
+}
+const BANK_FAIL = { 1930:0.06, 1931:0.12, 1932:0.08, 1933:0.10 };
+// 储蓄利率：Q 条例给存款利率设了上限（1933–1986）
+function savingsRate(y){
+  const b = D[y].bill;
+  if (y <= 1950) return Math.max(b + 1.0, 0.5);
+  const cap = y<1957?2.5 : y<1962?3.0 : y<1966?4.0 : y<1973?5.0 : y<1980?5.25 : y<1986?5.5 : 99;
+  if (y < 1986) return Math.min(b + 1.0, cap);
+  return Math.max(b - 0.5, 0.1);
+}
+// 买房首付比例 & 房贷
+function downRatio(y){ return y<1935?0.5 : (y>=2003&&y<=2007)?0.05 : 0.2; }
+function mortgageTerms(y){
+  if (y < 1935) return { rate:0.06, type:'balloon', years:5, label:'5 年期"气球贷"（只付息，到期一次还本），6%' };
+  if (y <= 1950) return { rate:0.05, type:'amort', years:20, label:'FHA 20 年分期，5%' };
+  const r = D[y].mort;
+  return { rate:r/100, type:'amort', years:30, label:`30 年固定利率 ${r}%${y>=2003&&y<=2007?'（次贷时代：几乎不审核收入）':''}` };
+}
+function debtRate(y){ return Math.max(8, D[y].bill + 6) / 100; }
+function spouseShare(y){
+  if (y>=1942 && y<=1945) return 0.55;
+  if (y < 1951) return 0;
+  if (y < 1965) return 0.2; if (y < 1975) return 0.35; if (y < 1990) return 0.5; return 0.6;
+}
+// 遗产税（简化）：免税额以上按一个平均税率
+function estateTax(y, nw){
+  const [ex, rate] = y < 1977 ? [60000, 0.30] : y < 2002 ? [600000, 0.40] : [5000000, 0.40];
+  return Math.max(0, nw - ex) * rate;
+}
+
+// adj(Y) → { w: 工资系数, r: 失业风险系数, note }
+const JOBS = {
+  worker:  { name:'工厂工人', icon:'🏭', wage:1.00, risk:1.5, from:1925, desc:'工资中等；经济一差最先被裁。1980 年后受去工业化冲击。',
+             adj:y=> y<1980 ? {} : y<2001 ? { w:0.92, r: y<=1983?1.4:1 } : { w:0.85, r:(y<=2003||(y>=2008&&y<=2010))?1.5:1.1 } },
+  clerk:   { name:'银行/办公室职员', icon:'🏦', wage:1.25, risk:0.9, from:1925, desc:'收入较高；但银行倒闭潮时也危险。' },
+  farmer:  { name:'农民',     icon:'🌾', wage:0.85, risk:0,   from:1925, desc:'不会失业，但收入随农产品价格大起大落；生活开支较低。' },
+  teacher: { name:'公立学校教师', icon:'🍎', wage:0.90, risk:0.35, from:1925, desc:'最稳定；萧条时会被减薪。' },
+  engineer:{ name:'工程师',   icon:'🚀', wage:1.55, risk:0.6, from:1951, desc:'冷战与太空竞赛的宠儿；1970 年航天预算削减时大批失业。',
+             adj:y=> (y===1970||y===1971) ? { r:4 } : {} },
+  nurse:   { name:'护士/医疗', icon:'🩺', wage:1.10, risk:0.15, from:1951, desc:'需求稳定，几乎不受经济周期影响。' },
+  coder:   { name:'程序员',   icon:'💻', wage:1.80, risk:0.6, from:1975, desc:'高薪，但 2001 年互联网泡沫破裂时裁员严重。',
+             adj:y=> (y===2001||y===2002) ? { r:4 } : y===2023 ? { r:1.8 } : {} },
+  finance: { name:'金融从业者', icon:'💼', wage:2.10, risk:0.8, from:1975, desc:'收入最高，奖金随股市涨跌；金融危机时首当其冲。',
+             adj:y=> ({ w: 1 + D[y].sp/150, r: (y===2008||y===2009)?4 : (y===2001||y===2002||y===1990)?2 : 1 }) },
+};
+function jobsAvailable(y){ return Object.entries(JOBS).filter(([k,j])=> j.from<=y); }
+
+const ASSETS = {
+  cash:    { name:'现金（床垫下）', icon:'💵', desc:'没有利息，也不会倒闭。通胀时购买力缩水，通缩时反而升值。' },
+  savings: { name:'银行储蓄', icon:'🏦', desc:'有利息。1934 年以前没有存款保险；1933–1986 年利率被 Q 条例限制了上限。' },
+  mmf:     { name:'货币市场基金', icon:'🫙', desc:'1970 年代出现的新产品：投资短期国债等，收益约等于短期利率，不受 Q 条例的利率上限限制。' },
+  bonds:   { name:'美国国债', icon:'📜', desc:'借钱给联邦政府，拿固定利息。利率下降时债券价格上涨，利率上升时下跌。' },
+  stocks:  { name:'大盘股票组合', icon:'📈', desc:'一篮子大公司股票（相当于指数基金；真实历史上指数基金 1976 年才出现，之前为简化处理）。' },
+  gold:    { name:'黄金', icon:'🪙', desc:'1933 年前价格固定 $20.67；1933–1974 年私人持有违法；1971 年后价格自由浮动。' },
+};
+
+// 年初就能看到的"价格信息"：长期国债收益率、股票股息率（教学近似）
+function interp(table, y){
+  for (let i=0;i<table.length-1;i++){ const [a,va]=table[i],[b,vb]=table[i+1];
+    if (y>=a && y<=b) return va + (vb-va)*(y-a)/(b-a); }
+  return table[table.length-1][1];
+}
+const BOND_Y = [[1925,3.9],[1930,3.3],[1935,2.8],[1940,2.2],[1945,2.4],[1950,2.3]];
+function bondYield(y){ return y<=1950 ? interp(BOND_Y,y) : Math.max(D[y].mort-1.7, 0.6); }
+const DIV_Y = [[1925,5.5],[1929,3.5],[1932,7.0],[1937,4.5],[1942,7.5],[1946,4.0],[1950,7.0],[1960,3.3],[1970,3.5],[1974,5.0],[1980,5.0],[1990,3.5],[1995,2.5],[2000,1.2],[2009,2.5],[2010,2.0],[2020,1.6],[2025,1.3]];
+function divYield(y){ return interp(DIV_Y, y); }
+
+// 毛租金回报率（年租金 ÷ 房价，%）。房价涨得比租金快时，回报率就下降（如 2006 年）
+const RENT_Y = [[1925,10],[1932,9],[1940,9.5],[1946,7.5],[1950,9],[1960,8.5],[1970,8],[1980,7.5],[1990,7],[2000,6.5],[2006,4.5],[2009,6.5],[2012,7.5],[2020,6],[2022,5],[2025,5.2]];
+function rentYield(y){ return interp(RENT_Y, y) - ((y>=1943 && y<=1946) ? 1.5 : 0); }   // 战时房租管制
+// 投资房首付通常更高；次贷年代几乎没门槛
+function downRatioInvest(y){ return y<1935 ? 0.5 : (y>=2003 && y<=2007) ? 0.1 : 0.25; }
+
+</script>
+  <script>
+// 事件卡：phase 'pre' = 年初（你要做决定之前），'post' = 年末（揭晓这一年发生了什么）
+// why = "为什么？"的解释；concept = 读完解释后解锁的知识点
+// choices: { label, fx(S) => 结果文字, cond?(S) }
+// cond: 事件出现条件
+
+function voteChoices(year, r, d){
+  return [
+    { label:`投给 ${r}（共和党）`, fx:S=>{ S.votes[year]='R'; return '你投下了一票。'; } },
+    { label:`投给 ${d}（民主党）`, fx:S=>{ S.votes[year]='D'; return '你投下了一票。'; } },
+    { label:'不去投票', fx:S=>{ S.votes[year]='-'; return '你待在了家里。'; } },
+  ];
+}
+function voteResult(S, year, winner){
+  const v = S.votes[year];
+  if (!v || v==='-') return '';
+  return v===winner ? '（你投的候选人赢了）' : '（你投的候选人输了）';
+}
+
+const EVENTS = [
+// ───────── 1925
+{ year:1925, phase:'pre', icon:'🎷', title:'咆哮的二十年代',
+  text:'你 25 岁，生于 1900 年，住在俄亥俄州一座工业城市。汽车、收音机、电冰箱正走进千家万户。柯立芝总统说："美国的事业就是商业。"',
+  why:'繁荣有三个来源：①电气化和流水线让工厂生产率大涨；②"分期付款"第一次普及，普通人可以先买后付；③一战后美国从债务国变成世界最大的债权国，黄金和资本都流向美国。但要注意：分期付款是把未来的消费提前了——将来某一天，需求会突然变少。',
+  concept:'生产率与消费信贷' },
+{ year:1925, phase:'pre', icon:'🚗', title:'福特 T 型车：分期付款',
+  text:'车行推销员说：一辆崭新的福特 T 型车只要 $290，首付三分之一，剩下的按月付。你的邻居都买了。',
+  why:'1920 年代末，大约四分之三的汽车是分期付款买的。消费信贷让工厂订单爆满，但它也意味着家庭背上了固定的月供。收入一旦下降，人们最先砍掉的就是大件消费——这正是后来萧条蔓延的渠道之一。',
+  concept:'耐用品消费与经济周期',
+  choices:[
+    { label:'买！（-$300，生活更方便）', fx:S=>{ S.cash-=300; S.flags.car=true; return '你开上了自己的车。（钱已从现金里扣除）'; } },
+    { label:'不买，钱留着', fx:S=>'你继续坐有轨电车上班。' },
+  ]},
+// ───────── 1926
+{ year:1926, phase:'pre', icon:'🌴', title:'佛罗里达土地热',
+  text:'一个老同学从迈阿密写信来：那边的地皮几个月就能翻倍！只要付 10% 定金就能"买下"一块地，还没交割就能加价转手。他邀请你投 $500。',
+  why:'这是典型的投机泡沫：①价格上涨靠的不是土地本身的收益，而是相信"后面有人会出更高价"；②只付 10% 定金就是 10 倍杠杆；③买家大多从没见过那块地。这类泡沫一旦新买家变少，价格就会停涨，而杠杆会把小跌变成巨亏。',
+  concept:'投机泡沫的特征',
+  choices:[
+    { label:'投 $500', cond:S=>S.cash+S.savings>=500, fx:S=>{ payFrom(S,500); S.flags.florida=500; return '你把 $500 寄给了老同学。'; } },
+    { label:'婉拒', fx:S=>'你回信说"再看看"。' },
+  ]},
+{ year:1926, phase:'post', icon:'🌀', title:'佛罗里达泡沫破裂',
+  text:'1926 年初地价就停涨了，买家消失。9 月一场大飓风横扫迈阿密，泡沫彻底破灭。',
+  why:'泡沫破裂往往不需要一个"坏消息"——只要新的买家变少，靠转手赚钱的人就会急着卖，价格下跌又逼更多人卖。飓风只是压垮骆驼的最后一根稻草。三年后，同样的逻辑会在华尔街重演，规模大得多。',
+  concept:'投机泡沫的特征',
+  effect:S=>{ if(!S.flags.florida) return ''; const back=Math.round(S.flags.florida*0.15); S.cash+=back; const m=`你那 $${S.flags.florida} 只拿回了 $${back}。`; S.flags.florida=0; return m; } },
+// ───────── 1927
+{ year:1927, phase:'pre', icon:'🏛️', title:'美联储降息',
+  text:'为了帮助英国稳住英镑、维持金本位，纽约联储主席本杰明·斯特朗推动美联储降息。报纸说：钱从来没有这么便宜过。',
+  why:'利率是"钱的价格"。降息后，存银行的回报变低，借钱的成本也变低，于是资金涌向股票和房地产。很多历史学家认为，1927 年这次降息给后来的股市狂热添了一把火——低利率会推高资产价格，这个规律至今都成立。',
+  concept:'利率与资产价格' },
+{ year:1927, phase:'pre', icon:'💍', title:'遇见了对的人',
+  text:'你在教堂的舞会上认识了一个人，交往一年后，你们想结婚。',
+  why:'1920 年代大多数已婚女性不外出工作，一个家庭通常只有一份收入。这一点会在二战期间发生巨大变化。',
+  concept:'家庭经济',
+  choices:[
+    { label:'结婚（婚礼 -$200，家庭开支增加）', fx:S=>{ payFrom(S,200); S.married=true; return '你们结婚了！家里多了一个人，开销也多了。'; } },
+    { label:'再等等', fx:S=>'你决定先专心攒钱。' },
+  ]},
+// ───────── 1928
+{ year:1928, phase:'pre', icon:'📊', title:'保证金狂潮',
+  text:'股票经纪人打电话给你："只要付三分之一，剩下的我们借给你！股票涨了，赚的全是你的。"擦鞋匠、出租车司机都在聊股票。',
+  why:'"保证金交易"就是借钱买股票。假设你有 $1,000，再借 $2,000，买入 $3,000 的股票：股票涨 10%，你赚 $300，相当于本金赚了 30%；但股票跌 25%，你就亏 $750。更可怕的是"追加保证金"：股价跌到一定程度，券商会强制卖掉你的股票来还债——往往卖在最低点。1929 年，经纪人贷款总额超过 85 亿美元。',
+  concept:'杠杆与保证金' },
+{ year:1928, phase:'pre', icon:'🗳️', title:'1928 年总统大选',
+  text:'共和党的赫伯特·胡佛主张继续亲商、低税政策，承诺"每个锅里都有一只鸡"。民主党的阿尔·史密斯是第一位天主教徒总统候选人，反对禁酒令。',
+  why:'1920 年代共和党连续执政，经济繁荣让执政党占尽优势。选民通常根据"我的日子过得好不好"来投票——这在政治学里叫"回顾性投票"。',
+  concept:'回顾性投票',
+  choices: voteChoices(1928,'胡佛','史密斯') },
+{ year:1928, phase:'post', icon:'🐘', title:'胡佛大胜',
+  text:'胡佛赢下 40 个州，压倒性胜利。股市全年大涨约 44%。',
+  why:'经济好的时候，执政党几乎不可能输。讽刺的是，胡佛上任不到 8 个月，股市就崩盘了——他的名字后来和大萧条永远绑在了一起。',
+  concept:'回顾性投票',
+  effect:S=>voteResult(S,1928,'R') },
+// ───────── 1929
+{ year:1929, phase:'pre', icon:'🔥', title:'股市最后的狂欢',
+  text:'道琼斯指数一路冲向 381 点。经济学家欧文·费雪说股价已经站上了"永久的高原"。但 8 月美联储把贴现率提高到 6%，9 月投资顾问罗杰·巴布森警告"崩盘迟早会来"。',
+  why:'美联储加息是为了给投机降温。加息后，借钱炒股的成本变高（这一年通知贷款利率高达 8–10%）。此时股价已经远远跑在企业利润前面。危险信号有：①人人都在谈股票；②大量借钱买入；③权威人士宣称"这次不一样"。',
+  concept:'泡沫的危险信号' },
+{ year:1929, phase:'post', icon:'💥', title:'黑色星期四、黑色星期二',
+  text:'10 月 24 日恐慌抛售；10 月 29 日成交 1,600 万股，创下纪录。到 11 月，道指从 381 点跌到 198 点。借钱炒股的人收到追加保证金通知，被迫卖出，股价又被砸得更低。',
+  why:'这就是"杠杆螺旋"：股价下跌 → 保证金不足 → 被强制卖出 → 股价继续下跌 → 更多人保证金不足。没借钱的人可以咬牙不卖，借了钱的人没有选择。崩盘本身并不等于大萧条——真正的灾难在后面三年。',
+  concept:'杠杆螺旋' },
+// ───────── 1930
+{ year:1930, phase:'pre', icon:'🧱', title:'斯姆特-霍利关税法',
+  text:'国会打算把两万多种进口商品的关税提到历史高位。1,028 位经济学家联名请求胡佛否决，但他还是签了字。',
+  why:'关税保护国内某些产业，但其他国家会报复性加税。结果是 1929 到 1934 年间世界贸易额萎缩了大约三分之二，美国农民和工厂失去了海外市场。大多数经济学家认为，关税战让一场衰退恶化成了全球大萧条。',
+  concept:'关税与贸易战' },
+{ year:1930, phase:'post', icon:'🏚️', title:'第一波银行倒闭',
+  text:'12 月，纽约的"美国银行"（Bank of United States）倒闭，40 万储户的存款被冻结。全年有 1,300 多家银行关门。',
+  why:'银行只在金库里留一小部分存款，其余都贷了出去，这叫"部分准备金制度"。如果所有储户同时来取钱，任何银行都付不出来。只要大家相信银行，它就安全；一旦有人恐慌，恐慌会自我实现。',
+  concept:'部分准备金与银行挤兑' },
+// ───────── 1931
+{ year:1931, phase:'pre', icon:'🏃', title:'挤兑！',
+  text:'镇上银行门口排起了长队，有人说银行快撑不住了。你的储蓄也在这家银行里。',
+  why:'1931 年没有存款保险。对单个储户来说，抢先取钱是理性的；但所有人都这么做，就会让一家健康的银行也倒闭。这在博弈论里叫"协调失败"。如果把钱取出来藏在家里，你会失去利息，但在物价下跌（通缩）的年代，现金的购买力反而在上升。',
+  concept:'部分准备金与银行挤兑',
+  choices:[
+    { label:'排队，把储蓄全取出来', fx:S=>{ const a=S.savings; S.cash+=a; S.savings=0; return `你取回了 $${fmt(a)}，藏进了床垫。`; } },
+    { label:'相信银行，不动', fx:S=>'你没有加入排队的人群。' },
+  ]},
+{ year:1931, phase:'post', icon:'🇬🇧', title:'英国放弃金本位',
+  text:'9 月，英国宣布英镑不再兑换黄金。为了防止黄金外流，美联储在萧条中反而大幅加息。',
+  why:'金本位下，货币要能兑换成固定数量的黄金。黄金一外流，央行就只能加息把它留住——哪怕国内正在大萧条。加息让贷款更贵、物价继续下跌，这就是"通缩"。研究发现，越早放弃金本位的国家复苏得越早，英国就比美国先恢复。',
+  concept:'金本位的紧箍咒' },
+// ───────── 1932
+{ year:1932, phase:'pre', icon:'🍞', title:'深渊',
+  text:'四分之一的劳动力失业。城市边缘出现了用废铁皮搭的棚户区，人们讽刺地叫它"胡佛村"。股价跌到了 1929 年高点的一小部分。',
+  why:'经济学家欧文·费雪（就是说过"永久高原"的那位）提出了"债务-通缩"理论：物价下跌 → 债务的实际负担变重 → 人们拼命还债、减少开支 → 物价进一步下跌。那年头欠钱的人越还越穷。所有人都害怕的时候，资产也最便宜——但没人知道底在哪里。',
+  concept:'债务-通缩螺旋' },
+{ year:1932, phase:'pre', icon:'🗳️', title:'1932 年总统大选',
+  text:'现任总统胡佛主张平衡预算，相信经济会自我修复。纽约州长富兰克林·罗斯福承诺为"被遗忘的人"实施"新政"，但具体内容还很模糊。',
+  why:'这次大选标志着美国政治的大转向：选民第一次大规模要求联邦政府为经济负责。此后几十年，"政府应该在多大程度上干预经济"一直是两党的核心分歧。',
+  concept:'新政联盟',
+  choices: voteChoices(1932,'胡佛','罗斯福') },
+{ year:1932, phase:'post', icon:'🫏', title:'罗斯福当选',
+  text:'罗斯福赢下 42 个州。7 月 8 日，道指跌到 41.22 点，比 1929 年高点低了 89%。这就是谷底，但当时没人知道。',
+  why:'从这一刻开始，民主党会连续执政 20 年。股市在最黑暗、所有人都绝望的时候见底——这种情况在历史上反复出现。',
+  concept:'新政联盟',
+  effect:S=>voteResult(S,1932,'D') },
+// ───────── 1933
+{ year:1933, phase:'pre', icon:'🔒', title:'银行假日与炉边谈话',
+  text:'3 月 6 日，罗斯福刚上任两天就关闭了全国所有银行。一周后他在广播里对全国讲话："我们唯一需要恐惧的，就是恐惧本身。"银行重新开门时，人们开始把钱存回去。',
+  why:'挤兑的本质是信心危机。政府先关门清查，只让健康的银行重新开业，再用广播直接对储户讲话——这是一次信心工程。同年通过的《格拉斯-斯蒂格尔法》设立了联邦存款保险（FDIC，1934 年生效），还把商业银行和投资银行分开。',
+  concept:'存款保险' },
+{ year:1933, phase:'pre', icon:'🪙', title:'第 6102 号行政令：上交黄金',
+  cond:S=>S.goldOz>0,
+  text:'罗斯福下令：私人必须把金币、金条按每盎司 $20.67 卖给联邦储备银行。违者最高罚款 $10,000 或入狱。你手里有一些黄金。',
+  why:'政府想摆脱金本位的束缚，好扩大货币供应、结束通缩。先用旧价格把黄金收上来，之后再把金价调高——收益就归了政府。这是现代史上政府对私人财产干预最激进的一次。',
+  concept:'退出金本位与再通胀',
+  choices:[
+    { label:'守法上交', fx:S=>{ const v=S.goldOz*20.67; S.cash+=v; S.goldOz=0; return `你换回 $${fmt(v)} 现金。`; } },
+    { label:'偷偷藏起来（违法）', fx:S=>{ S.goldHidden=true; return '你把金币埋在了后院……'; } },
+  ]},
+{ year:1933, phase:'pre', icon:'🪙', title:'第 6102 号行政令：上交黄金',
+  cond:S=>S.goldOz<=0,
+  text:'罗斯福下令私人上交黄金。你没有黄金，倒也省心。从此到 1974 年，美国人私人持有黄金都是违法的。',
+  why:'政府想摆脱金本位的束缚，好扩大货币供应、结束通缩。先用 $20.67 把黄金收上来，之后再把金价调高。',
+  concept:'退出金本位与再通胀' },
+{ year:1933, phase:'post', icon:'🦅', title:'百日新政',
+  text:'国会在 100 天里通过了 15 部重要法律：农业调整法、全国工业复兴法、田纳西河谷管理局……美元与黄金脱钩后，物价止跌，股市暴涨约 54%。',
+  why:'退出金本位后，美联储终于可以扩大货币供应，物价从下跌转为上涨，债务负担也变轻了。经济学家通常认为，这一步比任何一项具体的新政工程都重要——"预期"一变，经济就开始转向。',
+  concept:'退出金本位与再通胀' },
+// ───────── 1934
+{ year:1934, phase:'pre', icon:'🛡️', title:'新规则时代',
+  text:'FDIC 开始为每个账户提供最高 $5,000 的存款保险。新成立的证券交易委员会（SEC）开始监管股市，首任主席是约瑟夫·肯尼迪（他本人就是 20 年代的投机高手）。美联储开始管理保证金比例。',
+  why:'有了存款保险，储户就没有理由挤兑，银行恐慌从此在美国基本消失（直到几十年后才以新的形式出现）。SEC 要求上市公司公开财务报表，让信息更透明。代价是：监管也限制了你借钱炒股的上限。',
+  concept:'存款保险' },
+{ year:1934, phase:'post', icon:'💰', title:'金价改为 $35',
+  text:'《黄金储备法》把官方金价从 $20.67 提高到 $35，美元一夜之间对黄金贬值了 41%。',
+  why:'政府用 $20.67 收上来的黄金，现在每盎司值 $35，差价成了财政部的收入。美元贬值让美国商品在国外更便宜，也给国内带来了温和的通胀。',
+  concept:'退出金本位与再通胀',
+  effect:S=>{ if(!S.goldHidden||S.goldOz<=0) return ''; if(Math.random()<0.1){ const v=S.goldOz*35; S.goldOz=0; S.goldHidden=false; payFrom(S,Math.min(500,S.cash+S.savings)); return `糟糕！你藏金被举报，黄金被没收，还交了罚款（价值 $${fmt(v)} 的黄金没了）。`; } return '你后院里的黄金现在名义上值 $35 一盎司了，但你不敢拿出来卖。'; } },
+// ───────── 1935
+{ year:1935, phase:'pre', icon:'🌪️', title:'黑色星期天与沙尘暴',
+  text:'4 月 14 日，遮天蔽日的沙暴席卷大平原。几十万农民一路向西逃往加州。',
+  why:'一战期间麦价高涨，大平原的草地被大规模开垦。干旱一来，失去草根固定的表土就被风卷走。这是一场环境灾难，也是一场经济灾难——农民原本就被农产品价格暴跌压垮了。新政的《农业调整法》付钱让农民少种，以此抬高粮价。',
+  concept:'外部性与环境' },
+{ year:1935, phase:'post', icon:'👴', title:'《社会保障法》',
+  text:'罗斯福签署《社会保障法》，建立养老金和失业保险。同年，公共事业振兴署（WPA）雇了几百万失业者修路、建桥、盖学校。《瓦格纳法》保障了工人组织工会的权利。',
+  why:'社会保障是"现收现付"的：现在工作的人缴税，用来支付现在退休老人的养老金。从此以后，失业不再意味着一无所有（游戏里你失业时拿到的救济比例也提高了）。',
+  concept:'社会保险' },
+// ───────── 1936
+{ year:1936, phase:'pre', icon:'🗳️', title:'1936 年总统大选',
+  text:'罗斯福寻求连任。共和党候选人是堪萨斯州长阿尔夫·兰登。著名杂志《文学文摘》寄出 1,000 万份问卷，预测兰登会以 57% 对 43% 获胜。',
+  why:'这份民调问题出在哪里？它的样本来自电话簿和汽车登记名单——1936 年有电话和汽车的人大多比较富裕，也更倾向共和党。样本再大，只要有偏，结果照样是错的。',
+  concept:'抽样偏差',
+  choices: voteChoices(1936,'兰登','罗斯福') },
+{ year:1936, phase:'post', icon:'📉', title:'罗斯福横扫 46 州',
+  text:'罗斯福以 61% 的得票率赢下 48 个州中的 46 个。《文学文摘》颜面扫地，不久就停刊了。年轻的盖洛普只用了 5 万人的科学抽样，就猜对了结果。',
+  why:'统计学的教训：样本有没有代表性，比样本有多大重要得多。',
+  concept:'抽样偏差',
+  effect:S=>voteResult(S,1936,'D') },
+// ───────── 1937
+{ year:1937, phase:'pre', icon:'🌤️', title:'复苏了？该收紧了？',
+  text:'工业产出已经回到 1929 年的水平，股市四年里涨了一倍多。罗斯福想平衡预算，削减了开支；社会保障工资税开始征收；美联储把银行准备金要求提高了一倍，因为担心通胀。',
+  why:'政府开支减少、新税开征、货币收紧，三件事同时发生。如果复苏还不够牢固，它就可能被扼杀。你觉得这一年会怎样？（记得用底部的"预测"）',
+  concept:'过早紧缩' },
+{ year:1937, phase:'post', icon:'🥶', title:'"罗斯福衰退"',
+  text:'股市暴跌约 35%，工业产出下降三分之一，失业率又冲回 19%。这是萧条中的第二次萧条。',
+  why:'经济学家后来把它当成"过早退出刺激"的经典反面教材。2008 年后，美联储主席伯南克（他本人就是研究大萧条的学者）常拿 1937 年提醒同事：别太早收紧。',
+  concept:'过早紧缩' },
+// ───────── 1938
+{ year:1938, phase:'pre', icon:'⏱️', title:'最低工资诞生',
+  text:'《公平劳动标准法》规定全国最低工资每小时 25 美分，每周工作 44 小时（之后降到 40 小时），并禁止大部分童工。罗斯福重新扩大了政府开支。',
+  why:'最低工资是经济学里争论最多的话题之一：它能提高低收入者的工资，但如果定得太高，也可能让一些工作消失。1938 年定的标准比较低，大部分工业工人本来就拿得更多，主要影响在南方。',
+  concept:'最低工资' },
+// ───────── 1939
+{ year:1939, phase:'pre', icon:'🌍', title:'欧洲阴云',
+  text:'去年在慕尼黑，英法向希特勒让步，换来了"一代人的和平"。但没人真的放心。美国国内孤立主义情绪很浓，《中立法》禁止向交战国卖军火。',
+  why:'地缘政治风险会让投资者不安，但战争对经济的影响很复杂：它会破坏生产，也会带来巨额的军备订单。',
+  concept:'地缘政治与市场' },
+{ year:1939, phase:'post', icon:'⚔️', title:'第二次世界大战爆发',
+  text:'9 月 1 日，德国入侵波兰，英法对德宣战。美国修改《中立法》，允许"现购自运"：交战国只要付现金、自己运货，就能买美国的武器。',
+  why:'欧洲订单开始流向美国工厂。股市这一年基本持平——投资者在战争带来的订单和战争本身的风险之间来回摇摆。',
+  concept:'地缘政治与市场' },
+// ───────── 1940
+{ year:1940, phase:'pre', icon:'🗳️', title:'1940 年总统大选：第三个任期？',
+  text:'从华盛顿开始，没有哪位总统做过三届。罗斯福打破惯例参选，对手是商人出身的温德尔·威尔基。',
+  why:'"总统最多两届"在当时只是惯例，不是法律。罗斯福连任四届之后，国会在 1947 年提出、1951 年批准了宪法第 22 修正案，把它写进了宪法。',
+  concept:'宪法惯例与修正案',
+  choices: voteChoices(1940,'威尔基','罗斯福') },
+{ year:1940, phase:'post', icon:'🇫🇷', title:'法国沦陷',
+  text:'5 月到 6 月，德军只用六周就打败了法国。美国开始了和平时期的第一次征兵，罗斯福赢得了第三个任期。',
+  why:'意料之外的军事灾难让股市下跌。与此同时，美国开始大规模扩军，国防订单让失业率持续下降——战争最终完成了新政没能完成的"全面就业"。',
+  concept:'宪法惯例与修正案',
+  effect:S=>voteResult(S,1940,'D') },
+// ───────── 1941
+{ year:1941, phase:'pre', icon:'🏗️', title:'民主国家的兵工厂',
+  text:'《租借法案》让美国可以把武器"借"给英国和其他盟国。工厂开始三班倒，失业率降到 10% 以下。',
+  why:'政府大规模采购等于巨大的财政刺激。凯恩斯的理论在这里得到了检验：萧条时如果私人需求不足，政府花钱可以把闲置的工人和工厂重新用起来。',
+  concept:'财政刺激与凯恩斯' },
+{ year:1941, phase:'post', icon:'⚓', title:'珍珠港',
+  text:'12 月 7 日，日本偷袭珍珠港，美国正式参战。股市全年下跌约 12%。',
+  why:'巨大的不确定性让股市下跌。但请记住：在战争最危险的时刻，股票也最便宜。',
+  concept:'地缘政治与市场' },
+// ───────── 1942
+{ year:1942, phase:'pre', icon:'🎖️', title:'战时经济：配给、价格管制与战争债券',
+  text:'物价管理局冻结了大部分商品的价格，糖、咖啡、汽油、轮胎都要凭票购买。美联储把国债利率"钉"在很低的水平，帮政府便宜借钱。政府号召每个人购买战争债券。你 42 岁，超出了主要的征兵年龄。',
+  why:'战争要求把经济资源从消费转向军工。价格管制和配给压住了表面的通胀，但被压住的需求和工人攒下的大量储蓄，战后会一起释放出来。买战争债券也是在"吸走"居民手里的购买力。',
+  concept:'价格管制与被压抑的需求',
+  choices:[
+    { label:'买 $300 战争债券（进入你的国债）', cond:S=>S.cash+S.savings>=300, fx:S=>{ payFrom(S,300); S.bonds+=300; return '你买了战争债券，为前线出了一份力。'; } },
+    { label:'暂时不买', fx:S=>'你决定先保住手里的现金。' },
+  ]},
+{ year:1942, phase:'pre', icon:'💪', cond:S=>S.married, title:'"铆钉工萝西"',
+  text:'工厂缺人，你的配偶进了飞机厂上班。战争期间家里多了一份收入。',
+  why:'1940 到 1945 年，女性劳动力增加了大约 650 万。这是美国劳动力市场的一次结构性变化：战后很多女性回到家庭，但 1950 年代以后，女性就业率又持续上升。',
+  concept:'女性与劳动力市场' },
+{ year:1942, phase:'post', icon:'✈️', title:'中途岛：转折点',
+  text:'6 月，美国海军在中途岛击沉了 4 艘日本航母。其实股市在 4 月就已经见底——比战局好转还早了两个月。',
+  why:'股市反映的是对未来的预期，不是今天的新闻。等报纸确认"形势好转"时，股价往往已经涨了一大段。所以"等明朗了再买"往往会错过最好的时机。',
+  concept:'市场是向前看的' },
+// ───────── 1943
+{ year:1943, phase:'pre', icon:'🧾', title:'工资里直接扣税',
+  text:'从今年起，所得税直接从工资里预扣。以前只有富人交所得税，现在几乎每个工人都要交。',
+  why:'为了给战争筹钱，所得税从"阶级税"变成了"大众税"。预扣制度让政府按月收到税款，纳税人也不容易察觉——这个制度一直沿用到今天。',
+  concept:'税收与财政' },
+// ───────── 1944
+{ year:1944, phase:'pre', icon:'🗳️', title:'1944 年总统大选',
+  text:'战争还在打。罗斯福寻求第四个任期，对手是纽约州长托马斯·杜威。6 月，《退伍军人权利法》（GI Bill）通过，为退伍军人提供大学学费和低息房贷。',
+  why:'GI Bill 让近 800 万退伍军人上了大学或接受职业培训，造就了战后庞大的中产阶级，也推动了郊区化。不过在执行中，黑人退伍军人常常被排除在住房贷款之外。',
+  concept:'人力资本投资',
+  choices: voteChoices(1944,'杜威','罗斯福') },
+{ year:1944, phase:'post', icon:'🌐', title:'布雷顿森林体系',
+  text:'7 月，44 个国家在新罕布什尔州开会，设计战后的国际货币秩序：美元按 $35 一盎司挂钩黄金，其他货币挂钩美元。同时成立了国际货币基金组织（IMF）和世界银行。罗斯福第四次当选。',
+  why:'这标志着美元成为世界货币。它解决了战前各国竞相贬值的混乱，但也埋下了隐患：世界需要更多美元，美国就得持续输出美元，最终黄金会不够兑。1971 年尼克松"关闭金窗"，这个体系就终结了。',
+  concept:'布雷顿森林体系',
+  effect:S=>voteResult(S,1944,'D') },
+// ───────── 1945
+{ year:1945, phase:'pre', icon:'🕯️', title:'罗斯福去世',
+  text:'4 月 12 日，罗斯福在佐治亚州去世。副总统杜鲁门接任，几个月前他还不知道原子弹计划的存在。',
+  why:'很多人担心战争一结束，军工订单消失，大萧条就会卷土重来。你觉得战后经济会怎样？',
+  concept:'市场是向前看的' },
+{ year:1945, phase:'post', icon:'🕊️', title:'战争结束',
+  text:'5 月德国投降，8 月日本在原子弹轰炸后投降。股市全年大涨约 36%。',
+  why:'投资者赌赢了：战时攒下的大量储蓄、被压抑的消费需求，再加上全新的技术，让美国迎来了繁荣，而不是萧条。',
+  concept:'价格管制与被压抑的需求' },
+// ───────── 1946
+{ year:1946, phase:'pre', icon:'🏷️', title:'解除价格管制',
+  text:'战时的价格管制即将取消。千万退伍军人回到家乡，人人都想买车、买房、买冰箱。很多经济学家却在预测战后萧条。',
+  why:'这时有大量储蓄等着花，商品却供不应求，管制一旦取消……你觉得物价会怎样？现金和债券的"实际价值"又会怎样？',
+  concept:'通胀如何侵蚀财富' },
+{ year:1946, phase:'post', icon:'🎈', title:'物价飞涨',
+  text:'管制取消后，一年里物价涨了将近 18%（12 月对比去年 12 月）。全国爆发罢工潮，工人要求涨工资来追物价。股市反而下跌。',
+  why:'通胀是"看不见的税"：你银行里有 $1,000，数字没变，能买的东西却少了 15%。名义收益不等于实际收益——实际收益约等于名义收益减去通胀率。持有现金和低息国债的人，这几年其实在悄悄变穷。',
+  concept:'通胀如何侵蚀财富' },
+// ───────── 1947
+{ year:1947, phase:'pre', icon:'🧊', title:'冷战开始',
+  text:'杜鲁门宣布要援助受共产主义威胁的国家（"杜鲁门主义"）。国会推翻杜鲁门的否决，通过了限制工会权力的《塔夫脱-哈特莱法》。',
+  why:'国际局势从二战转向美苏对抗。国内政治也在转向：共和党控制了国会，开始回调新政时期的部分政策。',
+  concept:'冷战' },
+{ year:1947, phase:'post', icon:'🚢', title:'马歇尔计划',
+  text:'国务卿马歇尔宣布援助欧洲重建，此后几年美国向西欧提供了大约 130 亿美元。',
+  why:'马歇尔计划既是人道援助，也是战略：繁荣的欧洲能抵御共产主义，也能买美国的产品。援助的美元又流回来购买美国商品，这巩固了美元的中心地位。',
+  concept:'冷战' },
+// ───────── 1948
+{ year:1948, phase:'pre', icon:'🏡', title:'莱维敦：郊区梦',
+  text:'在长岛，开发商莱维特用流水线的方式造房子：一套带冰箱和洗衣机的独栋房屋不到 $8,000。联邦住房管理局（FHA）的低首付长期贷款，让普通人也能买房。（可以在资产面板里买房。）',
+  why:'1934 年以前，房贷大多是 5 年期、只付利息、到期一次还清本金的"气球贷"，首付要 50%。FHA 推出 20 年分期等额还款、首付 20% 的贷款，彻底改变了美国人的置业方式，美国从"租房国"变成了"有房国"。但 FHA 的"红线"政策把黑人社区排除在外，留下了长期的贫富差距。',
+  concept:'房贷制度与郊区化' },
+{ year:1948, phase:'pre', icon:'🗳️', title:'1948 年总统大选',
+  text:'所有民调都说共和党的杜威会轻松击败杜鲁门。民主党还分裂成了三派。',
+  why:'连盖洛普都预测杜威会赢。你相信民调吗？',
+  concept:'民调误差',
+  choices: voteChoices(1948,'杜威','杜鲁门') },
+{ year:1948, phase:'post', icon:'📰', title:'"杜威击败杜鲁门"？',
+  text:'《芝加哥论坛报》提前印出了"杜威击败杜鲁门"的头条。结果杜鲁门爆冷获胜，举着这份报纸拍下了一张著名的照片。',
+  why:'民调机构在选举前几周就停止了调查，以为结果已经确定，没有捕捉到最后阶段的民意变化。抽样方法（配额抽样）也有偏差。教训：民调反映的是"调查那一刻"的情况，而不是投票日。',
+  concept:'民调误差',
+  effect:S=>voteResult(S,1948,'D') },
+// ───────── 1949
+{ year:1949, phase:'post', icon:'☢️', title:'苏联原子弹，新中国成立',
+  text:'8 月，苏联试爆原子弹；10 月，中华人民共和国成立；北约在 4 月成立。美国经历了一次温和的衰退，股市仍然上涨了约 19%。',
+  why:'这是一次"库存调整"式的轻度衰退：战后补货热潮结束，企业减少了进货。没有银行恐慌、没有通缩螺旋——新政建立的稳定机制（存款保险、失业保险）在起作用。',
+  concept:'自动稳定器' },
+// ───────── 1950
+{ year:1950, phase:'pre', icon:'📺', title:'婴儿潮与电视时代',
+  text:'电视进入千家万户，郊区的房子一排排建起来。战后每年出生 400 万个婴儿——这一代人后来被称为"婴儿潮一代"。',
+  why:'人口结构是最慢、但也最可预测的经济力量。婴儿潮一代会在 1950–60 年代推高对学校和住房的需求，在 1980–90 年代成为储蓄和投资的主力，在 2010 年代以后陆续退休，给社会保障和医疗体系带来压力。',
+  concept:'人口结构与经济' },
+{ year:1950, phase:'post', icon:'🇰🇷', title:'朝鲜战争',
+  text:'6 月，朝鲜战争爆发。人们担心再次出现物价管制，于是抢购商品。股市全年依然大涨约 32%，战后的大牛市才刚刚开始。',
+  why:'从 1949 到 1966 年，美股迎来了一轮长达十几年的大牛市。战争和危机的新闻会制造短期恐慌，但长期回报取决于企业利润的增长。',
+  concept:'市场是向前看的' },
+];
+
+// 知识点汇总（按出现顺序）
+const CONCEPTS = {};
+EVENTS.forEach(e => { if (e.concept && !CONCEPTS[e.concept]) CONCEPTS[e.concept] = { why:e.why, year:e.year, title:e.title }; });
+
+</script>
+  <script>
+// 1951–2025 事件卡
+const WINNERS = {1928:'R',1932:'D',1936:'D',1940:'D',1944:'D',1948:'D',1952:'R',1956:'R',1960:'D',1964:'D',1968:'R',1972:'R',1976:'D',1980:'R',1984:'R',1988:'R',1992:'D',1996:'D',2000:'R',2004:'R',2008:'D',2012:'D',2016:'R',2020:'D',2024:'R'};
+
+function jobPick(){
+  return Object.keys(JOBS).map(k => ({
+    label:`${JOBS[k].icon} ${JOBS[k].name}`,
+    cond:S=> JOBS[k].from <= S.year,
+    fx:S=>{ S.job=k; return `${JOBS[k].name}：${JOBS[k].desc}`; },
+  }));
+}
+function election(year, r, d, text, why){
+  return [
+    { year, phase:'pre', icon:'🗳️', title:`${year} 年总统大选`, text, why, concept:'选举与经济', choices: voteChoices(year, r, d) },
+  ];
+}
+function result(year, icon, title, text, why, concept){
+  const w = WINNERS[year];
+  return { year, phase:'post', icon, title, text, why, concept, effect:S=>voteResult(S, year, w) };
+}
+function marriage(year, gen){
+  return { year, phase:'pre', icon:'💍', title:'遇见了对的人', cond:S=>(S.gen||0)===gen && !S.married,
+    text:'你遇到了想共度一生的人。',
+    why: year<1980 ? '1960 年代末，越来越多已婚女性外出工作。双职工家庭在接下来几十年里成为常态，这也是家庭收入增长的重要来源。'
+                   : '今天大多数美国夫妻都是双职工。两份收入让买房和储蓄更容易，但也意味着托育、通勤等新的开支。',
+    concept:'家庭经济',
+    choices:[
+      { label:'结婚（婚礼花费约半年工资，之后有配偶收入）', fx:S=>{ payFrom(S, D[S.year].wage*0.5); S.married=true; return '你们结婚了！'; } },
+      { label:'暂时不结', fx:S=>'你决定先专注事业。' },
+    ]};
+}
+
+EVENTS.push(
+// ───────── 1950s
+{ year:1951, phase:'pre', icon:'🤝', title:'美联储重获独立',
+  text:'战争期间，美联储一直按财政部的要求把国债利率压低。朝鲜战争带来通胀后，双方在 3 月达成《财政部-美联储协议》：美联储不再为财政部"钉住"利率。',
+  why:'央行如果必须帮政府压低借钱成本，就很难对抗通胀——因为加息会让政府还债更贵。独立的央行可以为了物价稳定做"不受欢迎"的决定。这条原则直到今天仍是政治争论的焦点。',
+  concept:'央行独立性' },
+...election(1952,'艾森豪威尔','史蒂文森','二战英雄艾森豪威尔代表共和党，民主党派出伊利诺伊州长史蒂文森。朝鲜战争陷入僵局，选民厌倦了。',
+  '艾森豪威尔是"中间路线"的共和党人：他没有推翻新政和社会保障，而是接受了它们。这说明一项政策一旦被广泛接受，就很难再被取消。'),
+result(1952,'🎖️','"我喜欢艾克"','艾森豪威尔轻松获胜，结束了民主党连续 20 年的执政。',
+  '他在任期间维持了高税率（最高边际税率 91%），也接受了强大的工会和社会保障。这是战后"共识政治"的年代。','选举与经济'),
+{ year:1953, phase:'post', icon:'🕊️', title:'朝鲜停战与战后衰退',
+  text:'7 月，朝鲜战争签署停战协定。军费削减后，美国经济进入一次温和衰退。',
+  why:'政府采购突然减少，就像一次反向的财政刺激。由于失业保险等"自动稳定器"已经就位，这次衰退很温和。',
+  concept:'自动稳定器' },
+{ year:1954, phase:'pre', icon:'⚖️', title:'布朗诉教育委员会案',
+  text:'最高法院一致裁定：公立学校的种族隔离违宪。',
+  why:'民权运动不只是道德问题，也是经济问题：被排斥在好学校、好工作和房贷之外的人，很难积累财富。今天美国白人和黑人家庭的财富差距，有很大一部分可以追溯到这些历史。',
+  concept:'民权与经济机会' },
+{ year:1954, phase:'post', icon:'🏔️', title:'终于回本：用了 25 年',
+  text:'11 月，道琼斯指数终于涨回了 1929 年 381 点的高点。全年股市大涨约 53%。',
+  why:'如果你在 1929 年最高点买入，价格要等 25 年才回本。不过算上分红、再加上 1930 年代物价下跌，实际回本要快得多（大约 1936–1945 年之间）。这说明分红和通胀对长期回报很重要，也说明"在最高点一次性全部买入"的风险。',
+  concept:'回本需要多久' },
+{ year:1955, phase:'pre', icon:'✊', title:'工会的巅峰',
+  text:'美国两大工会联合会合并为 AFL-CIO。三分之一的工人加入了工会，一个汽车工人的收入就能养活全家、买房买车。',
+  why:'工会通过集体谈判提高工资和福利，帮助造就了战后庞大的蓝领中产阶级。代价是企业成本上升。1970 年代以后，全球竞争和自动化让工会力量大幅下降，今天私营部门工会率只有 6% 左右。',
+  concept:'工会与中产阶级' },
+{ year:1956, phase:'pre', icon:'🛣️', title:'州际公路法',
+  text:'艾森豪威尔签署法案，修建全长 41,000 英里的州际高速公路网。',
+  why:'基础设施投资是典型的"公共品"：私人不愿意修，但修好后所有人都受益。高速公路推动了郊区化、卡车运输和连锁零售（比如后来的沃尔玛），也让一些城市中心衰落了。',
+  concept:'基础设施与公共品' },
+...election(1956,'艾森豪威尔','史蒂文森','艾森豪威尔寻求连任，对手又是史蒂文森。经济繁荣，物价稳定。',
+  '"和平与繁荣"是执政党最好的竞选口号。'),
+result(1956,'🐘','艾克连任','艾森豪威尔以更大的优势获胜。','经济好，执政党就占优——这是政治学里最稳定的规律之一。','回顾性投票'),
+{ year:1957, phase:'post', icon:'🛰️', title:'斯普特尼克冲击',
+  text:'10 月，苏联发射了人类第一颗人造卫星。美国举国震惊，紧接着还遇上了一次衰退。',
+  why:'美国随后成立了 NASA 和 DARPA（互联网的前身就诞生在这里），通过《国防教育法》大规模资助理工科教育。政府资助的基础研究后来孕育了半导体、互联网和 GPS——这是"政府研发带动产业"的经典案例。',
+  concept:'政府研发与创新' },
+{ year:1958, phase:'pre', icon:'💳', title:'信用卡诞生',
+  text:'美国银行在加州弗雷斯诺给 6 万人直接寄去了 BankAmericard（后来的 Visa）。',
+  why:'信用卡让消费信贷从"买大件分期"变成了日常习惯。它方便了购物，也带来了年利率 15–25% 的循环债务。复利对你有利还是不利，取决于你是存钱的一方还是借钱的一方。',
+  concept:'消费信贷与复利陷阱' },
+{ year:1959, phase:'pre', icon:'🔄', title:'股息率跌破国债利率',
+  text:'几十年来，股票的股息率一直高于国债利率，因为股票被认为风险更大。今年，股息率第一次跌到了国债利率以下。很多老派投资者认为股票太贵了。',
+  why:'大萧条之后的投资者要求股票给出更高的分红作为风险补偿。到了 1950 年代末，人们开始相信经济会持续增长，愿意为"未来的利润增长"付钱。估值的标准会随一代人的经验而改变。',
+  concept:'股票估值与风险溢价' },
+...election(1960,'尼克松','肯尼迪','副总统尼克松对阵年轻的参议员约翰·肯尼迪。这是第一次电视辩论：听广播的人觉得尼克松赢了，看电视的人觉得肯尼迪赢了。',
+  '媒体技术会改变政治。从电视到社交媒体，候选人的"形象"变得和政策一样重要。'),
+result(1960,'📺','肯尼迪险胜','肯尼迪以不到 0.2% 的普选票差距获胜。','这是美国历史上最接近的选举之一。','选举与经济'),
+{ year:1961, phase:'pre', icon:'🌙', title:'"我们选择登月"',
+  text:'肯尼迪提出十年内把人送上月球。他的经济顾问还主张减税来刺激经济。',
+  why:'阿波罗计划高峰时占联邦预算的 4% 以上。这类"任务导向"的大型政府项目创造了大量高技术工作——游戏里的"工程师"职业就在这个时期兴起。',
+  concept:'政府研发与创新' },
+{ year:1962, phase:'post', icon:'🚀', title:'肯尼迪闪崩与古巴导弹危机',
+  text:'5 月股市突然暴跌，被称为"肯尼迪闪崩"，高点到低点跌了约 26%。10 月，美苏因古巴导弹对峙 13 天，世界离核战争只有一步之遥。',
+  why:'"尾部风险"指的是概率很小、后果极其严重的事件。投资者无法为核战争做任何对冲，所以危机化解后，市场迅速反弹了。',
+  concept:'尾部风险' },
+{ year:1963, phase:'post', icon:'🕯️', title:'肯尼迪遇刺',
+  text:'11 月 22 日，肯尼迪在达拉斯遇刺。纽约证券交易所提前收盘，下一个交易日就完全涨了回来。',
+  why:'悲剧性的政治事件往往对长期经济影响有限，因为制度会延续——副总统约翰逊立即宣誓就职。',
+  concept:'地缘政治与市场' },
+{ year:1964, phase:'pre', icon:'✂️', title:'肯尼迪-约翰逊减税与《民权法案》',
+  text:'国会通过减税法案，最高边际税率从 91% 降到 70%。几个月后，《民权法案》禁止了就业中的种族和性别歧视。',
+  why:'这次减税是凯恩斯主义的：目的是增加需求，而不是"供给学派"。经济随后强劲增长，失业率降到 4% 以下。减税到底是通过增加需求还是通过刺激投资起作用，经济学家至今仍在争论。',
+  concept:'减税的两种逻辑' },
+...election(1964,'戈德华特','约翰逊','约翰逊提出"伟大社会"计划，向贫困宣战。共和党的戈德华特主张大幅缩小联邦政府。',
+  '戈德华特虽然惨败，但他的小政府理念在 16 年后随着里根上台成为主流。政治思想有时要等一代人才会成熟。'),
+result(1964,'🫏','约翰逊大胜','约翰逊拿下 61% 的普选票。','民主党同时控制了国会两院，为"伟大社会"立法铺平了道路。','选举与经济'),
+// ───────── 1965 传承
+{ year:1965, phase:'pre', icon:'👨‍👧', title:'传承：第二代接班',
+  text:'你已经 65 岁了，到了退休的年纪，决定把家业交给生于 1930 年的孩子。从现在起，你扮演第二代——35 岁，刚刚接手。',
+  why:'1965 年的遗产税免税额是 $60,000，超出部分按很高的累进税率征收（游戏简化为 30%）。遗产税的支持者认为它能防止财富代代集中，反对者认为它在惩罚储蓄。另外，1965 年 7 月，约翰逊签署法案设立了联邦医疗保险（Medicare）和医疗补助（Medicaid）——你的父母辈从此有了医疗保障。',
+  concept:'遗产税与财富传承',
+  effect:S=>{ const r = handOver(); return `传承时家族净资产 ${money(r.nw)}，${r.tax>0?`缴纳遗产税 ${money(r.tax)}。`:'低于免税额，不用交遗产税。'}请为第二代选择职业：`; },
+  choices: jobPick() },
+{ year:1965, phase:'post', icon:'🪖', title:'越南战争升级',
+  text:'美军在越南的兵力从 2 万多增加到 18 万多。约翰逊既要打仗，又要推行"伟大社会"，而且不想加税。',
+  why:'"枪炮与黄油"同时增加，政府开支激增，经济又已经接近满负荷运转——这埋下了后来十几年通胀的种子。',
+  concept:'财政赤字与通胀' },
+{ year:1966, phase:'post', icon:'📉', title:'道指 1000 点：漫长的停滞开始',
+  text:'道琼斯指数逼近 1000 点后掉头向下。它要到 1982 年才真正站稳 1000 点。今年还出现了"信贷紧缩"：利率上升，但银行存款利率被 Q 条例封顶，钱从银行流走了。',
+  why:'1966–1982 年，股市名义上原地踏步，扣除通胀后实际亏损超过 60%。存款利率上限让储户在通胀中吃亏，这就是"金融抑制"。看看你储蓄那一栏的利率是不是被"封顶"了。',
+  concept:'实际回报与金融抑制' },
+marriage(1967, 1),
+...election(1968,'尼克松','汉弗莱','这是动荡的一年：马丁·路德·金和罗伯特·肯尼迪先后遇刺，反战示威遍布全国。尼克松承诺恢复"法律与秩序"，民主党派出副总统汉弗莱，种族隔离主义者华莱士以第三党身份参选。',
+  '社会动荡时期，选民往往更看重"秩序"。这次选举也开启了南方各州从民主党转向共和党的政治重组。'),
+result(1968,'🐘','尼克松当选','尼克松以微弱优势获胜。同年 3 月，黄金实行"双轨制"：官方仍是 $35，私人市场价格开始浮动。',
+  '黄金双轨制说明 $35 的官方金价已经撑不住了：世界上的美元太多，美国的黄金太少。','布雷顿森林体系'),
+{ year:1969, phase:'post', icon:'👨‍🚀', title:'登月与过热',
+  text:'7 月，阿波罗 11 号登月成功。但通胀升到了 5.5%，美联储开始加息，债券和股票双双下跌。',
+  why:'通胀上升时，已经发行的债券利率偏低，价格就会下跌——这就是债券的"利率风险"。今年持有国债的人亏了约 5%。',
+  concept:'利率风险' },
+{ year:1970, phase:'post', icon:'🚂', title:'宾州中央铁路破产',
+  text:'6 月，美国最大的铁路公司宾州中央破产，这是当时美国历史上最大的破产案。它发行的短期商业票据无法兑付，企业融资市场一度冻结。航天预算削减也让大量工程师失业。',
+  why:'这是一次"信用市场危机"：投资者突然不敢把钱短期借给企业。美联储紧急向银行提供贷款，再由银行接济这些企业，危机才平息。几十年后的 2008 年，同样的剧本以大得多的规模重演。',
+  concept:'信用市场与最后贷款人' },
+{ year:1971, phase:'pre', icon:'🏃‍♂️', title:'黄金挤兑',
+  text:'外国央行越来越不相信美元，纷纷要求把美元按 $35 换成黄金。美国的黄金储备只剩下对外负债的四分之一左右。',
+  why:'"特里芬难题"：美元要当世界货币，美国就必须持续向外输出美元；美元越多，人们就越不相信它能按固定价格换成黄金。这个体系天生就有矛盾。',
+  concept:'布雷顿森林体系' },
+{ year:1971, phase:'post', icon:'🔚', title:'尼克松冲击：关闭黄金窗口',
+  text:'8 月 15 日，尼克松在电视上宣布：美元停止兑换黄金，同时冻结工资和物价 90 天，并对进口商品加征 10% 关税。',
+  why:'从这一天起，美元不再和任何商品挂钩，成为纯粹的"法定货币"：它的价值完全建立在对美国政府和美联储的信任上。好处是货币政策更灵活，风险是通胀失去了"锚"。接下来的十年会告诉你后果。',
+  concept:'法定货币' },
+{ year:1972, phase:'pre', icon:'🫙', title:'新产品：货币市场基金',
+  text:'一种叫"货币市场基金"的新产品出现了：它把普通人的钱集中起来买短期国债，收益不受 Q 条例的上限约束。（资产面板里现在可以买了。）',
+  why:'这是一次"金融创新绕过监管"：银行存款利率被封顶，资金就会流向收益更高的地方。到 1980 年代初，货币基金规模超过了 2,000 亿美元，最终迫使政府在 1986 年取消了存款利率上限。',
+  concept:'实际回报与金融抑制' },
+{ year:1972, phase:'pre', icon:'💎', title:'"漂亮 50"',
+  text:'华尔街最流行的说法是：买 50 家最优秀的大公司（IBM、可口可乐、宝丽来……），然后永远持有，价格多少都无所谓。其中不少公司的市盈率超过了 50 倍。',
+  why:'市盈率 = 股价 ÷ 每股利润。50 倍市盈率意味着，按当前利润要 50 年才能"赚回"你付的价格。好公司不一定是好投资——关键看你付了多少钱。1973–74 年，这些股票大多跌了 60–90%。',
+  concept:'估值：好公司≠好投资' },
+...election(1972,'尼克松','麦戈文','尼克松凭借对华破冰和经济增长寻求连任，民主党派出反战的麦戈文。6 月，几个人闯入水门大厦民主党总部被捕，当时很少有人在意。',
+  '执政党在选举年往往会努力让经济显得好一些。有研究认为，1972 年美联储的宽松政策就带有政治色彩——这正是央行独立性的意义所在。'),
+result(1972,'🐘','尼克松压倒性连任','尼克松赢下 49 个州。但"水门事件"的调查才刚刚开始。','这次大胜后不到两年，尼克松就因为水门事件辞职了。','央行独立性'),
+{ year:1973, phase:'post', icon:'🛢️', title:'第一次石油危机',
+  text:'10 月赎罪日战争爆发后，阿拉伯产油国对美国实行石油禁运。油价在几个月内涨了约 4 倍，加油站排起长龙。布雷顿森林体系在今年彻底瓦解，主要货币开始自由浮动。',
+  why:'这是"供给冲击"：生产成本突然暴涨，经济一边衰退、一边通胀，这就叫"滞胀"。传统的应对办法在这里失灵了：刺激经济会让通胀更糟，紧缩又会让失业更糟。',
+  concept:'供给冲击与滞胀' },
+{ year:1974, phase:'post', icon:'🚁', title:'尼克松辞职，股市腰斩',
+  text:'8 月，尼克松因水门事件辞职。通胀升到 11%，股市从 1973 年初的高点跌了将近一半，"漂亮 50"全面崩溃。年底国会通过了《雇员退休收入保障法》（ERISA），设立了个人退休账户（IRA）。',
+  why:'高通胀让未来的利润不再值钱，估值被大幅压缩。这次熊市和 1929 年不一样：股价跌得没那么深，但因为通胀，扣除物价后的实际损失同样惨重。',
+  concept:'供给冲击与滞胀' },
+{ year:1975, phase:'pre', icon:'🪙', title:'黄金重新合法',
+  text:'从 1975 年 1 月 1 日起，美国人可以合法买卖和持有黄金了——这是 41 年来的第一次。过去半个世纪，黄金的价格一直由政府规定：1933 年以前是 $20.67，之后是 $35。1971 年美元和黄金脱钩后，金价开始自由浮动，现在已经接近 $190。🪙 资产面板里新增了「黄金」：它没有利息，价格每年随市场涨跌。',
+  why:'为什么以前金价不动？在金本位下，美元本身就是"黄金兑换券"，政府承诺按固定价格兑换，所以金价不会涨跌。现在美元成了纯粹的法定货币，黄金就变成了一种普通的投资品。黄金不产生利息，它的价值来自人们"对纸币的不信任"：通胀越高、越不信任央行，黄金就越受欢迎。但它也可能多年不涨：1980 年到 2001 年，它的名义价格跌了一半以上。',
+  concept:'黄金的角色',
+  effect:S=>{ if (S.goldHidden && S.goldOz>0){ S.goldHidden=false; return `你家后院埋了 40 多年的 ${S.goldOz.toFixed(1)} 盎司黄金终于合法了！现在值 ${money(goldVal())}。`; } return ''; } },
+{ year:1975, phase:'post', icon:'🗽', title:'纽约市濒临破产',
+  text:'纽约市付不起账单，向联邦政府求援。福特总统起初拒绝，《纽约每日新闻》的头条写道："福特对纽约说：去死吧"。最后联邦政府还是提供了贷款担保。',
+  why:'地方政府也会破产。纽约的问题是开支长期超过收入，再加上中产阶级和企业搬去了郊区，税基缩小。这和 1930 年代教师减薪的逻辑相同：地方财政是顺周期的。',
+  concept:'地方财政' },
+...election(1976,'福特','卡特','水门事件后，选民想要一个"局外人"。佐治亚州长吉米·卡特对阵接替尼克松的福特。',
+  '福特赦免了尼克松，这个决定可能让他失去了连任。'),
+result(1976,'🥜','卡特当选','卡特以微弱优势获胜。同年 8 月，先锋集团推出了第一只面向普通人的指数基金，被同行嘲笑为"博格的愚蠢"。',
+  '指数基金不挑股票，只买下整个市场，费用极低。大多数主动管理的基金长期跑不赢它。今天指数基金已经管理着数十万亿美元——你在游戏里一直买的"大盘股票组合"，就是指数基金的思路。','指数基金'),
+{ year:1977, phase:'pre', icon:'📈', title:'菲利普斯曲线失灵了？',
+  text:'经济学家曾相信，通胀和失业是此消彼长的：多一点通胀，就能换来少一点失业。可现在两个都很高。',
+  why:'弗里德曼和费尔普斯的解释是"预期"：如果人们预期通胀会持续，就会要求涨工资、提前涨价，通胀就会自我强化。想压下通胀，就必须先让人们相信它会下来——而这往往要付出衰退的代价。',
+  concept:'通胀预期' },
+{ year:1978, phase:'pre', icon:'🧓', title:'401(k) 诞生',
+  text:'国会在一项税法里悄悄加入了第 401(k) 条。几年后，企业发现可以用它让员工把一部分工资存进免税的退休账户。',
+  why:'"税收递延"的意思是：现在不交税，退休取钱时再交。省下的税也能一起复利增长。从此美国人的退休，从"公司给养老金"逐渐变成了"自己投资、自担风险"——这也让几千万普通家庭第一次成了股市投资者。',
+  concept:'退休账户与税收递延' },
+{ year:1978, phase:'post', icon:'🇨🇳', title:'中国改革开放',
+  text:'12 月，中国决定实行改革开放。这在当时的美国报纸上并不是头条。',
+  why:'一个 10 亿人口的经济体开始融入世界市场，将在接下来 40 年深刻改变全球制造业、物价和美国的产业工人。有些长期影响最大的事件，在发生时并不显眼。',
+  concept:'全球化' },
+{ year:1979, phase:'pre', icon:'⛽', title:'第二次石油危机',
+  text:'伊朗革命让油价再次翻倍，加油站又排起了长队。通胀冲向 13%。',
+  why:'这时候持有现金和储蓄的人，钱的购买力每年缩水十几个百分点。卡特在 8 月任命保罗·沃尔克为美联储主席。',
+  concept:'供给冲击与滞胀' },
+{ year:1979, phase:'post', icon:'🦅', title:'沃尔克的"周六夜特别行动"',
+  text:'10 月 6 日周六晚上，沃尔克宣布：美联储不再管利率，转而严格控制货币供应量。利率随即飙升。',
+  why:'沃尔克要打破"通胀预期"：让所有人相信，美联储会不惜一切代价压住通胀，哪怕引发严重衰退。这就是"央行信誉"。他成功了，但代价是两次衰退和超过 10% 的失业率。',
+  concept:'通胀预期' },
+...election(1980,'里根','卡特','通胀 13%，房贷利率 14%，伊朗人质危机还没结束。里根问选民："你们现在的日子比四年前过得好吗？"',
+  '"痛苦指数"（通胀率 + 失业率）在 1980 年超过了 20。这样的经济环境下，现任总统几乎不可能连任。'),
+result(1980,'🐘','里根大胜','里根赢下 44 个州。1 月，金价冲到每盎司 $850 的历史高点，接下来 20 年里会一路下跌。',
+  '金价见顶的时候，恰恰是人们对通胀最恐慌的时候。市场情绪最极端的时刻，往往就是转折点。','黄金的角色'),
+{ year:1981, phase:'pre', icon:'✂️', title:'里根经济学',
+  text:'国会通过大规模减税，最高边际税率从 70% 降到 50%（1986 年再降到 28%）。8 月，里根解雇了 1 万多名罢工的空中交通管制员。',
+  why:'"供给学派"认为，降低边际税率能鼓励工作和投资，从而做大经济蛋糕。批评者指出，政府赤字随后大幅上升，减税的好处也主要流向了高收入人群。解雇管制员则标志着工会力量的转折。',
+  concept:'减税的两种逻辑' },
+{ year:1981, phase:'post', icon:'🏔️', title:'利率见顶',
+  text:'9 月，10 年期国债收益率冲到 15.8%，30 年房贷利率超过 18%。没人敢买房，也没人想买长期债券。',
+  why:'债券价格和利率反向变动。如果你在利率最高时买入长期国债，就锁定了 15% 左右的年回报，而且利率下降时价格还会上涨。接下来 40 年，利率总体一路下行，这是历史上最长的一轮债券牛市。看看明年你的国债表现。',
+  concept:'利率风险' },
+{ year:1982, phase:'post', icon:'🐂', title:'大牛市开始',
+  text:'8 月，墨西哥宣布无力偿还外债，拉美债务危机爆发。美联储随即放松银根。8 月 12 日，道指在 777 点见底，一轮 18 年的大牛市就此开始。今年长期国债的回报超过了 30%。',
+  why:'通胀被打下来以后，利率开始下降，股票和债券的估值同时上升。最好的买点往往出现在失业率还在上升、所有人都悲观的时候（1982 年底失业率是 10.8%）。',
+  concept:'牛市起点' },
+{ year:1983, phase:'pre', icon:'👵', title:'拯救社会保障',
+  text:'社会保障基金快要入不敷出了。两党合作的格林斯潘委员会提出方案：提高工资税，并把退休年龄从 65 岁逐步提高到 67 岁。',
+  why:'婴儿潮一代退休、寿命延长、生育率下降，"现收现付"制度的压力会越来越大。只有加税、减少福利、或者延迟退休这几种办法——政治上每一种都很痛苦。社会保障基金预计在 2030 年代中期再次面临缺口。',
+  concept:'社会保险' },
+...election(1984,'里根','蒙代尔','经济强劲复苏，里根的竞选广告是"美国又迎来了清晨"。民主党的蒙代尔坦率地说，他会加税来减少赤字。',
+  '直白地承诺加税，在选举中几乎从来行不通。'),
+result(1984,'🌅','里根横扫 49 州','里根以美国历史上最大的选举人票优势之一连任。同年，伊利诺伊大陆银行濒临倒闭，政府出手救助，"大而不能倒"一词流行开来。',
+  '"大而不能倒"：如果一家银行大到它倒闭会拖垮整个金融体系，政府就不得不救它。这会制造"道德风险"——银行知道自己有人兜底，就会更敢冒险。','大而不能倒'),
+{ year:1985, phase:'post', icon:'🏨', title:'广场协议',
+  text:'9 月，五大工业国在纽约广场饭店达成协议，联手让过高的美元贬值。之后两年，美元对日元贬值了约 50%。',
+  why:'强势美元让美国商品在国外变贵，贸易逆差扩大，制造业抱怨连连。汇率是一种"价格"，政府可以干预它，但会产生连锁反应：日元大幅升值后，日本央行为了缓解冲击而降息，间接催生了日本的资产泡沫。',
+  concept:'汇率与贸易' },
+{ year:1986, phase:'pre', icon:'📑', title:'1986 年税改',
+  text:'两党合作通过税制改革：最高税率降到 28%，同时取消大量税收漏洞。存款利率上限（Q 条例）也在今年彻底取消。',
+  why:'"拓宽税基、降低税率"是经济学家普遍认可的方向。但其中一项改动取消了房地产的税收优惠，加剧了储贷机构的危机。',
+  concept:'税收与财政' },
+{ year:1986, phase:'post', icon:'🏚️', title:'储贷危机',
+  text:'上千家"储蓄贷款协会"（S&L）陷入困境。它们早年发放了大量固定利率的低息房贷，后来又放开手脚去做高风险投资。',
+  why:'储贷机构有政府存款保险兜底，所以储户不在乎它们拿钱去干什么。这就是"道德风险"。最终有 1,000 多家倒闭，纳税人付出了约 1,240 亿美元。但储户一分钱都没损失——这正是存款保险的作用（对比一下 1930 年代）。',
+  concept:'大而不能倒' },
+{ year:1987, phase:'post', icon:'⚫', title:'黑色星期一',
+  text:'10 月 19 日，道指单日暴跌 22.6%，至今仍是历史上最大的单日跌幅。但美股全年居然还小涨了约 6%。',
+  why:'"投资组合保险"是一种程序化策略：股价下跌就自动卖出期货。当所有人都用同一种策略时，下跌会自我强化。新任美联储主席格林斯潘第二天一早就声明会提供流动性，市场很快稳住了。如果你在那天恐慌卖出，就锁定了亏损。',
+  concept:'流动性与恐慌' },
+...election(1988,'布什','杜卡基斯','副总统老布什承诺延续里根路线："看我的嘴型：不加新税。"民主党派出马萨诸塞州长杜卡基斯。',
+  '这句承诺后来成了布什的政治负担：1990 年他为了减少赤字同意了加税，在 1992 年被对手反复拿出来攻击。'),
+result(1988,'🐘','老布什当选','老布什获胜，共和党连续第三次赢得白宫。',
+  '经济持续增长、通胀受控的时候，选民倾向于让执政党"继续干"。这和 1928 年、1956 年的情况类似。','回顾性投票'),
+{ year:1989, phase:'post', icon:'🧱', title:'柏林墙倒塌；日本泡沫见顶',
+  text:'11 月，柏林墙倒塌，冷战走向终结。12 月 29 日，日经指数在 38,957 点见顶。东京皇居的地价据说超过了整个加州。',
+  why:'日本泡沫破裂后，日经指数用了 34 年（到 2024 年）才回到这个高点。这是"估值过高的市场可能几十年都回不了本"最有力的反例。所以"长期持有股票一定会赚钱"并不是铁律，买入的价格很重要。',
+  concept:'估值：好公司≠好投资' },
+{ year:1990, phase:'post', icon:'🏜️', title:'海湾战争与衰退',
+  text:'8 月，伊拉克入侵科威特，油价翻倍，美国陷入一场短暂的衰退，储贷危机的善后也拖累了银行放贷。',
+  why:'又是一次石油供给冲击，但这次美联储的通胀信誉比 1970 年代好得多，所以没有演变成滞胀。',
+  concept:'通胀预期' },
+{ year:1991, phase:'post', icon:'🕊️', title:'苏联解体',
+  text:'12 月，苏联解体，冷战结束。',
+  why:'"和平红利"：国防开支占 GDP 的比例从 6% 左右降到 3% 左右，这为 1990 年代末联邦预算转为盈余创造了条件。几亿人进入全球市场，全球化加速。',
+  concept:'全球化' },
+...election(1992,'老布什','克林顿','经济刚刚走出衰退，失业率仍然偏高。阿肯色州长克林顿的竞选团队贴着一句标语："笨蛋，问题是经济！"亿万富翁佩罗以独立候选人身份参选，拿到了 19% 的选票。',
+  '海湾战争刚胜利时，老布什的支持率高达 89%。一年半之后他却输了——再次说明经济才是选民最在意的问题。'),
+result(1992,'🎷','克林顿当选','克林顿获胜。9 月，索罗斯做空英镑，英国被迫退出欧洲汇率机制，这一天被称为"黑色星期三"。',
+  '固定汇率需要央行用外汇储备来捍卫；如果市场认为它守不住，投机者就会集中攻击。这和 1931 年英国放弃金本位、1971 年美国关闭黄金窗口是同一个逻辑。','固定汇率与投机攻击'),
+{ year:1993, phase:'pre', icon:'🤝', title:'北美自由贸易协定（NAFTA）',
+  text:'克林顿推动国会批准了与加拿大、墨西哥的自由贸易协定，1994 年 1 月生效。同年他还通过了一项削减赤字的法案，包括对高收入者加税。',
+  why:'自由贸易让整个经济的"蛋糕"变大、消费品更便宜，但收益分布很不均匀：一些制造业工人和社区遭受了集中的损失。这正是贸易政策在今天仍然充满争议的原因。',
+  concept:'自由贸易的赢家与输家' },
+{ year:1994, phase:'post', icon:'💣', title:'债券大屠杀',
+  text:'2 月，美联储出人意料地开始加息，一年内把利率从 3% 提高到 6%。债券价格暴跌，加州橙县因为用借来的钱押注利率而破产。12 月，墨西哥比索崩溃。',
+  why:'债券的"久期"越长，对利率变化就越敏感。很多人以为国债"很安全"——它确实不会违约，但价格会因为利率上升而大幅下跌。',
+  concept:'利率风险' },
+// ───────── 1995 传承
+{ year:1995, phase:'pre', icon:'👨‍👦', title:'传承：第三代接班',
+  text:'第二代已经 65 岁，把家业交给生于 1960 年的孩子。从现在起，你扮演第三代——35 岁，刚好赶上互联网时代的开端。',
+  why:'1995 年，遗产税免税额是 $600,000（游戏简化为超出部分征收 40%）。到了 2025 年，免税额已经提高到约 $1,400 万（夫妻加倍），绝大多数家庭不再需要交遗产税。',
+  concept:'遗产税与财富传承',
+  effect:S=>{ const r = handOver(); return `传承时家族净资产 ${money(r.nw)}，${r.tax>0?`缴纳遗产税 ${money(r.tax)}。`:'低于免税额，不用交遗产税。'}请为第三代选择职业：`; },
+  choices: jobPick() },
+{ year:1995, phase:'post', icon:'🌐', title:'网景上市',
+  text:'8 月，网景（Netscape）公司上市当天，股价从发行价 $28 一度冲到 $75，而这家公司还没有盈利。互联网时代开始了。',
+  why:'新技术往往是真实的，但投资者会过度乐观地预期谁能赚到钱。互联网确实改变了世界，可大多数早期互联网公司最后都消失了。',
+  concept:'估值：好公司≠好投资' },
+...election(1996,'多尔','克林顿','经济强劲，联邦赤字大幅缩小，克林顿和国会共和党人合作推动了福利改革。共和党派出参议员多尔。',
+  '分治政府（总统和国会分属两党）有时反而能推动妥协和财政纪律。'),
+result(1996,'🫏','克林顿连任','克林顿轻松连任。12 月，格林斯潘在演讲中问："我们怎么知道什么时候「非理性繁荣」推高了资产价格？"第二天全球股市下跌。',
+  '格林斯潘说这句话时道指是 6,400 点，而股市又涨了三年多才见顶。"知道有泡沫"和"知道它什么时候破"完全是两回事——过早离场也是有代价的。','泡沫的危险信号'),
+{ year:1997, phase:'post', icon:'🌏', title:'亚洲金融危机',
+  text:'7 月，泰铢崩溃，危机迅速蔓延到印尼、韩国、马来西亚。很多亚洲企业借了大量美元，本币一贬值，债务就翻倍了。',
+  why:'借外币是危险的：收入是本币，债务却是美元，一旦本币贬值，债务负担就会暴增。资本可以在几周内大规模撤离一个国家。美国股市只受了短暂冲击，因为资金反而流向了"安全"的美国。',
+  concept:'固定汇率与投机攻击' },
+{ year:1998, phase:'post', icon:'🧮', title:'长期资本管理公司崩溃',
+  text:'8 月，俄罗斯国债违约。由两位诺贝尔经济学奖得主参与创办的对冲基金 LTCM，以 25 倍以上的杠杆押注，几周内亏光了 46 亿美元。纽约联储召集 14 家银行出资接管了它。',
+  why:'模型基于过去的数据，认为这种情况"几乎不可能发生"。但杠杆会让"几乎不可能"变成"必然破产"——和 1929 年的保证金交易是同一个教训，只是参与者变成了天才。',
+  concept:'杠杆螺旋' },
+marriage(1998, 2),
+{ year:1999, phase:'pre', icon:'🫧', title:'互联网狂热',
+  text:'只要公司名字里加上".com"，股价就能翻倍。宠物用品网站 Pets.com 的吉祥物上了超级碗广告，公司却一直在亏钱。纳斯达克指数一年涨了 86%。同事们都在辞职去做日内交易。',
+  why:'又出现了熟悉的危险信号：人人都在谈股票、"这次不一样"（"新经济不看利润"）、大量散户涌入。标普 500 的市盈率超过 30 倍，是历史平均水平的两倍。年底，国会废除了《格拉斯-斯蒂格尔法》中把商业银行和投资银行分开的条款。',
+  concept:'泡沫的危险信号' },
+...election(2000,'小布什','戈尔','副总统戈尔代表民主党，德州州长小布什代表共和党。经济繁荣、联邦预算有盈余，但互联网股票在 3 月已经见顶。',
+  '这将成为美国历史上最接近的选举之一。'),
+result(2000,'⚖️','布什诉戈尔案','佛罗里达州的计票差距只有几百票。最高法院在 12 月叫停了重新计票，布什获胜，而戈尔赢得了全国普选票。纳斯达克全年下跌 39%。',
+  '美国总统由"选举人团"而不是全国普选票决定。在一个摇摆州的微小差距，就可能决定整个结果。这种情况在 2016 年又发生了一次。','选举人团'),
+{ year:2001, phase:'post', icon:'🏙️', title:'9·11 与安然破产',
+  text:'9 月 11 日恐怖袭击后，美股休市 4 天，重新开盘第一周下跌了约 14%。12 月，能源巨头安然公司因为财务造假破产，员工的 401(k) 里装满了自家公司的股票，一夜归零。美联储全年降息 11 次。同月，中国加入世界贸易组织。',
+  why:'安然的教训：永远不要把养老钱集中在一家公司，尤其是你自己工作的公司。你的工资和你的投资会同时归零。而中国入世之后，美国制造业就业在十年里减少了约 200 万个岗位，经济学家称之为"中国冲击"。',
+  concept:'分散投资' },
+{ year:2002, phase:'post', icon:'🔍', title:'泡沫破裂的谷底',
+  text:'10 月，纳斯达克比 2000 年的高点跌了 78%。世通公司也被曝出 110 亿美元的财务造假。国会通过《萨班斯-奥克斯利法案》，要求 CEO 亲自为财务报表签字负责。',
+  why:'每次大泡沫破裂之后，往往都会揭出欺诈，接着就是新的监管：1929 年后有 SEC，2001 年后有萨班斯法，2008 年后有《多德-弗兰克法》。监管总是在危机之后才来。',
+  concept:'公司治理与监管周期' },
+{ year:2003, phase:'pre', icon:'🏠', title:'1% 的利率',
+  text:'美联储把利率降到了 1%，是 45 年来的最低水平。3 月伊拉克战争开始——股市其实在战争开始前就见了底。房地产开始升温。',
+  why:'低利率让每月房贷变便宜，买家就能出更高的价格，房价因此上涨。同时，房贷标准正在快速放松（游戏里 2003–2007 年买房首付只要 5%）。',
+  concept:'利率与资产价格' },
+...election(2004,'小布什','克里','伊拉克战争和反恐是最大的议题。马萨诸塞州参议员克里代表民主党。',
+  '战争时期，现任总统通常有优势。'),
+result(2004,'🐘','布什连任','布什以 51% 的普选票连任。全国房价今年上涨了约 13%。',
+  '房价上涨让很多家庭"感觉"更富有，于是用房子做抵押借钱消费（"房屋净值提款"）。这种财富效应撑起了消费，也让家庭负债越积越高。','证券化与次贷'),
+{ year:2005, phase:'pre', icon:'🎰', title:'房地产狂热',
+  text:'"零首付""只付利息""不用证明收入"（被戏称为"骗子贷款"）……房贷几乎谁都能拿到。人们辞职去"炒房"，电视上全是翻修转卖房子的节目。所有人都说："全国房价从来没有一起跌过。"',
+  why:'"证券化"：银行发放房贷后，不再自己持有，而是打包卖给华尔街；华尔街再切成不同风险等级的债券，卖给全世界。发放贷款的人不承担违约风险，就没有动力去认真审核借款人。评级机构又给这些债券打了 AAA。风险没有消失，只是被转移到了看不见的地方。',
+  concept:'证券化与次贷' },
+{ year:2006, phase:'post', icon:'⛰️', title:'房价见顶',
+  text:'年中，全国房价指数见顶，开始悄悄下跌。很多"可调利率"贷款的低息优惠期快要结束了。',
+  why:'房价不再上涨，那些靠"再融资"或"卖房"来还贷的借款人就无路可退。泡沫破裂的过程常常很慢，开始时几乎没人注意到。',
+  concept:'证券化与次贷' },
+{ year:2007, phase:'post', icon:'🧊', title:'次贷危机爆发',
+  text:'4 月，最大的次贷公司之一新世纪金融破产。8 月，法国巴黎银行冻结了旗下三只基金，理由是"无法给次贷证券估值"。银行之间突然不敢互相借钱了。',
+  why:'"流动性危机"：问题不只是资产亏了钱，而是没人知道亏损在谁手里、到底亏了多少，于是所有人都停止借钱给别人。这和 1930 年的银行挤兑一样，只是挤兑的不再是储户，而是金融机构之间。',
+  concept:'流动性与恐慌' },
+...election(2008,'麦凯恩','奥巴马','3 月，投资银行贝尔斯登被紧急救助并贱卖给摩根大通。共和党派出亚利桑那州参议员麦凯恩，民主党派出伊利诺伊州参议员奥巴马。9 月金融危机全面爆发时，选战正进入最后阶段。',
+  '经济危机几乎总会伤害执政党，无论危机是不是它造成的。'),
+result(2008,'🌊','雷曼倒闭；奥巴马当选',
+  '9 月 15 日，雷曼兄弟破产。第二天，政府用 850 亿美元接管了保险巨头 AIG。国会通过了 7,000 亿美元的银行救助计划（TARP），美联储把利率降到零。全年股市下跌 37%，国债却上涨了 20%。11 月，奥巴马当选第一位非裔总统。',
+  '"系统性风险"：金融机构之间互相借贷、互相担保，一家倒下就可能引发连锁反应。救助银行在政治上极不受欢迎，但大多数经济学家认为，不救的话会重演大萧条。另外，危机中只有国债上涨——这就是"避险资产"和"分散投资"的意义。','系统性风险与救助'),
+{ year:2009, phase:'pre', icon:'💉', title:'刺激与量化宽松',
+  text:'国会通过了 7,870 亿美元的经济刺激法案。美联储开始"量化宽松"：利率已经是零了，就直接印钱买国债和房贷证券。',
+  why:'利率降到零以后，传统货币政策就失灵了（"零利率下限"）。量化宽松通过大量购买长期债券来压低长期利率，同时推高其他资产的价格。它可能避免了一场萧条，但也被批评加剧了贫富差距——因为富人持有更多的资产。',
+  concept:'量化宽松' },
+{ year:2009, phase:'post', icon:'🌱', title:'3 月 9 日：谷底',
+  text:'3 月 9 日，标普 500 跌到 666 点，比 2007 年的高点低 57%。当时失业率还在上升（10 月见顶，达到 10%）。从这一天起，史上最长的牛市开始了，全年股市上涨约 26%。',
+  why:'1932 年、1942 年、1974 年、1982 年、2009 年……股市总是在新闻最坏的时候见底，因为价格反映的是对未来的预期。如果你在 2008 年底恐慌地全部卖出，你就完美地锁定了亏损。',
+  concept:'市场是向前看的' },
+{ year:2010, phase:'post', icon:'📜', title:'《多德-弗兰克法》',
+  text:'7 月，国会通过了大萧条以来最大规模的金融监管改革：大银行要接受压力测试，设立消费者金融保护局。5 月 6 日，股市在 20 分钟内暴跌 9% 又弹回来，被称为"闪电崩盘"。希腊债务危机也在欧洲爆发了。',
+  why:'监管周期又转了一圈：危机 → 新监管 → 繁荣 → 放松监管 → 下一次危机。',
+  concept:'公司治理与监管周期' },
+{ year:2011, phase:'post', icon:'⬇️', title:'美国国债被降级',
+  text:'因为国会在债务上限问题上僵持不下，标普在 8 月把美国国债评级从 AAA 下调到 AA+。股市大跌——可奇怪的是，投资者反而涌入了美国国债，国债价格上涨了。',
+  why:'恐慌的时候，全世界的钱仍然流向美国国债和美元，因为没有比它规模更大、流动性更好的替代品了。这就是美元作为"储备货币"的特权。今年国债回报约 16%。',
+  concept:'避险资产' },
+...election(2012,'罗姆尼','奥巴马','经济复苏缓慢，失业率仍在 8% 左右。奥巴马的医保法案仍有争议。共和党派出前马萨诸塞州长罗姆尼。',
+  '经济在慢慢好转，选民往往会给现任总统更多时间。'),
+result(2012,'🫏','奥巴马连任','奥巴马连任。7 月，欧洲央行行长德拉吉说，将"不惜一切代价"保住欧元。欧债危机几乎立刻平息了，而他其实还没有花一分钱。',
+  '央行最强大的工具有时只是"承诺"：如果市场相信央行会无限出手，就不敢去攻击。这就是"可信度"的价值。','央行承诺的力量'),
+{ year:2013, phase:'post', icon:'😱', title:'"削减恐慌"',
+  text:'5 月，美联储主席伯南克只是暗示"可能会逐步减少"购债规模，长期利率就迅速跳升，债券和新兴市场大跌。全年股市上涨 32%，国债却下跌约 9%，黄金下跌 28%。',
+  why:'市场对美联储的一字一句都极其敏感。"前瞻指引"让央行可以用"说话"来影响市场，但说错了话也会引发震荡。',
+  concept:'央行承诺的力量' },
+{ year:2014, phase:'post', icon:'🛢️', title:'页岩革命与油价暴跌',
+  text:'油价从 $100 以上跌到 $50 左右。水力压裂技术让美国重新成为世界最大的产油国之一。',
+  why:'技术改变了供给：1973 年，石油禁运能让美国陷入危机；到了 2014 年，美国的产量已经大到能压低全球油价。对消费者是好事，对石油州的就业和能源债券是坏事。',
+  concept:'供给冲击与滞胀' },
+{ year:2015, phase:'post', icon:'⬆️', title:'九年来第一次加息',
+  text:'12 月，美联储九年来第一次加息，结束了 7 年的零利率。8 月，人民币突然贬值，全球股市一度大跌。',
+  why:'零利率的 7 年里，储蓄几乎没有利息（看看你储蓄那一栏）。这种环境逼着人们去买股票、房子等风险资产来寻求收益，这被称为"追逐收益"。',
+  concept:'利率与资产价格' },
+...election(2016,'特朗普','希拉里','6 月英国公投决定脱离欧盟，出乎大多数人的预料。商人特朗普以"让美国再次伟大"、限制移民和重新谈判贸易协定为纲领；前国务卿希拉里·克林顿主张延续奥巴马的政策。',
+  '两党在贸易问题上的立场正在发生变化。受到"中国冲击"和去工业化影响的地区，对全球化的不满越来越强烈。'),
+result(2016,'🏛️','特朗普当选','特朗普赢得了选举人团，希拉里赢得了全国普选票（和 2000 年一样）。选举夜股指期货一度暴跌，第二天却大涨。',
+  '民调在关键摇摆州出现了系统性偏差，和 1948 年"杜威击败杜鲁门"类似。市场的第一反应常常是错的。','选举人团'),
+{ year:2017, phase:'post', icon:'🏢', title:'大规模减税',
+  text:'12 月，国会通过《减税与就业法》，把公司所得税率从 35% 降到 21%。同年比特币从 $1,000 涨到接近 $20,000，然后在 2018 年下跌超过 80%。',
+  why:'公司税降低直接提高了企业的税后利润，股价随之上涨。支持者认为它能吸引企业把投资和利润留在美国；批评者指出它扩大了财政赤字，而企业把很多省下的钱用来回购股票。',
+  concept:'减税的两种逻辑' },
+{ year:2018, phase:'post', icon:'🧱', title:'贸易战',
+  text:'美国对中国商品加征关税，中国随即报复，大豆等美国农产品出口受到重创。第四季度，在美联储持续加息的担忧下，股市下跌了将近 20%。',
+  why:'还记得 1930 年的斯姆特-霍利关税吗？关税的成本大部分由本国的进口商和消费者承担，而对方的报复往往会精准打击出口行业（比如农业）。政府随后向农民发放了约 280 亿美元的补贴。',
+  concept:'关税与贸易战' },
+{ year:2019, phase:'post', icon:'🔃', title:'收益率曲线倒挂',
+  text:'8 月，10 年期国债的收益率跌到了 2 年期以下。美联储今年降息三次。股市全年上涨 31%。',
+  why:'正常情况下，借钱期限越长，利率越高。"倒挂"说明市场预期未来利率会下降——通常是因为预期经济会衰退。过去 50 年，几乎每次衰退之前都出现过倒挂，但它不能告诉你衰退具体什么时候到来。',
+  concept:'收益率曲线' },
+...election(2020,'特朗普','拜登','新冠疫情席卷全球。现任总统特朗普对阵前副总统拜登。由于疫情，大量选民选择邮寄投票。',
+  '疫情让选举本身的投票方式都发生了改变，计票也因此花了好几天。'),
+result(2020,'🦠','疫情与拜登当选',
+  '2 月到 3 月，股市在 33 天里暴跌 34%，是历史上最快的熊市；4 月失业率高达 14.7%。国会通过了 2.2 万亿美元的《CARES 法案》：给家庭发放支票、每周额外发 $600 失业救济、向小企业提供贷款。美联储把利率降到零，并开始无限量购买债券。股市 8 月就创了新高，全年上涨 18%。11 月，拜登当选。',
+  '这次是财政和货币政策同时、以前所未有的规模出手——吸取的正是 1930 年代和 2008 年"出手太慢太少"的教训。代价会在 2021–2022 年以通胀的形式出现。','财政+货币联合刺激'),
+{ year:2021, phase:'post', icon:'🚀', title:'散户狂欢与"暂时性"通胀',
+  text:'1 月，Reddit 论坛上的散户集体买入游戏驿站（GameStop）股票，股价一个月涨了 17 倍，逼得做空它的对冲基金认输。房价全年上涨 19%。年底通胀升到 7%，美联储却一直说它是"暂时性的"。',
+  why:'"轧空"：做空者借股票来卖，股价上涨时必须买回来还，这种买入又会推高股价。另外，供应链中断加上需求刺激，通胀就回来了，就像 1946 年解除价格管制之后那样。美联储低估了这一点。',
+  concept:'通胀如何侵蚀财富' },
+{ year:2022, phase:'post', icon:'💥', title:'股债双杀',
+  text:'2 月，俄罗斯全面入侵乌克兰，能源和粮食价格飙升。6 月通胀冲到 9.1%，是 40 年来最高。美联储以 1980 年代以来最快的速度加息，利率从 0 升到 4.5%。股票下跌约 18%，长期国债也下跌约 18%。11 月，加密货币交易所 FTX 破产。',
+  why:'"60/40"股债组合迎来了近百年来最差的年份之一。通常股市下跌时，债券能起到缓冲作用；但当通胀推高利率时，两者会同时下跌——就像 1969 年和 1970 年代那样。分散投资也有失灵的时候。',
+  concept:'利率风险' },
+{ year:2023, phase:'post', icon:'🏦', title:'硅谷银行倒闭与 AI 热潮',
+  text:'3 月，硅谷银行在两天内被储户挤兑倒闭：它把存款买成了长期国债，利率上升后，这些债券账面亏损巨大。它 90% 以上的存款超过了 $25 万的保险上限。政府宣布全额保障所有存款。同时，ChatGPT 引发了 AI 热潮，少数大型科技股撑起了全年的大部分涨幅。',
+  why:'这是 1930 年代挤兑和 1994 年债券大屠杀的混合体，只是这次储户用手机银行在几小时内就把钱转走了。教训一：国债没有违约风险，但有利率风险。教训二：存款保险有上限。',
+  concept:'部分准备金与银行挤兑' },
+...election(2024,'特朗普','哈里斯','7 月，拜登退出竞选，副总统哈里斯接替他成为民主党候选人。前总统特朗普代表共和党再次参选。通胀和生活成本是选民最关心的问题。',
+  '即使通胀已经回落，物价水平本身却不会回到从前。选民感受到的是"东西比几年前贵了很多"，而这往往对执政党不利。'),
+result(2024,'🗳️','特朗普再次当选','特朗普赢得了选举人团和普选票。美联储从 9 月开始降息。股市全年上涨约 25%，金价上涨约 27%。',
+  '特朗普是继 19 世纪的克利夫兰之后，第二位非连续两届当选的美国总统。','选举与经济'),
+{ year:2025, phase:'pre', icon:'🏁', title:'百年之旅的最后一年',
+  text:'从 1925 年到今天，你的家族经历了三代人。这是最后一年。',
+  why:'回顾一下：泡沫、杠杆、银行挤兑、通胀、利率、关税……一百年里，同样的经济规律一次又一次重复上演，只是换了不同的名字。',
+  concept:'长期视角' },
+{ year:2025, phase:'post', icon:'📦', title:'关税、黄金与 AI',
+  text:'4 月 2 日，政府宣布对几乎所有贸易伙伴大幅加征关税（"解放日"），股市在一周内急跌，从 2 月的高点算下跌近 19%。几天后政府宣布暂停 90 天，股市随即反弹，年内再创新高。金价全年上涨超过 60%，突破每盎司 $4,000。科技公司在 AI 数据中心上的投资创下纪录。秋天，联邦政府停摆 43 天，是历史上最长的一次。美联储下半年三次降息。',
+  why:'从 1930 年的斯姆特-霍利法案到 2018 年和 2025 年的关税，贸易政策始终是经济政策的核心争论。市场最害怕的往往不是坏消息本身，而是"不确定性"。黄金在对政策、债务和美元的担忧中大涨，就像 1970 年代那样。至于 AI 热潮是新的生产率革命，还是又一次 1999 年？答案要由历史来给出。',
+  concept:'关税与贸易战' },
+);
+
+// 房地产投资相关
+EVENTS.push(
+{ year:1943, phase:'pre', icon:'📋', title:'房租管制',
+  text:'战时物价管理局冻结了全国大部分城市的房租。工人涌进军工城市，房子供不应求，房价在涨，房租却不许涨。',
+  why:'房租管制保护了租客，却压低了房东的回报，也减少了新房供给和维修投入：房东没有动力修缮，开发商也不愿意盖出租房。大多数经济学家认为，长期的房租管制会让住房短缺更严重。纽约市的部分房租管制一直延续至今。（游戏里，1943–1946 年出租房的回报率会被压低。）',
+  concept:'房租管制' },
+{ year:2006, phase:'pre', icon:'🧮', title:'买房还是租房？看"租售比"',
+  text:'有个同事算了一笔账：同样一套房子，一年房租是房价的 4.5%；扣掉房产税和维修，房东只剩 2.5%。可房贷利率是 6.4%。也就是说，贷款买房出租，每年都要倒贴钱。',
+  why:'"租金回报率"（年租金 ÷ 房价）就像股票的股息率。如果它远低于贷款利率，买房出租唯一的赚钱方式就是房价继续上涨，这就是投机。2006 年全美的租金回报率是几十年来最低的，正是泡沫的信号。反过来，2009–2012 年房价暴跌后，租金回报率回到 7% 以上，是几十年来最好的买入机会之一。看看资产面板里"出租"那一行的回报率。',
+  concept:'租金回报率与杠杆' },
+);
+
+// 重新整理知识点（events.js 已经收录了 1925–1950 的知识点）
+EVENTS.forEach(e => { if (e.concept && !CONCEPTS[e.concept]) CONCEPTS[e.concept] = { why:e.why, year:e.year, title:e.title }; });
+
+</script>
+  <script>
+// ═════════ 状态 ═════════
+const SAVE_KEY = 'ushist_1925_v2';
+let S = null;
+
+function newState(job){
+  return {
+    year:START_YEAR, age:25, gen:0, job, married:false, mmf:0,
+    cash:300, savings:1200, bonds:0, stocks:0, loan:0, goldOz:0, goldHidden:false,
+    props:[], house:null, mortgage:null, debt:0,
+    flags:{}, votes:{}, preds:{}, predOk:0, predN:0,
+    concepts:[], cpiIdx:1, spIdx:100,
+    history:[{ year:START_YEAR, sp:100, nw:1500, real:1500 }],
+    jobTried:null, pred:null, lastStatus:'刚刚开始工作',
+  };
+}
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const money = n => (n<0?'-$':'$') + fmt(Math.abs(n));
+const pct = (n,sign=true) => (sign&&n>0?'+':'') + n.toFixed(1) + '%';
+const $ = s => document.querySelector(s);
+
+function payFrom(S, amt){
+  const fromCash = Math.min(Math.max(S.cash,0), amt);
+  S.cash -= fromCash; amt -= fromCash;
+  const fromSav = Math.min(S.savings, amt);
+  S.savings -= fromSav; amt -= fromSav;
+  S.cash -= amt; // 不够就变成负数，年底自动变卖/举债
+}
+function goldVal(){ return S.goldOz * goldPrice(S.year); }
+// 房产列表：{ kind:'home'|'rent', value, bought, mort:{bal,rate,type,years}|null }
+function migrateProps(){
+  S.props = S.props || [];
+  if (S.house){ S.props.push({ kind:'home', value:S.house.value, bought:S.house.bought, mort:S.mortgage||null }); S.house=null; S.mortgage=null; }
+}
+function houseVal(){ return (S.props||[]).reduce((a,p)=>a+p.value, 0); }
+function mortBal(){ return (S.props||[]).reduce((a,p)=>a+(p.mort?p.mort.bal:0), 0); }
+function hasHome(){ return (S.props||[]).some(p=>p.kind==='home'); }
+function rentals(){ return (S.props||[]).filter(p=>p.kind==='rent'); }
+function netWorth(){
+  return S.cash + S.savings + (S.mmf||0) + S.bonds + S.stocks - S.loan + goldVal()
+       + houseVal() - mortBal() - S.debt + (S.flags.florida||0);
+}
+function housePriceNow(){
+  let idx = 1; for (let y=START_YEAR; y<S.year; y++) idx *= 1 + D[y].house/100;
+  return 5000 * idx;
+}
+function annuity(bal, r, n){ return n<=0 ? bal : bal*r/(1-Math.pow(1+r,-n)); }
+
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)); }catch(e){ return null; } }
+
+// ═════════ 模拟一年 ═════════
+function simulateYear(){
+  const Y = S.year, d = D[Y], job = JOBS[S.job];
+  const notes = [], lessons = [];
+  const before = { cash:S.cash, savings:S.savings, mmf:S.mmf||0, bonds:S.bonds, stocks:S.stocks-S.loan, gold:goldVal(), house:houseVal()-mortBal(), nw:netWorth(), real:netWorth()/S.cpiIdx };
+
+  // —— 收入
+  const adj = job.adj ? job.adj(Y) : {};
+  let wage = d.wage * job.wage * (adj.w ?? 1);
+  if (S.job==='farmer') wage *= d.farm;
+  if (S.job==='teacher' && Y>=1932 && Y<=1934){ wage *= 0.85; notes.push('🍎 地方政府税收锐减，教师减薪 15%。'); }
+  let unemployed = false;
+  if (job.risk>0 && Math.random() < d.unemp/100*job.risk*(adj.r ?? 1)){
+    unemployed = true; wage *= reliefRate(Y);
+    notes.push(`😞 你今年失业了，只拿到正常收入的 ${Math.round(reliefRate(Y)*100)}%（${Y<1933?'靠打零工和教会救济':Y<1935?'靠新政的紧急救济':Y<1951?'靠失业保险和公共工程':Y===2020?'疫情期间失业救济每周额外加 $600':'靠失业保险'}）。`);
+  }
+  if (S.job==='farmer' && d.farm<0.8) notes.push('🌾 农产品价格低迷，农场收入大减。');
+  let spouse = 0;
+  if (S.married) spouse = d.wage*spouseShare(Y);
+  const tax = (wage+spouse) * taxRate(Y);
+
+  // —— 支出
+  const midCpi = S.cpiIdx * (1 + d.cpi/200);
+  // 1950 年后生活水平随社会平均收入一起提高（"和邻居看齐"）
+  const baseLiving = Y<=1950 ? 1000*midCpi : 0.72*d.wage;
+  let living = baseLiving * (S.married?1.3:1) * (S.job==='farmer'?0.8:1) * (hasHome()?0.8:1);
+  let upkeep = 0, mortPay = 0, rentIn = 0, rentCost = 0;
+  const vacancy = Math.min(0.6, d.unemp/100*1.5);   // 失业越多，空置和欠租越多
+  S.props.forEach(p=>{
+    if (p.kind==='home') upkeep += p.value*0.01;
+    else { rentIn += p.value*rentYield(Y)/100*(1-vacancy); rentCost += p.value*0.02; }  // 房产税+维修+管理约 2%
+    const m = p.mort; if (!m) return;
+    const interest = m.bal*m.rate;
+    if (m.type==='amort'){ const pay = Math.min(annuity(m.bal,m.rate,m.years), m.bal+interest); mortPay += pay; m.bal = m.bal + interest - pay; m.years--; if (m.bal<1) p.mort=null; }
+    else mortPay += interest;
+  });
+  if (rentals().length && vacancy>0.15) notes.push(`🏚️ 经济萧条，你的出租房有约 ${Math.round(vacancy*100)}% 的租金收不上来（空置或租客付不起房租）。`);
+  if (rentals().length && Y>=1943 && Y<=1946) notes.push('📋 战时房租管制：租金被冻结，房价却在涨，房东的回报率被压低了。');
+  const marginInt = S.loan * callRate(Y)/100;
+  const debtInt = S.debt * debtRate(Y); S.debt += debtInt;
+  const net = wage + spouse + rentIn - tax - living - upkeep - rentCost - mortPay - marginInt;
+  S.cash += net;
+
+  // —— 资产回报
+  // 储蓄 + 银行倒闭
+  const savRate = savingsRate(Y)/100;
+  if (S.savings>0 && BANK_FAIL[Y] && Math.random() < BANK_FAIL[Y]){
+    const loss = S.savings*0.35; S.savings -= loss;
+    notes.push(`🏚️ 你存钱的银行倒闭了！清算后你损失了 ${money(loss)}（35%）。没有存款保险。`);
+    lessons.push('部分准备金与银行挤兑');
+  }
+  S.savings *= 1 + savRate;
+  S.mmf = (S.mmf||0) * (1 + d.bill/100);
+  S.bonds *= 1 + d.bond/100;
+  // 股票 + 保证金爆仓
+  let marginCalled = false;
+  if (S.stocks>0){
+    if (S.loan>0){
+      const trough = S.stocks * (1 + d.dd/100);
+      if (trough - S.loan < 0.3*trough){
+        marginCalled = true;
+        const left = trough - S.loan;
+        notes.push(`📞 追加保证金！股价盘中下跌 ${Math.abs(d.dd)}%，券商在低点强制卖出了你全部股票，还清 ${money(S.loan)} 贷款后你只剩 ${money(left)}。`);
+        S.cash += left; S.stocks = 0; S.loan = 0;
+        lessons.push('杠杆螺旋');
+      }
+    }
+    if (!marginCalled) S.stocks *= 1 + d.sp/100;
+  }
+  // 房子
+  S.props.forEach(p=> p.value *= 1 + d.house/100);
+  // 气球贷危机：银行自己都缺钱，到期不肯续贷
+  S.props = S.props.filter(p=>{
+    const m = p.mort, name = p.kind==='home'?'自住房':'出租房';
+    if (m && m.type==='balloon' && Y>=1930 && Y<=1933 && Math.random()<0.35){
+      lessons.push('房贷制度与郊区化');
+      if (S.cash + S.savings >= m.bal){ payFrom(S,m.bal); notes.push(`🏠 银行拒绝为你的${name}续贷，要求一次还清 ${money(m.bal)}。你咬牙还上了。`); p.mort=null; return true; }
+      S.cash += p.value*0.8 - m.bal;
+      notes.push(`🏠 银行拒绝为你的${name}续贷，你还不上 ${money(m.bal)}，房子被收回拍卖（按市价 8 折）。`);
+      return false;
+    }
+    if (m && m.type==='balloon' && Y===1934){ m.type='amort'; m.rate=0.05; m.years=15;
+      notes.push(`🏠 新政的"房主贷款公司"（HOLC）把你${name}的气球贷换成了 15 年分期贷款，利率 5%。`); }
+    return true;
+  });
+
+  // —— 现金不足：自动变卖 → 借债
+  if (S.cash < 0){
+    let need = -S.cash;
+    const take = (k)=>{ const x=Math.min(S[k],need); S[k]-=x; need-=x; S.cash+=x; };
+    take('savings'); take('mmf'); take('bonds');
+    if (need>0 && S.stocks>S.loan){ const x=Math.min(S.stocks-S.loan,need); S.stocks-=x; need-=x; S.cash+=x; }
+    if (need>0){ S.debt += need; S.cash = 0; notes.push(`💸 入不敷出，你欠下了 ${money(need)} 的债务（年息 ${Math.round(debtRate(Y)*100)}%）。`); }
+    else notes.push('💸 收入不够开销，自动动用了储蓄或变卖了资产。');
+  } else if (S.debt>0){ const x=Math.min(S.cash,S.debt); S.cash-=x; S.debt-=x; }
+  if (S.flags.florida && Y===1926){ /* 由事件结算 */ }
+
+  // —— 指数
+  S.cpiIdx *= 1 + d.cpi/100;
+  S.spIdx *= 1 + d.sp/100;
+
+  // —— 预测
+  let predMsg = '';
+  if (S.pred){
+    const up = d.sp > 0, ok = (S.pred==='up')===up;
+    S.preds[Y] = S.pred; S.predN++; if (ok) S.predOk++;
+    predMsg = ok ? `🎯 你预测${S.pred==='up'?'上涨':'下跌'}，猜对了！` : `❌ 你预测${S.pred==='up'?'上涨':'下跌'}，猜错了。`;
+  }
+  S.pred = null;
+
+  // —— 自动教训
+  if (d.cpi < -3) lessons.push(`通缩年：物价跌了 ${Math.abs(d.cpi)}%，床垫下的现金实际购买力反而上升。欠债的人实际负担更重了。`);
+  if (d.cpi > 5) lessons.push(`通胀 ${d.cpi}%：储蓄利率只有 ${(savRate*100).toFixed(1)}%，存款的实际收益为 ${(savRate*100-d.cpi).toFixed(1)}%。`);
+  if (d.sp < -15 && d.bond < -10) lessons.push(`股票和债券同时大跌（股 ${d.sp}%、债 ${d.bond}%）。通胀推高利率时，"股债互补"会失灵。`);
+  if (d.sp < -20 && before.stocks>0 && !marginCalled) lessons.push(`股市跌了 ${Math.abs(d.sp)}%。你没有借钱，所以至少没有被迫在最低点卖出——"能熬住"本身就是一种优势。`);
+  if (d.sp > 25 && before.stocks<=0) lessons.push(`股市涨了 ${d.sp}%，你却没有持股。错过上涨也是一种代价（机会成本）。`);
+
+  const after = { cash:S.cash, savings:S.savings, mmf:S.mmf, bonds:S.bonds, stocks:S.stocks-S.loan, gold:S.goldOz*goldPrice(Y+1), house:houseVal()-mortBal() };
+  S.lastStatus = unemployed ? '失业中' : '在职';
+  S.year++; S.age++; S.jobTried = null;
+  const nw = netWorth();
+  S.history.push({ year:S.year, sp:S.spIdx, nw, real:nw/S.cpiIdx });
+
+  return { Y, d, wage, spouse, rentIn, rentCost, tax, living, upkeep, mortPay, marginInt, debtInt, net, before, after, nw, real:nw/S.cpiIdx, notes, lessons, predMsg };
+}
+
+// ═════════ 流程 ═════════
+let queue = [];
+function startYear(){
+  migrateProps();
+  if (S.year > END_YEAR){ save(); showEnd(); return; }
+  save();
+  queue = EVENTS.filter(e => e.year===S.year && e.phase==='pre' && (!e.cond || e.cond(S)));
+  render();
+  nextEvent(()=>{ render(); });
+}
+function nextEvent(done){
+  if (!queue.length){ closeModal(); done(); return; }
+  showEventCard(queue.shift(), ()=>nextEvent(done));
+}
+function advance(){
+  const rep = simulateYear();
+  queue = EVENTS.filter(e => e.year===rep.Y && e.phase==='post' && (!e.cond || e.cond(S)));
+  render();
+  nextEvent(()=> showReport(rep));
+}
+
+// ═════════ 弹窗 ═════════
+function openModal(html, cls=''){
+  const m = $('#modal'); m.className = 'modal show '+cls;
+  $('#modal-body').innerHTML = html; $('#modal-body').scrollTop = 0;
+}
+function closeModal(){ $('#modal').className = 'modal'; }
+
+function unlockConcept(name){
+  if (!name || S.concepts.includes(name)) return false;
+  S.concepts.push(name); renderTop(); return true;
+}
+
+function showEventCard(e, next){
+  const effectMsg = e.effect ? e.effect(S) : '';
+  const choices = (e.choices||[]).filter(c=>!c.cond || c.cond(S));
+  openModal(`
+    <div class="ev">
+      <div class="ev-tag ${e.phase}">${e.year} · ${e.phase==='pre'?'年初':'这一年发生了……'}</div>
+      <div class="ev-icon">${e.icon}</div>
+      <h2>${e.title}</h2>
+      <p class="ev-text">${e.text}</p>
+      ${effectMsg?`<div class="ev-effect">${effectMsg}</div>`:''}
+      <button class="why-btn" id="why-btn">🤔 为什么会这样？</button>
+      <div class="why" id="why" hidden>${e.why}<div class="concept-tag">📘 知识点：${e.concept}</div></div>
+      <div class="choices" id="choices">
+        ${choices.length ? choices.map((c,i)=>`<button class="btn choice" data-i="${i}">${c.label}</button>`).join('')
+                         : `<button class="btn primary" id="ev-next">继续 ▶</button>`}
+      </div>
+    </div>`, 'event');
+  $('#why-btn').onclick = ()=>{
+    $('#why').hidden = false; $('#why-btn').hidden = true;
+    if (unlockConcept(e.concept)) $('#why').insertAdjacentHTML('beforeend','<div class="new-k">✨ 新知识点 +1</div>');
+  };
+  if (choices.length){
+    document.querySelectorAll('.choice').forEach(b=> b.onclick = ()=>{
+      const msg = choices[+b.dataset.i].fx(S);
+      $('#choices').innerHTML = `<div class="ev-effect">${msg}</div><button class="btn primary" id="ev-next">继续 ▶</button>`;
+      $('#ev-next').onclick = next; render();
+    });
+  } else $('#ev-next').onclick = next;
+}
+
+function showReport(r){
+  const row = (k,label)=>{
+    const b=r.before[k], a=r.after[k]; if (Math.abs(b)<1 && Math.abs(a)<1) return '';
+    const ch = a-b; return `<tr><td>${label}</td><td>${money(b)}</td><td>${money(a)}</td><td class="${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${money(ch)}</td></tr>`;
+  };
+  const realCh = (r.real/r.before.real - 1)*100;
+  openModal(`
+    <div class="report">
+      <h2>📒 ${r.Y} 年度结算</h2>
+      <div class="macro-strip">
+        <span>股市 <b class="${r.d.sp>=0?'pos':'neg'}">${pct(r.d.sp)}</b></span>
+        <span>国债 <b>${pct(r.d.bond)}</b></span>
+        <span>通胀 <b class="${r.d.cpi>3?'neg':''}">${pct(r.d.cpi)}</b></span>
+        <span>失业率 <b>${r.d.unemp}%</b></span>
+      </div>
+      ${r.predMsg?`<div class="ev-effect">${r.predMsg}</div>`:''}
+      ${r.notes.map(n=>`<div class="note">${n}</div>`).join('')}
+      <h3>💵 收支</h3>
+      <table class="tbl">
+        <tr><td>工资收入</td><td class="pos">+${money(r.wage)}</td></tr>
+        ${r.spouse?`<tr><td>配偶工厂收入</td><td class="pos">+${money(r.spouse)}</td></tr>`:''}
+        ${r.tax?`<tr><td>所得税</td><td class="neg">-${money(r.tax)}</td></tr>`:''}
+        <tr><td>生活开支</td><td class="neg">-${money(r.living)}</td></tr>
+        ${r.rentIn?`<tr><td>房租收入</td><td class="pos">+${money(r.rentIn)}</td></tr>`:''}
+        ${r.rentCost?`<tr><td>出租房税费维修</td><td class="neg">-${money(r.rentCost)}</td></tr>`:''}
+        ${r.upkeep?`<tr><td>房屋维护</td><td class="neg">-${money(r.upkeep)}</td></tr>`:''}
+        ${r.mortPay?`<tr><td>房贷还款</td><td class="neg">-${money(r.mortPay)}</td></tr>`:''}
+        ${r.marginInt?`<tr><td>保证金贷款利息（${callRate(r.Y)}%）</td><td class="neg">-${money(r.marginInt)}</td></tr>`:''}
+        ${r.debtInt?`<tr><td>债务利息</td><td class="neg">-${money(r.debtInt)}</td></tr>`:''}
+        <tr class="sum"><td>结余</td><td class="${r.net>=0?'pos':'neg'}">${r.net>=0?'+':''}${money(r.net)}</td></tr>
+      </table>
+      <h3>💼 资产变化 <small>（含当年结余）</small></h3>
+      <table class="tbl"><tr><th></th><th>年初</th><th>年末</th><th>变化</th></tr>
+        ${row('cash','💵 现金')}${row('savings','🏦 储蓄')}${row('mmf','🫙 货币基金')}${row('bonds','📜 国债')}${row('stocks','📈 股票（扣除借款）')}${row('gold','🪙 黄金')}${row('house','🏡 房产（扣除房贷）')}
+      </table>
+      <div class="nw-line">净资产 <b>${money(r.before.nw)} → ${money(r.nw)}</b><br>
+        <small>按 1925 年美元算（扣除通胀）：${money(r.before.real)} → ${money(r.real)}（<span class="${realCh>=0?'pos':'neg'}">${pct(realCh)}</span>）</small></div>
+      ${r.lessons.length?`<h3>📘 这一年的教训</h3>`+r.lessons.map(l=> CONCEPTS[l] ? `<div class="lesson">回顾「${l}」：${CONCEPTS[l].why}</div>` : `<div class="lesson">${l}</div>`).join(''):''}
+      <button class="btn primary big" id="rep-next">${S.year>END_YEAR?'查看人生总结 ▶':`进入 ${S.year} 年 ▶`}</button>
+    </div>`, 'report');
+  $('#rep-next').onclick = ()=>{ closeModal(); startYear(); };
+}
+
+function showJobs(){
+  const d = D[S.year-1];
+  const p = Math.max(0.1, Math.min(0.95, 1 - d.unemp/100*3));
+  openModal(`<h2>🔎 换工作</h2>
+    <p>去年失业率 <b>${d.unemp}%</b>。现在找到新工作的成功率约 <b>${Math.round(p*100)}%</b>，每年只能尝试一次。</p>
+    ${jobsAvailable(S.year).filter(([k])=>k!==S.job).map(([k,j])=>`
+      <button class="btn job" data-k="${k}"><span class="jicon">${j.icon}</span><b>${j.name}</b><br><small>${j.desc}</small></button>`).join('')}
+    <button class="btn" onclick="closeModal()">算了</button>`);
+  document.querySelectorAll('.job').forEach(b=> b.onclick = ()=>{
+    S.jobTried = true;
+    const ok = Math.random() < p;
+    if (ok) S.job = b.dataset.k;
+    openModal(`<h2>${ok?'🎉 成功！':'😔 没找到'}</h2><p>${ok?`你现在是一名${JOBS[S.job].name}。`:'这年头工作不好找，明年再试试吧。'}</p><button class="btn primary" onclick="closeModal()">好的</button>`);
+    render();
+  });
+}
+
+function showGlossary(){
+  const all = Object.keys(CONCEPTS);
+  openModal(`<h2>📘 知识图鉴 <small>${S.concepts.length}/${all.length}</small></h2>
+    <p class="hint">在事件卡上点击"为什么会这样？"就能解锁知识点。</p>
+    ${all.map(k=> S.concepts.includes(k)
+      ? `<details class="gl"><summary>${k} <small>${CONCEPTS[k].year}</small></summary><p>${CONCEPTS[k].why}</p></details>`
+      : `<div class="gl locked">🔒 ？？？ <small>${CONCEPTS[k].year}</small></div>`).join('')}
+    <button class="btn primary" onclick="closeModal()">关闭</button>`);
+}
+
+function showHelp(){
+  openModal(`<h2>❓ 怎么玩</h2>
+  <ul class="help">
+    <li>每回合是 <b>1 年</b>。年初会弹出新闻；你在资产面板里调整投资，然后点"过完这一年"。</li>
+    <li><b>现金</b>是中转站：买任何资产都要先有现金。工资结余会自动进入现金。</li>
+    <li><b>借钱买股</b>（保证金）能放大收益，也会在暴跌时被强制平仓。</li>
+    <li>1934 年以前<b>银行可能倒闭</b>；之后有存款保险。</li>
+    <li>每年可以<b>预测</b>股市涨跌，猜对了加知识分。</li>
+    <li>"1925 年美元"一栏扣除了通胀，代表你真正的购买力。</li>
+    <li>数据是真实历史的<b>教学近似值</b>（Ibbotson / Shiller / 劳工统计局等），房价和部分工资为粗略估计。</li>
+  </ul><button class="btn primary" onclick="closeModal()">明白了</button>`);
+}
+
+// ═════════ 结局 ═════════
+function benchmarks(){
+  let sp=1, bd=1, bl=1, cpi=1;
+  for (let y=START_YEAR; y<=END_YEAR; y++){ sp*=1+D[y].sp/100; bd*=1+D[y].bond/100; bl*=1+savingsRate(y)/100; cpi*=1+D[y].cpi/100; }
+  return { sp, bd, bl, cpi, gold: GOLD_END[END_YEAR]/20.67 };
+}
+function rankTitle(mult){
+  // 参考：全放床垫 ≈ ×18，全存银行 ≈ ×35，全买股票 ≈ ×3000+（工人）
+  return mult>2500 ? '🏆 百年豪门' : mult>800 ? '🥇 家族财富奠基人' : mult>150 ? '🥈 稳健的中产之家' : mult>30 ? '🥉 熬过风暴的普通人家' : '🌧️ 被时代的浪潮拍打';
+}
+function showEnd(){
+  const b = benchmarks();
+  const bench = [['📈 股票（一直持有，分红再投）',b.sp],['📜 长期国债',b.bd],['🏦 银行储蓄',b.bl],['🪙 黄金（假设一直能合法持有）',b.gold],['💵 床垫现金',1]];
+  const nw = netWorth(), real = nw/S.cpiIdx, mult = real/1500;
+  const kn = S.concepts.length + S.predOk;
+  const votes = Object.entries(S.votes).filter(([y,v])=>v!=='-');
+  const wins = votes.filter(([y,v])=>WINNERS[y]===v).length;
+  const cg = GENS[S.gen||0];
+  const gens = [...(S.genLog||[]), { label:cg.label, from:cg.from, to:END_YEAR, start:S.genStart ?? 1500, end:nw, tax:0 }];
+  openModal(`<div class="report end">
+    <h1>🎬 1925–2025：一个家族的百年</h1>
+    <div class="title-badge">${rankTitle(mult)}</div>
+    <p>1925 年，你的曾祖辈带着 $1,500 起步。一百年后，这个家族的净资产是 <b>${money(nw)}</b>。<br>
+    这一百年物价涨了约 <b>${fmt(b.cpi)} 倍</b>。扣除通胀后，相当于 1925 年的 <b>${money(real)}</b>，是起点的 <b>${mult.toFixed(1)} 倍</b>。</p>
+    ${gens.length>1?`<h3>👨‍👩‍👧 三代人</h3><table class="tbl"><tr><th></th><th>接手时</th><th>交出时</th><th>遗产税</th></tr>
+      ${gens.map(g=>`<tr><td>${g.label}（${g.from}–${g.to}）</td><td>${money(g.start)}</td><td>${money(g.end)}</td><td>${g.tax?money(g.tax):'—'}</td></tr>`).join('')}</table>`:''}
+    <h3>📊 对比：1925 年初把 $1,000 一次性放着不动……</h3>
+    <table class="tbl"><tr><th></th><th>2025 年名义</th><th>扣除通胀</th></tr>
+      ${bench.map(([n,m])=>`<tr><td>${n}</td><td>${money(1000*m)}</td><td>${money(1000*m/b.cpi)}</td></tr>`).join('')}
+    </table>
+    <p class="hint">复利的力量：股票年化约 10%，一百年后就是几千倍。代价是中间要熬过 1929–32 年的 -80%、1973–74 年的 -45%、2000–02 年和 2008 年各一次 -50%。床垫里的现金则被通胀吃掉了 90% 以上。</p>
+    <h3>🧠 知识</h3>
+    <p>解锁知识点 ${S.concepts.length}/${Object.keys(CONCEPTS).length}　·　股市预测 ${S.predOk}/${S.predN} 次正确　·　知识分 <b>${kn}</b></p>
+    ${votes.length?`<p>🗳️ 你投了 ${votes.length} 次总统选举，其中 ${wins} 次投给了最终的赢家。</p>`:''}
+    <canvas id="end-chart" width="640" height="240"></canvas>
+    <button class="btn" onclick="showGlossary()">📘 复习知识图鉴</button>
+    <button class="btn primary big" onclick="restart()">🔄 重新开始</button>
+  </div>`, 'report');
+  drawChart($('#end-chart'), S.history.map(h=>h.year), [
+    { data:S.history.map(h=>h.sp*15), color:'#e85d75', label:'股市指数（缩放）' },
+    { data:S.history.map(h=>h.real), color:'#2f7de1', label:'家族净资产（1925年美元）' },
+  ]);
+}
+
+// ═════════ 传承 ═════════
+function handOver(){
+  const gi = (S.gen||0) + 1, g = GENS[gi], Y = S.year;
+  const nw = netWorth(), tax = estateTax(Y, nw);
+  S.genLog = S.genLog || [];
+  const prev = GENS[gi-1];
+  S.genLog.push({ label:prev.label, from:prev.from, to:Y-1, start:S.genStart ?? 1500, end:nw, tax });
+  if (tax > 0) payFrom(S, tax);
+  S.gen = gi; S.age = Y - g.born; S.married = false; S.flags.car = false;
+  S.genStart = nw - tax; S.lastStatus = '刚刚接手家业';
+  return { nw, tax, wasMarried: S.married };
+}
+
+// ═════════ 交易 ═════════
+function trade(asset, action){
+  const inp = $(`#amt-${asset}`); let amt = parseFloat(inp?.value);
+  const Y = S.year;
+  const fail = m => { toast(m); };
+  if (!(amt>0) && !['sellall'].includes(action)) return fail('请输入金额');
+  switch(asset){
+    case 'savings':
+      if (action==='buy'){ if (amt>S.cash) return fail('现金不够'); S.cash-=amt; S.savings+=amt; }
+      else { amt=Math.min(amt,S.savings); S.savings-=amt; S.cash+=amt; } break;
+    case 'mmf':
+      if (Y<1972) return fail('货币市场基金 1972 年才出现');
+      if (action==='buy'){ if (amt>S.cash) return fail('现金不够'); S.cash-=amt; S.mmf+=amt; }
+      else { amt=Math.min(amt,S.mmf); S.mmf-=amt; S.cash+=amt; } break;
+    case 'bonds':
+      if (action==='buy'){ if (amt>S.cash) return fail('现金不够'); S.cash-=amt; S.bonds+=amt; }
+      else { amt=Math.min(amt,S.bonds); S.bonds-=amt; S.cash+=amt; } break;
+    case 'stocks':
+      if (action==='buy'){ if (amt>S.cash) return fail('现金不够'); S.cash-=amt; S.stocks+=amt; }
+      else if (action==='sell'){ const eq=S.stocks-S.loan; amt=Math.min(amt,S.stocks);
+        // 卖出时先按比例还贷
+        const repay = S.loan>0 ? Math.min(S.loan, amt*S.loan/S.stocks) : 0;
+        S.stocks-=amt; S.loan-=repay; S.cash+=amt-repay; }
+      else if (action==='borrow'){ const eq=S.stocks-S.loan, lim=maxLeverage(Y)*(eq+0);
+        if (S.loan+amt > lim + 0.01) return fail(`最多还能借 ${money(Math.max(0,lim-S.loan))}（当前规则：借款 ≤ ${maxLeverage(Y)} × 你的股票权益）`);
+        S.loan+=amt; S.stocks+=amt; }
+      else if (action==='repay'){ amt=Math.min(amt,S.loan); if (amt>S.cash) return fail('现金不够'); S.cash-=amt; S.loan-=amt; }
+      break;
+    case 'gold':
+      if (Y < 1975) return fail('1975 年起才能买卖黄金');
+      if (action==='buy'){ if (amt>S.cash) return fail('现金不够'); S.cash-=amt; S.goldOz+=amt/goldPrice(Y); }
+      else { amt=Math.min(amt,goldVal()); S.goldOz-=amt/goldPrice(Y); S.cash+=amt; } break;
+  }
+  inp.value=''; render();
+}
+function buyHouse(kind, mode){
+  const price = housePriceNow(), Y=S.year;
+  if (kind==='home' && hasHome()) return toast('你已经有自住房了，可以再买出租房');
+  const dr = kind==='home' ? downRatio(Y) : downRatioInvest(Y);
+  const down = mode==='cash' ? price : price*dr;
+  if (S.cash < down) return toast(`现金不够，需要 ${money(down)}`);
+  S.cash -= down;
+  const p = { kind, value:price, bought:Y, mort:null };
+  if (mode==='loan'){ const t = mortgageTerms(Y); p.mort = { bal:price-down, rate:t.rate + (kind==='rent'?0.005:0), type:t.type, years:t.years }; }
+  S.props.push(p);
+  toast(kind==='home' ? '🏡 你买下了自己的房子！' : `🏘️ 你成了房东！现在有 ${rentals().length} 套出租房`); render();
+}
+function sellHouse(i){
+  const p = S.props[i]; if (!p) return;
+  const v = p.value*0.95 - (p.mort?p.mort.bal:0);
+  S.cash += v; S.props.splice(i,1); toast(`卖房到手 ${money(v)}（扣 5% 中介费）`); render();
+}
+function fillMax(asset){ $(`#amt-${asset}`).value = Math.floor(Math.max(0,S.cash)); }
+
+let toastT;
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2600); }
+
+// ═════════ 渲染 ═════════
+function renderTop(){
+  const nw = netWorth();
+  $('#top').innerHTML = `
+    <div class="pill year">⏳ ${S.year>END_YEAR?END_YEAR:S.year}</div>
+    <div class="pill">${GENS[S.gen||0].label} · 🎂 ${S.year>END_YEAR?S.age-1:S.age} 岁</div>
+    <div class="pill money">💰 ${money(nw)}</div>
+    <div class="pill real" title="扣除通胀后，相当于1925年的购买力">🧺 1925$ ${money(nw/S.cpiIdx)}</div>
+    <button class="pill btnpill" onclick="showGlossary()">📘 ${S.concepts.length}</button>
+    <button class="pill btnpill" onclick="showHelp()">❓</button>`;
+}
+function render(){
+  if (!S) return;
+  renderTop();
+  const Y = Math.min(S.year, END_YEAR), p = D[Y-1], job = JOBS[S.job];
+  // 仪表盘
+  $('#dash').innerHTML = `
+    <h3>📰 经济仪表盘 <small>${Y-1} 年数据</small></h3>
+    <div class="ind-grid">
+      ${ind('📈 股市回报', pct(p.sp), p.sp>=0?'pos':'neg', '大公司股票一年的总回报（含分红）')}
+      ${ind('🛒 通胀率', pct(p.cpi), p.cpi<0?'neg':p.cpi>5?'neg':'', '物价一年变化多少；负数是通缩')}
+      ${ind('👷 失业率', p.unemp+'%', p.unemp>10?'neg':'', '想工作但找不到的人占比')}
+      ${ind('💲 短期利率', p.bill.toFixed(1)+'%', '', '短期国债利率，反映"钱的价格"')}
+    </div>
+    <div class="rules">
+      ${Y<1972?`<span class="${Y<1933||Y>=1945?'':'off'}">🪙 ${Y<1933?'金本位 ✓':Y<1945?'金本位 ✗':'布雷顿森林体系 ✓'}</span>`:`<span class="off">🪙 美元与黄金脱钩</span>`}
+      <span class="${Y>=1934?'':'off'}">🛡️ 存款保险 ${Y>=1934?'✓':'✗'}</span>
+      <span>📞 最高借款 ${maxLeverage(Y)}×</span>
+      <span>🧾 税率 ${Math.round(taxRate(Y)*100)}%</span>
+    </div>
+    <canvas id="chart" width="520" height="190"></canvas>`;
+  drawChart($('#chart'), S.history.map(h=>h.year), [
+    { data:S.history.map(h=>h.sp), color:'#e85d75', label:'股市指数（1925=100）' },
+    { data:S.history.map(h=>h.real/15), color:'#2f7de1', label:'你的实际净资产（÷15）' },
+  ]);
+  // 人生
+  const g = GENS[S.gen||0];
+  $('#life').innerHTML = `
+    <h3>👤 人生 <small>${g.label} · 生于 ${g.born}</small></h3>
+    <div class="life-row"><span class="big-icon">${job.icon}</span><div><b>${job.name}</b> · ${S.lastStatus}<br><small>${job.desc}</small></div></div>
+    <div class="life-row"><span class="big-icon">${S.married?'💑':'🧍'}</span><div>${S.married?'已婚':'单身'}${hasHome()?' · 🏡 有房':' · 租房'}${rentals().length?` · 🏘️ 房东（${rentals().length} 套）`:''}${S.flags.car?' · 🚗':''}</div></div>
+    <button class="btn small" ${S.jobTried||S.year>END_YEAR?'disabled':''} onclick="showJobs()">🔎 换工作${S.jobTried?'（今年已试过）':''}</button>`;
+  // 资产（每项都显示年初就能知道的利率/收益信息）
+  const sr = savingsRate(Y), by = bondYield(Y), dy = divYield(Y);
+  const per1000 = r => `存 $1,000 一年约得 $${Math.round(r*10)}`;
+  const hp = housePriceNow(), mt = mortgageTerms(Y), dr = downRatio(Y);
+  const capNote = (Y>1950 && Y<1986 && sr < D[Y].bill+1.0) ? '（被 Q 条例封顶）' : '';
+  $('#assets').innerHTML = `
+    <h3>💼 资产 <small>点名称看说明</small></h3>
+    <div class="asset cash"><div class="a-name">${ASSETS.cash.icon} 现金</div><div class="a-val">${money(S.cash)}</div>
+      <div class="rate">利息 0% · 工资结余会自动存进这里</div></div>
+    ${arow('savings', S.savings, '存入','取出', `<b>年利率 ${sr.toFixed(1)}%</b>${capNote} · ${per1000(sr)}${Y<1934?' · ⚠️ 没有存款保险':''}`)}
+    ${Y>=1972 ? arow('mmf', S.mmf||0, '买入','卖出', `<b>收益约 ${D[Y].bill.toFixed(1)}%</b>（随短期利率浮动）· ${per1000(D[Y].bill)}`) : ''}
+    ${arow('bonds', S.bonds, '买入','卖出', `<b>票面利率约 ${by.toFixed(1)}%</b> · 利率上升时债券价格会下跌`)}
+    <div class="asset">
+      <div class="a-name" onclick="toast(ASSETS.stocks.desc)">${ASSETS.stocks.icon} 股票</div>
+      <div class="a-val">${money(S.stocks)}${S.loan>0?`<br><small class="neg">借款 ${money(S.loan)} · 权益 ${money(S.stocks-S.loan)}</small>`:''}</div>
+      <div class="rate"><b>股息率约 ${dy.toFixed(1)}%</b> · 去年总回报 ${pct(p.sp)} · 股价涨跌无法预知 · 借钱利率 ${callRate(Y).toFixed(1)}%</div>
+      <div class="a-ctl">
+        <input id="amt-stocks" type="number" min="0" placeholder="金额"><button class="chip" onclick="fillMax('stocks')">全部现金</button>
+        <button class="btn small" onclick="trade('stocks','buy')">买入</button>
+        <button class="btn small" onclick="trade('stocks','sell')">卖出</button>
+        <button class="btn small warn" onclick="trade('stocks','borrow')" title="借钱买股票">借钱买入</button>
+        ${S.loan>0?`<button class="btn small" onclick="trade('stocks','repay')">还款</button>`:''}
+      </div>
+    </div>
+    ${Y>=1975 ? arow('gold', goldVal(), '买入','卖出', `${S.goldOz.toFixed(2)} 盎司 × $${fmt(goldPrice(Y))} · 没有利息 · 价格自由浮动，可能大涨也可能大跌`)
+      : S.goldOz>0 ? `<div class="asset"><div class="a-name">🪙 黄金</div><div class="a-val">${S.goldOz.toFixed(1)} 盎司 ≈ ${money(goldVal())}</div><div class="rate">${Y<=1932?'金本位：价格固定为 $20.67':'偷偷藏着（1933–1974 年私人持有违法）'}</div></div>` : ''}
+    <div class="asset props">
+      <div class="a-name">🏘️ 房地产</div><div class="a-val">${money(houseVal()-mortBal())}<br><small>房产 ${money(houseVal())} − 房贷 ${money(mortBal())}</small></div>
+      ${rentals().length>4 ? (()=>{ const rs=rentals(), v=rs.reduce((a,p)=>a+p.value,0), m=rs.reduce((a,p)=>a+(p.mort?p.mort.bal:0),0), first=S.props.findIndex(p=>p.kind==='rent');
+        return `<div class="prop"><span>🏘️ 出租房 × ${rs.length}</span><span>${money(v)}${m?` <small>· 房贷合计 ${money(m)}</small>`:''}</span><button class="btn small" onclick="sellHouse(${first})">卖出一套（-5%）</button></div>`; })() : ''}
+      ${S.props.map((p,i)=> (p.kind==='rent' && rentals().length>4) ? '' : `<div class="prop">
+        <span>${p.kind==='home'?'🏡 自住房':'🏘️ 出租房'} <small>${p.bought} 年买入</small></span>
+        <span>${money(p.value)}${p.mort?` <small>· 房贷 ${money(p.mort.bal)}（${p.mort.type==='balloon'?'气球贷':'分期'} ${(p.mort.rate*100).toFixed(1)}%）</small>`:''}</span>
+        <button class="btn small" onclick="sellHouse(${i})">卖出（-5%）</button></div>`).join('')}
+      <div class="rate">一套普通住宅现价约 <b>${money(hp)}</b> · 今年房贷：${mt.label}</div>
+      <div class="rate">🏡 <b>自住</b>：省房租（生活开支 -20%），维护费每年约房价 1%。首付 ${Math.round(dr*100)}%</div>
+      <div class="rate">🏘️ <b>出租</b>：毛租金回报约 <b>${rentYield(Y).toFixed(1)}%</b>，扣除房产税、维修约 2% 后净回报约 <b>${(rentYield(Y)-2).toFixed(1)}%</b>；萧条时会空置欠租。首付 ${Math.round(downRatioInvest(Y)*100)}%，贷款利率约 ${((mt.rate+0.005)*100).toFixed(1)}%${(rentYield(Y)-2) < (mt.rate+0.005)*100 ? ' · ⚠️ 净租金回报低于贷款利率：贷款买的话，每年要倒贴，只能赌房价上涨':''}</div>
+      <div class="a-ctl">
+        ${hasHome()?'':`<button class="btn small" onclick="buyHouse('home','cash')">自住·全款</button><button class="btn small" onclick="buyHouse('home','loan')">自住·贷款（首付 ${money(hp*dr)}）</button>`}
+        <button class="btn small" onclick="buyHouse('rent','cash')">出租·全款</button>
+        <button class="btn small" onclick="buyHouse('rent','loan')">出租·贷款（首付 ${money(hp*downRatioInvest(Y))}）</button>
+      </div>
+    </div>
+    ${S.debt>0?`<div class="asset"><div class="a-name neg">💸 欠债</div><div class="a-val neg">${money(S.debt)}</div><div class="rate">年息 ${Math.round(debtRate(Y)*100)}%，有现金时自动偿还</div></div>`:''}
+    ${S.flags.florida?`<div class="asset"><div class="a-name">🌴 佛罗里达地皮</div><div class="a-val">${money(S.flags.florida)}</div></div>`:''}`;
+  // 底部
+  $('#bottom').innerHTML = S.year>END_YEAR ? '' : `
+    <div class="pred">🔮 预测今年股市：
+      <button class="chip ${S.pred==='up'?'on':''}" onclick="S.pred=S.pred==='up'?null:'up';render()">📈 涨</button>
+      <button class="chip ${S.pred==='down'?'on':''}" onclick="S.pred=S.pred==='down'?null:'down';render()">📉 跌</button>
+    </div>
+    <button class="btn primary big" onclick="advance()">过完 ${S.year} 年 ▶</button>`;
+}
+function ind(label, val, cls, tip){ return `<div class="ind" title="${tip}"><div class="ind-l">${label}</div><div class="ind-v ${cls}">${val}</div></div>`; }
+function arow(k, val, buy, sell, rate=''){
+  return `<div class="asset">
+    <div class="a-name" onclick="toast(ASSETS['${k}'].desc)">${ASSETS[k].icon} ${ASSETS[k].name}</div>
+    <div class="a-val">${money(val)}</div>
+    ${rate?`<div class="rate">${rate}</div>`:''}
+    <div class="a-ctl"><input id="amt-${k}" type="number" min="0" placeholder="金额"><button class="chip" onclick="fillMax('${k}')">全部现金</button>
+      <button class="btn small" onclick="trade('${k}','buy')">${buy}</button><button class="btn small" onclick="trade('${k}','sell')">${sell}</button></div>
+  </div>`;
+}
+
+// 对数坐标：100 年里数字相差几万倍；在对数图上，同样的百分比涨跌 = 同样的高度
+function drawChart(cv, xs, series){
+  if (!cv) return;
+  const ctx = cv.getContext('2d'), W=cv.width, H=cv.height, pad={l:46,r:10,t:26,b:22};
+  ctx.clearRect(0,0,W,H);
+  const all = series.flatMap(s=>s.data).filter(v=>v>0);
+  const lo = Math.log10(Math.max(1, Math.min(...all)*0.8)), hi = Math.log10(Math.max(...all)*1.25);
+  const x0 = START_YEAR, x1 = Math.min(END_YEAR+1, Math.max(xs[xs.length-1]+10, 1951));
+  const X = x => pad.l + (x-x0)/(x1-x0)*(W-pad.l-pad.r);
+  const Yv = v => H-pad.b - (Math.log10(Math.max(v,1))-lo)/((hi-lo)||1)*(H-pad.t-pad.b);
+  ctx.font='11px sans-serif'; ctx.strokeStyle='#e3e3d3'; ctx.lineWidth=1;
+  const step = (x1-x0) > 60 ? 20 : (x1-x0) > 30 ? 10 : 5;
+  for (let y=1925; y<=x1; y+=step){ ctx.beginPath(); ctx.moveTo(X(y),pad.t); ctx.lineTo(X(y),H-pad.b); ctx.stroke(); ctx.fillStyle='#888'; ctx.fillText(y, X(y)-12, H-6); }
+  for (let e=Math.ceil(lo); e<=hi; e++){
+    const yy=Yv(10**e); ctx.beginPath(); ctx.moveTo(pad.l,yy); ctx.lineTo(W-pad.r,yy); ctx.stroke();
+    ctx.fillStyle='#999'; ctx.fillText(e>=6?(10**(e-6))+'M':e>=3?(10**(e-3))+'K':String(10**e), 4, yy+4);
+  }
+  // 危机阴影：大萧条、石油危机、互联网泡沫、金融危机
+  ctx.fillStyle='rgba(0,0,0,0.05)';
+  [[1929.8,1933],[1973.8,1975],[2000.2,2003],[2007.8,2009.3]].forEach(([a,b])=>{ if (a<x1) ctx.fillRect(X(a),pad.t,X(Math.min(b,x1))-X(a),H-pad.t-pad.b); });
+  series.forEach((s,i)=>{
+    ctx.strokeStyle=s.color; ctx.lineWidth=2.5; ctx.beginPath();
+    s.data.forEach((v,j)=>{ const px=X(xs[j]), py=Yv(v); j?ctx.lineTo(px,py):ctx.moveTo(px,py); }); ctx.stroke();
+    ctx.fillStyle=s.color; ctx.fillRect(pad.l+i*190,6,10,10); ctx.fillStyle='#444'; ctx.fillText(s.label, pad.l+14+i*190, 15);
+  });
+  ctx.fillStyle='#aaa'; ctx.fillText('对数坐标', W-58, 15);
+}
+
+// ═════════ 开始 ═════════
+function showStart(){
+  const saved = load();
+  openModal(`<div class="start">
+    <div class="logo">🇺🇸📈</div>
+    <h1>美国百年</h1>
+    <h2 class="sub">1925–2025：一个家族、三代人、一百年的经济史</h2>
+    <p>你是一个生于 1900 年的普通美国人。从咆哮的二十年代开始，你和你的子孙要经历大萧条、二战、滞胀、互联网泡沫、金融危机和疫情。1965 年和 1995 年，家产会传给下一代。每个事件背后都有一个"为什么"。</p>
+    ${saved && saved.year ? `<button class="btn primary big" id="cont">▶ 继续游戏（${Math.min(saved.year,END_YEAR)} 年）</button>`:''}
+    <h3>选择你的职业</h3>
+    <div class="jobs">${jobsAvailable(START_YEAR).map(([k,j])=>`
+      <button class="btn job" data-k="${k}"><span class="jicon">${j.icon}</span><b>${j.name}</b><br><small>${j.desc}</small></button>`).join('')}</div>
+    <p class="hint">起始资产：现金 $300 + 银行储蓄 $1,200。当时平均年薪约 $1,430。</p>
+  </div>`, 'start');
+  if ($('#cont')) $('#cont').onclick = ()=>{ S = Object.assign(newState(saved.job), saved); closeModal(); startYear(); };
+  document.querySelectorAll('.job').forEach(b=> b.onclick = ()=>{ S = newState(b.dataset.k); closeModal(); startYear(); });
+}
+function restart(){ localStorage.removeItem(SAVE_KEY); S=null; showStart(); }
+
+window.addEventListener('DOMContentLoaded', showStart);
+
+</script>
+</body>
+</html>
