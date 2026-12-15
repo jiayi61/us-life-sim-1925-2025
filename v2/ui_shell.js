@@ -223,26 +223,9 @@ function renderScene(){
 function tile(icon, title, sub, fn, cls = ''){ return `<button class="tile ${cls}" onclick="${fn}"><span class="tl-i">${icon}</span><span class="tl-t"><b>${title}</b><small>${sub}</small></span></button>`; }
 function renderCareer(){
   const el = $('#career'); if (!el) return;
-  const Y = S.year, j = S.job, sc = S.school;
-  const u = unempQ(Y, S.q);
-  const best = !S.mil ? Object.keys(OCC).filter(k => occOpen(k, Y) && !occCheck(S, k)).map(k => ({ k, p: jobOdds(S, k, Y, S.q).p })).sort((a, b) => b.p - a.p)[0] : null;
-  const offers = S.apps.filter(a => a.stage === 'offer').length, ivs = S.apps.filter(a => a.stage === 'interview').length;
-  const jobSub = offers ? `<b class="pos">${offers} 个录用通知等你回复</b>` : ivs ? `<b>${ivs} 个面试邀请</b>` : best ? `失业率 ${u.toFixed(1)}% · 最有把握：${OCC[best.k].icon}${OCC[best.k].titles[targetLevel(S, best.k)]} 约 ${pc(best.p)}` : `失业率 ${u.toFixed(1)}%`;
-  const [sy, sq] = qOf(nextStart('state'));
-  const eduSub = sc ? (sc.active ? `正在读 · 第 ${sc.done + 1}/${PROGRAMS[sc.key].n} 季` : `已录取 · ${qName(...qOf(sc.startAt))}开学`) : hasCred(S, 'hs') ? `大学在夏季开学：下一次 ${qName(sy, sq)}` : '没有高中文凭：夜校可以补读，不用辞职';
-  const fields = Object.keys(S.sk).filter(k => S.sk[k] >= 1 && k !== 'home').sort((a, b) => S.sk[b] - S.sk[a]);
-  const st = `<section class="pn sun"><h3>💼 现在 <small>工作、读书、兵役</small>${j && !j.suspended ? `<button class="btn small warn" onclick="doQuit()" style="margin-left:auto">辞职 ⚡${ECOST.quit}</button>` : ''}</h3>${statusLine()}</section>`;
-  const tiles = `<div class="tiles">
-    ${tile('🔎', '求职市场', jobSub, 'showJobs()', offers || ivs ? 'hot' : '')}
-    ${tile('🎓', '教育与培训', eduSub, 'showEdu()')}
-    ${typeof showCareerMap === 'function' ? tile('🗺️', '职业路线图', '每一行怎么入行、怎么往上走', 'showCareerMap()') : ''}
-    ${tile('📄', '简历', `${credList().length ? credList().slice(0, 2).join('、') : EDU_NAMES[S.edu]} · ${(S.cv || []).filter(c => c.t === 'job').length} 段工作经历`, 'showResume()')}
-    ${S.gender === 'M' && (S.mil || S.flags.vet || S.unlocked.draft) ? tile('🪖', '兵役', S.mil ? `服役中，还有约 ${Math.max(0, S.mil.until - nowQ())} 季` : S.flags.vet ? '退伍军人：GI Bill、VA 房贷' : '看看现在被征召的概率', 'showDraft()') : ''}
-  </div>`;
-  const apps = S.apps.length ? `<section class="pn"><h3>📮 本季的申请</h3><div class="pn-b">${S.apps.map(appRow).join('')}</div></section>` : '';
-  const skills = `<section class="pn grow"><h3>🛠️ 专业技能 <small>0 外行 · 50 有几年经验的普通从业者 · 80+ 行业高手</small></h3>
-    <div class="pn-b"><div class="attrs">${fields.length ? fields.map(k => attrRow(k, S.sk[k], '专业技能：靠工作、读书和自学积累；三年不用会慢慢生疏')).join('') : '<p class="hint">还没有任何专业技能。工作、读书、自学都会积累。</p>'}</div></div></section>`;
-  el.innerHTML = `<div class="pg"><div class="pgb c2"><div class="col">${st}${tiles}</div><div class="col">${apps}${skills}</div></div></div>`;
+  if (TAB !== 'career' && el.innerHTML) return;          // 看不见的时候不重画（求职市场要算几十个岗位）；切过来时会重画
+  el.innerHTML = careerPage();                            // ui_jobs.js
+  if (SUB.career === 'jobs' && typeof jobsFit === 'function') jobsFit();
 }
 
 // ═════════ 家庭、人脉：直接铺在页面上（ui_pages.js） ═════════

@@ -200,7 +200,7 @@ function tdPrevHTML(t){
   const studyG = 0.25 * t.study * room(av(S, f)) * learnRate(f);
   const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
   const rp = restPen(tb.rest), hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
-  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5</b>' : '休息正常';
+  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +2</b>' : '休息正常';
   const sg = v => (v >= 0 ? '+' : '') + v.toFixed(1);
   return `<div class="living"><div>😴 每周休息 <b>${tb.rest}</b> 小时：${restTxt}</div>
     <div>每季预计：${labelOf(f)} <b>${sg(studyG)}</b> · 人脉 <b>${sg(netG)}</b> · 健康 <b>${sg(hG)}</b></div></div>`;

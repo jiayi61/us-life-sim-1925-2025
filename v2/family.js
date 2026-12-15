@@ -75,7 +75,7 @@ const SINGLE_HW = [[1925,12],[1965,10],[2025,8]];
 const INV = {
   basic: { name:'基本', y0:0, y6:0, add:0, desc:'公立学校，没有额外开销。' },
   plus:  { name:'用心', y0:0.03, y6:0.06, add:6, desc:'书、兴趣班、夏令营。' },
-  elite: { name:'精英', y0:0.1, y6:0.25, add:14, desc:'私立学校、家教、各种特长班。' },
+  elite: { name:'精英', y0:0.1, y6:0.25, add:14, desc:'私立学校、家教、各种特长班。家长圈子：会认识别的家长（多是老板、高管、律师、医生），偶尔有人拉你入股生意。' },
 };
 // 理财：伴侣按自己的观念，认为"本来就该自己管"的份额（家务和带孩子的份额按两人的总劳动时间算，见 fairDomShare）
 const EXPECT = {
@@ -1161,7 +1161,7 @@ function divorce(by){
 }
 function fileDivorce(){
   if (!S.married || !S.spouse) return { ok:false, msg:'你没有结婚' };
-  if (!spend(ECOST.divorce)) return { ok:false, msg:'精力不够了（离婚要 20 点精力）' };
+  if (!spend(ECOST.divorce)) return { ok:false, msg:`精力不够了（离婚要 ${ECOST.divorce} 点精力）` };
   return { ok:true, msg: divorce('me') };
 }
 

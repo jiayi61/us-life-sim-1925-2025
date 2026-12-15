@@ -5,7 +5,7 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const V = process.env.V2DIR || 'v2';
 const opt = f => fs.existsSync(path.join(root, V, f)) ? [V + '/' + f] : [];
-const files = ['data.js', 'events.js', 'events2.js', V + '/qdata.js', V + '/model.js', V + '/events_v2.js', V + '/engine.js', ...opt('family.js'), ...opt('life.js'), ...opt('invest.js'), ...opt('deals.js'), ...opt('careers.js'), ...opt('elite.js'), ...opt('intel.js'), ...opt('partner.js'), V + '/ui.js', ...opt('ui_family.js'), ...opt('ui_life.js'), ...opt('ui_invest.js'), ...opt('ui_deals.js'), ...opt('ui_careers.js'), ...opt('ui_elite.js'), ...opt('ui_intel.js'), ...opt('ui_partner.js'), ...opt('chart.js'), ...opt('tutor.js'), ...opt('ui_shell.js'), ...opt('ui_pages.js'), ...opt('ui_money.js')];
+const files = ['data.js', 'events.js', 'events2.js', V + '/qdata.js', V + '/model.js', V + '/events_v2.js', V + '/engine.js', ...opt('family.js'), ...opt('life.js'), ...opt('invest.js'), ...opt('deals.js'), ...opt('careers.js'), ...opt('elite.js'), ...opt('intel.js'), ...opt('partner.js'), V + '/ui.js', ...opt('ui_family.js'), ...opt('ui_life.js'), ...opt('ui_invest.js'), ...opt('ui_deals.js'), ...opt('ui_careers.js'), ...opt('ui_elite.js'), ...opt('ui_intel.js'), ...opt('ui_partner.js'), ...opt('chart.js'), ...opt('tutor.js'), ...opt('ui_shell.js'), ...opt('ui_pages.js'), ...opt('ui_money.js'), ...opt('ui_jobs.js')];
 const SH = fs.existsSync(path.join(root, V, 'ui_shell.js'));
 const P2 = fs.existsSync(path.join(root, V, 'family.js'));
 const CH = fs.existsSync(path.join(root, V, 'chart.js'));
@@ -118,6 +118,10 @@ while (true){
     "SUB.net = 'orgs'; goTab('net')", "SUB.net = 'people'; goTab('net')", "SUB.net = 'status'; goTab('net')",
     "SUB.money = 'intel'; goTab('money')", "SUB.money = 'mgr'; goTab('money')", "SUB.money = 'assets'; goTab('money')",
     "SUB.me = 'time'; goTab('me')", "SUB.me = 'me'; goTab('home')",
+    "SUB.career = 'me'; goTab('career')", "SUB.career = 'jobs'; goTab('career')",
+    ...['wage', 'top', 'hrs', 'hr', 'p'].map(k => `setJQ('sort','${k}')`), "setJQ('f','all')", "setJQ('edu','1')", "setJQ('hrs','le40')", "setJQ('odds','0.15')", "setJQ('page',1)",
+    "PICK.job = Object.keys(OCC)[S.year % Object.keys(OCC).length]; render()",
+    "setJQ('f','ok')", "setJQ('edu','all')", "setJQ('hrs','all')", "setJQ('odds','all')", "SUB.career = 'me'; goTab('home')",
     ...['cash', 'savings', 'mmf', 'bonds', 'stocks', 'gold', 'reit', 'picks', 'btc', 'deals', 'house', 'debt', 'stu', 'locked'].map(k => `PICK.asset = '${k}'; render()`));
   if (CH && rnd() < 0.15) views.push('showWealth()', "wcSet('range','gen')", "wcSet('unit','nom')", "wcSet('scale','lin')", "wcSet('table','y')", "wcSet('range','10y')", "wcSet('table','x')", "wcSet('range','all')", "wcSet('unit','real')", "wcSet('scale','log')");
   for (const f of views){ run(f); checkHTML(`${T.S.year}Q${T.S.q} ${f}`); }

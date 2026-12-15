@@ -27,14 +27,21 @@ const TODO_NAME = {
   amb: () => '🇺🇸 等新总统公布大使名单',
 };
 
+const favName = (c, f) => f === 'job' && c.lvl >= 2 ? (c.role === 'pol' ? '打招呼安排职位' : '直接安排职位') : FAVOR[f].name;
+function favPlanTxt(c){
+  const pl = favorJobPlan(c), who = c.g === 'F' ? '她' : '他';
+  if (!pl) return `💼 ${cTitle(c)}能直接给你安排职位，不过以你现在的学历和经历，${who}能安排的都不比你现在的工作好。`;
+  return `💼 ${cTitle(c)}开口就能直接给你安排职位（不用投简历、不用面试）：<b>${OCC[pl.k].titles[pl.lv]}</b>（${OCC[pl.k].name}），年薪约 <b>${money(pl.w)}</b>${c.role === 'pol' ? '——这就是"政治任命"' : ''}`;
+}
 function contactCard(c){
   const R = CROLE[c.role], treated = c.tq === nowQ(), cost = treatCost(c);
   const favs = R.fav.map(f => { const bad = favorCheck(c, f);
-    return `<button class="btn small ${bad ? '' : 'primary'}" ${bad ? `disabled title="${esc(bad)}"` : `onclick="doFavor(${c.id},'${f}')"`}>${FAVOR[f].icon} 请${taG(c.g)}${FAVOR[f].name} ⚡4</button>`; }).join(' ');
-  const why = [...new Set(R.fav.map(f => favorCheck(c, f)).filter(Boolean))];
+    return `<button class="btn small ${bad ? '' : 'primary'}" ${bad ? `disabled title="${esc(bad)}"` : `onclick="doFavor(${c.id},'${f}')"`}>${FAVOR[f].icon} 请${taG(c.g)}${favName(c, f)} ⚡4</button>`; }).join(' ');
+  const why = [...new Set(R.fav.filter(f => !(f === 'job' && c.lvl >= 2)).map(f => favorCheck(c, f)).filter(Boolean))];
   return `<div class="org-card ${c.close >= 50 ? 'on' : ''}">
     <div class="org-h"><span class="org-ic">${R.icon}</span><b>${esc(c.name)}</b>&nbsp;<small>${cTitle(c)} · ${esc(c.from)}认识的</small><span class="org-st">关系 ${Math.round(c.close)}</span></div>
     ${meterHTML(c.close, c.close >= 50 ? 'sat' : '')}
+    ${c.lvl >= 2 && CROLE[c.role].fav.includes('job') ? `<div class="jr-info small">${favPlanTxt(c)}</div>` : ''}
     <div class="jr-info small">能帮忙推荐的工作：${occNames(c.role)}${c.close >= 50 ? `（关系在 50 以上：应聘这些工作时，"熟人推荐"自动加 ${2 + 2 * c.lvl} 分）` : '（关系 50 以上才会帮你说话）'}</div>
     <div class="opt-row"><button class="btn small" ${treated ? 'disabled title="这一季已经请过了"' : `onclick="doTreat(${c.id})"`}>🍽️ 请${taG(c.g)}吃饭、送礼 ${money(cost)} ⚡3</button> ${favs}</div>
     ${why.length ? `<div class="jr-info small">${why.map(esc).join('；')}</div>` : ''}

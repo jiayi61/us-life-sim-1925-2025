@@ -132,7 +132,7 @@ function showWelcome(next){
       <p>${B.desc}</p>
       <ul class="help">
         <li>🗓️ <b>一回合 = 一个季度</b>：❄️冬 🌸春 ☀️夏 🍂秋。做完决定，点右下角的 <b>结束本季 ▶</b>，工资、开销、利息、股价一起结算。</li>
-        <li>⚡ <b>精力</b>：每季约 100 点。投简历、面试、报名读书、买卖资产都要花精力；用完了就等下一季。</li>
+        <li>⚡ <b>精力</b>：每季约 ${E_BASE} 点。投简历、面试、报名读书、买卖资产都要花精力；用完了就等下一季。</li>
         <li>🎯 <b>目标</b>：让这个家族一百年后过得尽可能好。结局按财富（35%）、幸福（20%）、家庭（20%）、能力（15%）、声誉（10%）打分。</li>
         <li>🌱 新的玩法会一项一项出现：储蓄、时间和能力、国债、股票、恋爱、买房……每出现一项，都会先弹一张卡讲清楚。</li>
       </ul>
@@ -448,7 +448,7 @@ function todoList(){
   if (S.debt > 1) t.push({ icon:'💸', text:`你欠了 ${money(S.debt)}，年息 ${Math.round(debtRate(Y) * 100)}%。有现金时会自动先还债。` });
   if (S.loan > 0){ const dd = marginCallDrop(); t.push({ icon:'📞', text:`你借了 ${money(S.loan)} 买股票。季度内只要跌 <b>${Math.abs(dd).toFixed(0)}%</b> 就会被强制平仓。` }); }
   if (S.q === 4 && S.job){ const p = promoOdds(); if (p && p.p > 0) t.push({ icon:'⬆️', text:`秋季是年终考评：这一季结束时，你有约 ${pc(p.p, p.p < 0.1 ? 1 : 0)} 的机会升为${OCC[S.job.key].titles[S.job.level + 1]}。加班或提高相关能力会有帮助。` }); }
-  if (S.energy < 15) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −20，但每透支 5 点，健康 −1。` });
+  if (S.energy < 6) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −${E_OD}，但每透支 ${E_ODH} 点，健康 −1。` });
   if (typeof extraTodos === 'function') t.push(...extraTodos());
   if (typeof careerTodos === 'function') t.push(...careerTodos());
   if (!t.length) t.push({ icon:'☕', text:`没有特别要处理的事。可以直接结束本季${tutSeen('t_ff') ? '，或者用"快进"跳到有事发生的时候' : ''}。`, idle:true });
@@ -464,7 +464,7 @@ function timeBar(tb){
   return `<div class="tbar">${keys.filter(k => tb[k] > 0).map(k => `<i style="width:${tb[k] / 112 * 100}%;background:${TCOL[k]}" title="${TNAME[k]} ${tb[k]} 小时"></i>`).join('')}</div>
     <div class="tleg">${keys.filter(k => tb[k] > 0).map(k => `<span><b style="background:${TCOL[k]}"></b>${TNAME[k]} ${tb[k]}</span>`).join('')}</div>`;
 }
-function statusLine(){
+function statusLine(lite){   // lite：事业页另有升职路线面板，这里不再重复那一行
   const j = S.job, sc = S.school;
   const parts = [];
   if (S.mil){
@@ -476,8 +476,8 @@ function statusLine(){
     const o = OCC[j.key], yrs = (qi(S.year, S.q) - j.since) / 4;
     const p = promoOdds();
     parts.push(`<div class="life-row"><span class="big-icon">${o.icon}</span><div><b>${o.titles[j.level]}</b>${j.partTime ? '（兼职）' : ''} <small>${o.name}</small><br>
-      <small>年薪约 ${money(jobWageAnnual())} · 每周 ${workHours()} 小时 · 已做 ${yrs.toFixed(yrs < 1 ? 2 : 1)} 年${o.bonus ? ' · 奖金随股市浮动' : ''}${o.cyc ? ' · 提成随经济冷暖' : ''}</small><br>
-      <small>${typeof ladderStatus === 'function' ? ladderStatus(p) : j.level >= 2 ? '⭐ 已经是这一行的最高一级' : p && p.why ? p.why : ''}</small></div></div>`);
+      <small>年薪约 ${money(jobWageAnnual())} · 每周 ${workHours()} 小时 · 已做 ${yrs.toFixed(yrs < 1 ? 2 : 1)} 年${o.bonus ? ' · 奖金随股市浮动' : ''}${o.cyc ? ' · 提成随经济冷暖' : ''}</small>${lite ? '' : '<br>'}
+      ${lite ? '' : `<small>${typeof ladderStatus === 'function' ? ladderStatus(p) : j.level >= 2 ? '⭐ 已经是这一行的最高一级' : p && p.why ? p.why : ''}</small>`}</div></div>`);
   }
   if (sc){
     const P = PROGRAMS[sc.key], nm = sc.key === 'elite' ? eliteName(S) : P.name;
@@ -576,7 +576,7 @@ function renderAssets(){ const el = $('#assets'); if (!el) return; el.innerHTML 
 function renderBottom(){
   const t = qi(S.year, S.q), N = (END_YEAR - START_YEAR + 1) * 4, p = t / N * 100;
   const ticks = (S.genLog || []).map(g => `<i class="cy-tk" style="left:${((g.to - START_YEAR) / (END_YEAR - START_YEAR + 1) * 100).toFixed(1)}%" title="${g.to} 年交棒：${esc(g.name)} → 下一代"></i>`).join('');
-  const idle = S.energy < 15 || todoList().every(x => x.idle);
+  const idle = S.energy < 6 || todoList().every(x => x.idle);
   $('#bottom').innerHTML = `
     <div class="cy" title="一百年走到了第 ${t + 1} 季（共 ${N} 季）">
       <span class="cy-y">1925</span><div class="cy-bar"><i style="width:${p.toFixed(2)}%"></i>${ticks}<b class="cy-me" style="left:${p.toFixed(2)}%">${avatarOf(S.gender, S.age)}</b></div><span class="cy-y">2025</span>
@@ -587,6 +587,7 @@ function renderBottom(){
     </div>`;
 }
 
+const RF_NOTE = '💲 <b>短期利率</b> = 美国政府借 3 个月的钱（3 个月期国库券，T-bill）付的利息。它是全国"短期借钱"的基准价：银行存款利息、货币基金的收益都跟着它走；美联储加息、降息，改的就是它。<br>游戏里没有单独"买国库券"的按钮，因为当年普通家庭很少直接买：国库券要通过银行或券商买，最低 $1,000；1970 年财政部把门槛提到 $10,000，就是不想让小储户把钱从银行搬走——于是 1970 年代出现了<b>货币市场基金</b>，让小钱也能拿到这个利率。你能拿到它的办法：<b>储蓄</b>（1986 年以前银行利率有上限，常常比它低）和<b>货币基金</b>（1970 年代以后）。';
 // ═════════ 精力 ═════════
 function showEnergy(){
   const ei = energyInfo();
@@ -594,17 +595,17 @@ function showEnergy(){
     <p>这一季你还剩 <b>${Math.round(S.energy)}</b> 点（上限 ${S.energyMax}）。每个季度开始时恢复。</p>
     <h3>上限怎么算</h3>
     <table class="tbl">
-      <tr><td>基础</td><td>100</td></tr>
+      <tr><td>基础</td><td>${E_BASE}</td></tr>
       <tr><td>健康 ${Math.round(S.a.health)}（低于 60 会降低上限）</td><td>× ${ei.hf.toFixed(2)}</td></tr>
       <tr><td>年龄 ${S.age} 岁（40 岁以后逐年下降）</td><td>× ${ei.af.toFixed(2)}</td></tr>
-      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5；不到 20 小时，每少 1 小时 −0.6）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
+      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +2；不到 20 小时，每少 4 小时 −1）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
       <tr class="sum"><td>本季上限</td><td>${ei.cap}</td></tr>
     </table>
     <h3>本季被提前消耗的</h3>
     ${S.eDrain.length ? `<table class="tbl">${S.eDrain.map(([l, v]) => `<tr><td>${l}</td><td class="neg">−${v}</td></tr>`).join('')}</table>` : '<p class="hint">没有。</p>'}
     <h3>做事的花费</h3>
     <p>交易 ${ECOST.trade} · 调整时间 ${ECOST.time} · 投简历 ${ECOST.apply} · 面试 ${ECOST.interview} · 报名读书 ${ECOST.enroll} · 买卖房子 ${ECOST.house} · 辞职、退学 ${ECOST.quit}<br>约会 ${ECOST.date} · 求婚 ${ECOST.propose} · 参加或退出社交圈 ${ECOST.circle} · 家庭安排 ${ECOST.family} · 生育计划、培养孩子 ${ECOST.kid} · 离婚 ${ECOST.divorce}</p>
-    <p class="hint">精力不够时还能透支到 −20，但每透支 5 点，健康 −1。</p>
+    <p class="hint">精力不够时还能透支到 −${E_OD}，但每透支 ${E_ODH} 点，健康 −1。</p>
     <button class="btn primary" onclick="closeModal()">关闭</button>`, '', 'info');
 }
 
@@ -630,52 +631,6 @@ function distSVG(od){
     <text x="2" y="${H - 3}" font-size="9" fill="#777">应聘者竞争力的分布 · 绿色 = 能被录取的前 ${pc(od.r)}</text></svg>`;
 }
 const riskName = r => r < 0.3 ? '很低' : r < 0.7 ? '低' : r < 1.1 ? '中' : '高';
-function jobRow(k){
-  const o = OCC[k], Y = S.year, Q = S.q, bad = occCheck(S, k);
-  const od = jobOdds(S, k, Y, Q), lv = od.level;
-  const pfE = clamp(Math.exp(0.012 * (od.sc.s - od.mu)), 0.75, 1.55);
-  const w = occWage(S, k, lv, Y, pfE);
-  const shock = occShock(k, Y, Q);
-  const notes = [];
-  if (shock >= 1.2) notes.push('🔥 这个行业正在抢人');
-  else if (shock <= 0.8) notes.push('❄️ 这个行业正在收缩、很少招人');
-  if (od.ga < 0.9) notes.push(`${S.gender === 'F' ? '👩 女性' : '👨 男性'}在这一行很少，录取机会 ×${od.ga.toFixed(2)}`);
-  else if (od.ga > 1.1) notes.push(`${S.gender === 'F' ? '👩 这一行以女性为主' : '👨 这一行偏爱男性'}，录取机会 ×${od.ga.toFixed(2)}`);
-  if (od.mb.hire < 1) notes.push(`💍 婚姻禁令：很多单位不聘用已婚女性，录取机会 ×${od.mb.hire.toFixed(2)}`);
-  else if (S.gender === 'F' && !S.married && marriageBar(Y, k).fire > 0) notes.push(`💍 注意：这类单位约 ${pc(marriageBar(Y, k).fire)} 会解雇结婚的女员工`);
-  if (S.gender === 'F') notes.push(`💵 同岗位女性工资约为男性的 ${pc(femaleInJob(Y))}`);
-  const odds = bad ? '🔒' : pc(od.p, od.p < 0.1 ? 1 : 0);
-  const cls = bad ? 'lk' : od.p >= 0.5 ? 'hi' : od.p >= 0.15 ? 'mid' : 'lo';
-  const applied = S.apps.some(a => a.key === k);
-  return `<div class="jobrow ${bad ? 'locked' : ''}">
-    <div class="jr-head"><span class="jicon">${o.icon}</span><div><b>${o.titles[lv]}</b> <small>${o.name}${lv ? ' · 有经验，按中级岗位应聘' : ''}</small></div><span class="odds ${cls}">${odds}</span></div>
-    <div class="jr-info">💵 年薪约 <b>${money(w)}</b> · ⏱️ 每周 ${occHours(k, Y, lv)} 小时 · 📉 裁员风险${riskName(o.risk)}${o.bonus ? ' · 奖金随股市' : ''}${o.cyc ? ' · 提成随经济' : ''}</div>
-    <div class="jr-info">📊 求职指数：这一季约 <b>${pc(od.r, od.r < 0.1 ? 1 : 0)}</b> 的应聘者能被录取（约每 ${(1 / od.r).toFixed(1)} 人录 1 人）</div>
-    ${notes.length ? `<div class="jr-info">${notes.join(' · ')}</div>` : ''}
-    ${typeof careerBits === 'function' ? careerBits(k, od) : ''}
-    ${bad ? `<div class="jr-bad">🔒 ${bad}</div>` : `
-    ${distSVG(od)}
-    <div class="jr-info">你的竞争力 <b>${od.sc.s.toFixed(0)}</b>（应聘者平均 ${od.mu}，录取线约 ${od.T.toFixed(0)}）· 你比约 ${pc(od.beat)} 的应聘者强 · 录取概率 <b>${pc(od.pLo)}–${pc(od.pHi)}</b></div>
-    ${od.gaps.length ? `<div class="jr-info">🧩 最拖后腿：${od.gaps.map(g => `${labelOf(g.k)} ${Math.round(g.v)}`).join('、')}</div>` : ''}
-    <details><summary>🔍 竞争力和概率是怎么算的</summary>
-      <table class="tbl">
-        ${od.sc.parts.map(p => `<tr><td>${labelOf(p.k)} ${Math.round(p.v)} × 权重 ${p.wt}</td><td>${(p.v * p.wt).toFixed(1)}</td></tr>`).join('')}
-        <tr><td>相关经验 ${od.sc.yrs.toFixed(1)} 年（最多 +20）</td><td>+${od.sc.exp.toFixed(1)}</td></tr>
-        ${od.sc.eduB ? `<tr><td>学历高于要求${hasCred(S, 'elite') ? '、名校' : ''}</td><td>+${od.sc.eduB}</td></tr>` : ''}
-        ${od.sc.ref ? `<tr><td>${od.sc.ch ? `入行渠道：${od.sc.ch.icon} ${od.sc.ch.name}${od.sc.ch.src ? '（' + od.sc.ch.src + '）' : ''}` : `熟人推荐（人脉 ${Math.round(S.a.net)}）`}</td><td>+${od.sc.ref}</td></tr>` : ''}
-        ${Math.abs(od.sc.lk) >= 0.5 ? `<tr><td>颜值</td><td>${od.sc.lk > 0 ? '+' : ''}${od.sc.lk.toFixed(1)}</td></tr>` : ''}
-        ${od.sc.agePen ? `<tr><td>年龄</td><td>${od.sc.agePen}</td></tr>` : ''}
-        ${od.sc.moodPen ? `<tr><td>精神状态差</td><td>${od.sc.moodPen}</td></tr>` : ''}
-        <tr class="sum"><td>你的竞争力</td><td>${od.sc.s.toFixed(1)}</td></tr>
-      </table>
-      <p class="hint">应聘者的竞争力大致是平均 ${od.mu}、标准差 15 的正态分布。这一季这个岗位只录取约前 ${pc(od.r)}，所以录取线约 ${od.T.toFixed(0)} 分。面试发挥有波动（沟通越好越稳定，现在的波动是 ±${od.sigma.toFixed(1)} 分），所以录取概率 = Φ((你的分数 − 录取线) ÷ ${od.sigma.toFixed(1)}) ≈ <b>${pc(od.p)}</b>。分两步：简历筛选约 ${pc(od.pScreen)}，面试约 ${pc(od.pInterview)}。</p>
-      ${od.pRef != null ? `<p class="hint">如果有熟人推荐（人脉 80 以上 +10 分），概率会升到约 ${pc(od.pRef)}。</p>` : ''}
-      <p class="hint">"求职指数"来自三件事：整体失业率（失业率越高，每个岗位的竞争者越多）、这个行业当时的景气、以及当时对${S.gender === 'F' ? '女性' : '男性'}的接纳程度。</p>
-    </details>
-    <button class="btn small" ${applied ? 'disabled' : ''} onclick="doApply('${k}')">${applied ? '本季已投' : `投简历 ⚡${ECOST.apply}`}</button>
-    ${typeof hunterHTML === 'function' ? hunterHTML(k, applied) : ''}`}
-  </div>`;
-}
 function appRow(a){
   const o = OCC[a.key], t = o.titles[a.level];
   const s = {
@@ -685,40 +640,24 @@ function appRow(a){
     offer: `🎉 <b>录用！</b>年薪 <b>${money(a.salary)}</b>${a.union ? ' ✊ <b>工会岗位</b>（工资高一些，要交约 1.5% 的会费，按资历裁员）' : ''}${S.job ? `（现在的工作年薪 ${money(jobWageAnnual())}，接受就要辞职）` : ''} <button class="btn small primary" onclick="doAccept(${a.id})">接受</button><button class="btn small" onclick="doDecline(${a.id})">放弃</button>`,
     accepted: '✅ 已入职', declined: '已放弃',
   }[a.stage];
-  return `<div class="app">${o.icon} <b>${t}</b> <small>${o.name}</small> — ${s}</div>`;
+  return `<div class="app">${o.icon} <b>${t}</b> <small>${o.name}${a.via ? ` · ${esc(a.via)}安排的` : ''}</small> — ${s}</div>`;
 }
-function showJobs(){
-  unlockConcept('劳动力市场的松紧');
-  const Y = S.year, Q = S.q, u = unempQ(Y, Q);
-  const keys = Object.keys(OCC).filter(k => occOpen(k, Y));
-  const all = keys.map(k => ({ k, bad: occCheck(S, k), p: jobOdds(S, k, Y, Q).p }))
-    .sort((a, b) => (!!a.bad - !!b.bad) || b.p - a.p);
-  const rows = typeof jobFilter === 'function' ? jobFilter(all) : all;
-  const html = `<div class="jobs2">
-    <h2>🔎 求职市场 <small>${qName(Y, Q)}</small></h2>
-    <div class="macro-strip"><span>👷 本季失业率约 <b>${u.toFixed(1)}%</b></span><span>失业者平均每月约 <b>${pc(jobFinding(u))}</b> 能找到工作</span><span>⚡ 剩余 ${Math.round(S.energy)}</span></div>
-    <p class="hint">每个岗位都有当时的"求职指数"（大约多少比例的应聘者能被录取），再按你的能力、经验、学历和人脉算出你的概率。投简历 ⚡${ECOST.apply}，过了筛选再去面试 ⚡${ECOST.interview}。录用通知只在本季有效。</p>
-    ${S.apps.length ? `<h3>📮 本季的申请</h3>${S.apps.map(appRow).join('')}` : ''}
-    <h3>📋 岗位</h3>
-    ${typeof jobFilterHTML === 'function' ? jobFilterHTML(all) : ''}
-    ${rows.map(r => jobRow(r.k)).join('')}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  if (modalKind === 'jobs') reopen(() => openModal(html, 'wide', 'jobs')); else openModal(html, 'wide', 'jobs');
-}
+// 求职市场：事业页的子页（ui_jobs.js）
+function showJobs(){ SUB.career = 'jobs'; goTab('career'); }
 function doApply(k, lvl){
   const r = applyJob(k, lvl);
   if (!r.ok) toast('⚠️ ' + r.msg);
   else toast(r.app.stage === 'interview' ? `📨 ${OCC[k].titles[r.app.level]}：简历通过了，可以去面试！` : `📭 ${OCC[k].titles[r.app.level]}：简历没通过筛选。`);
-  render(); showJobs();
+  render();
 }
 function doInterview(id){
   const r = interview(id);
   if (!r.ok) toast('⚠️ ' + r.msg);
   else toast(r.app.stage === 'offer' ? `🎉 面试通过！年薪 ${money(r.app.salary)}` : '😞 面试没通过。');
-  render(); showJobs();
+  render();
 }
-function doAccept(id){ const r = acceptOffer(id); toast(r.ok ? '🎉 ' + r.msg : '⚠️ ' + r.msg); render(); showJobs(); }
-function doDecline(id){ const a = S.apps.find(x => x.id === id); if (a) a.stage = 'declined'; render(); showJobs(); }
+function doAccept(id){ const r = acceptOffer(id); toast(r.ok ? '🎉 ' + r.msg : '⚠️ ' + r.msg); render(); }
+function doDecline(id){ const a = S.apps.find(x => x.id === id); if (a) a.stage = 'declined'; render(); }
 
 // ═════════ 教育 ═════════
 const EDU_SEL = {};
@@ -818,7 +757,7 @@ function showTimeModal(){
     const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
     const rp = restPen(tb.rest);
     const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
-    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
+    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +2，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
     $('#t-prev').innerHTML = `<div class="living"><b>每周休息 ${tb.rest} 小时</b> ${restTxt}<br>
       每季预计：${labelOf(f)} ${studyG >= 0 ? '+' : ''}${studyG.toFixed(1)} · 人脉 ${netG >= 0 ? '+' : ''}${netG.toFixed(1)} · 健康 ${hG >= 0 ? '+' : ''}${hG.toFixed(1)}
       <br><small>能力越高越难再涨；25 岁以前学得快，45 岁以后慢；精神状态太差时学习效率下降。</small></div>`;
@@ -901,7 +840,8 @@ function showReport(rep, next){
       ${big('📈', '股市', pct(M.stk), M.stk >= 0 ? 'up' : 'dn', M.dd < Math.min(0, M.stk) - 2 ? `季度内最低 ${pct(M.dd)}` : M.estStk ? '年度数据拆分的近似值' : '大盘总回报，含分红')}
       ${big('🛒', '物价', pct(M.cpi), '', `失业率 ${M.un.toFixed(1)}%`)}
     </div>
-    <div class="macro-strip"><span>💲 短期国债 ${pct(M.rf, false)}/季</span>${S.unlocked.gold ? `<span>🪙 金价 $${fmt(M.gold0)} → $${fmt(M.gold1)} <b class="${M.gold1 >= M.gold0 ? 'pos' : 'neg'}">${pct((M.gold1 / M.gold0 - 1) * 100)}</b></span>` : ''}${typeof invMacro === 'function' ? invMacro(rep) : ''}<span>🧺 扣除通胀（1925 年美元）：${money(rep.realBefore)} → <b>${money(rep.real)}</b></span></div>
+    <div class="macro-strip"><span>💲 短期利率 ${pct(M.rf, false)}/季 <button class="ib" onclick="const n=document.querySelector('.rf-n');if(n)n.hidden=!n.hidden" title="短期利率是什么" aria-label="短期利率是什么">i</button></span>${S.unlocked.gold ? `<span>🪙 金价 $${fmt(M.gold0)} → $${fmt(M.gold1)} <b class="${M.gold1 >= M.gold0 ? 'pos' : 'neg'}">${pct((M.gold1 / M.gold0 - 1) * 100)}</b></span>` : ''}${typeof invMacro === 'function' ? invMacro(rep) : ''}<span>🧺 扣除通胀（1925 年美元）：${money(rep.realBefore)} → <b>${money(rep.real)}</b></span></div>
+    <div class="note rf-n" hidden>${RF_NOTE}</div>
     ${S.unlocked.gold && M.goldNote ? `<div class="note">🪙 ${M.goldNote}</div>` : ''}
     ${firstRep ? `<div class="coach">🧭 <b>第一次结算</b>：<b>本季结余</b> = 工资等收入 − 税 − 各种开支，结余进入现金。<b>净资产</b> = 你拥有的一切（现金、存款、投资、房子）减去欠的债。以后每个季度都这样结算一次，下面是明细。</div>` : ''}
     ${firstYear ? `<div class="coach">🧭 <b>第一个年终</b>：最下面多了一张"全年"的表。<b>1925 年美元</b>是扣除物价变化以后的净资产：物价涨了，同样的钱能买的东西就少了；物价跌了，现金反而更值钱（比如 1921 年，物价跌了一成多）。</div>` : ''}

@@ -11,8 +11,10 @@ const pct = (n, sign = true) => (sign && n > 0 ? '+' : '') + n.toFixed(1) + '%';
 const r1 = n => Math.round(n * 10) / 10;
 
 // —— 行动消耗的精力
-const ECOST = { trade:5, time:5, apply:8, interview:10, enroll:10, house:20, quit:5, drop:5, move:10,
-  date:8, propose:10, circle:5, family:5, divorce:20, kid:3 };
+const ECOST = { trade:3, time:3, apply:5, interview:6, enroll:6, house:12, quit:3, drop:3, move:6,
+  date:5, propose:6, circle:3, family:3, divorce:12, kid:2 };
+// 精力：健康满分、40 岁以前每季 E_BASE 点；不够时最多透支到 −E_OD，每透支 E_ODH 点健康 −1
+const E_BASE = 40, E_OD = 10, E_ODH = 3;
 
 // ═════════ 与经典版事件卡兼容的函数 ═════════
 function payFrom(st, amt){
@@ -85,7 +87,7 @@ function newState(o){
     cash:0, savings:0, mmf:0, bonds:0, stocks:0, loan:0, goldOz:0, goldHidden:false, props:[], debt:0, stu:null,
     flags:{}, votes:{}, concepts:[], unlocked:{ cash:true, savings:true },
     cpiIdx:1, spIdx:100, housePx:5000, hist:[], genLog:[],
-    energy:100, energyMax:100, eDrain:[], ecap:{}, stats:{ apps:0, interviews:0, offers:0 },
+    energy:E_BASE, energyMax:E_BASE, eDrain:[], ecap:{}, stats:{ apps:0, interviews:0, offers:0 },
     yacc:{}, yStartNW:0, lastReport:null, oneoff:[], genFrom:START_YEAR,
   };
   makePerson(st, { ...o, gen:0 });
@@ -148,15 +150,15 @@ function fitTime(){
 }
 function annualIncomeEst(){ return jobWageAnnual() + spouseIncomeAnnual(); }
 // 休息不够：每周休息（清醒的 112 小时里，除去上班、上课、通勤、家务、带孩子、自学、社交、运动）少于 20 小时，
-// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −6）
+// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −3）
 const REST_MIN = 20;
-function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.6 * s) : 0 }; }
+function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.25 * s) : 0 }; }
 function energyInfo(){
   const tb = timeBudget();
   const hf = 0.5 + 0.5 * Math.min(1, S.a.health / 60);
   const af = S.age <= 40 ? 1 : Math.max(0.6, 1 - (S.age - 40) * 0.01);
-  const restB = tb.rest >= 35 ? 5 : restPen(tb.rest).cap;
-  const cap = Math.max(20, Math.round(100 * hf * af) + restB);
+  const restB = tb.rest >= 35 ? 2 : restPen(tb.rest).cap;
+  const cap = Math.max(8, Math.round(E_BASE * hf * af) + restB);
   const drains = [];
   const over = Math.max(0, tb.work + tb.school - 40);
   if (over > 0) drains.push([`每周工作+上课 ${tb.work + tb.school} 小时（超过 40 小时的部分）`, over]);
@@ -171,19 +173,20 @@ function energyInfo(){
   if (S.a.mood < 30) drains.push(['精神状态差', 10]);
   if (S.a.health < 25) drains.push(['身体不好', 15]);
   if (typeof lifeDrains === 'function') drains.push(...lifeDrains());
+  for (const d of drains) d[1] = Math.max(1, Math.round(d[1] * E_BASE / 100));   // 上面按 100 点写的，按比例缩到 E_BASE
   const total = drains.reduce((a, d) => a + d[1], 0);
   return { cap, hf, af, restB, rest:tb.rest, drains, energy: Math.max(0, cap - total) };
 }
-// 花精力：不够时可以透支（最多 -20），每透支 5 点健康 -1
+// 花精力：不够时可以透支（最多 −E_OD），每透支 E_ODH 点健康 −1
 function spend(cost){
-  if (S.energy - cost < -20) return false;
+  if (S.energy - cost < -E_OD) return false;
   const before = Math.min(0, S.energy);
   S.energy -= cost;
   const over = before - Math.min(0, S.energy);
-  if (over > 0){ S.a.health = clamp(S.a.health - over / 5, 1, 99); S.flags.overdrawn = (S.flags.overdrawn || 0) + over; }
+  if (over > 0){ S.a.health = clamp(S.a.health - over / E_ODH, 1, 99); S.flags.overdrawn = (S.flags.overdrawn || 0) + over; }
   return true;
 }
-const canSpend = cost => S.energy - cost >= -20;
+const canSpend = cost => S.energy - cost >= -E_OD;
 
 function setTime(t){
   const nt = { ...S.time, ...t };
@@ -866,7 +869,7 @@ function buyHouse(kind, mode){
   const price = S.housePx, Y = S.year;
   if (!S.unlocked[kind === 'home' ? 'home' : 'rental']) return { ok:false, msg:'还没解锁' };
   if (kind === 'home' && hasHome()) return { ok:false, msg:'你已经有自住房了，可以再买出租房' };
-  if (!canSpend(ECOST.house)) return { ok:false, msg:'精力不够了（买房要 20 点精力）' };
+  if (!canSpend(ECOST.house)) return { ok:false, msg:`精力不够了（买房要 ${ECOST.house} 点精力）` };
   const va = kind === 'home' && mode === 'loan' && vaLoan();             // 退伍军人管理局（VA）担保的房贷：不用首付
   const dr = va ? 0 : kind === 'home' ? downRatio(Y) : downRatioInvest(Y);
   const down = mode === 'cash' ? price : price * dr;
@@ -897,7 +900,7 @@ function switchUse(i){
 }
 function sellHouse(i){
   const p = S.props[i]; if (!p) return { ok:false, msg:'没有这套房' };
-  if (!canSpend(ECOST.house)) return { ok:false, msg:'精力不够了（卖房要 20 点精力）' };
+  if (!canSpend(ECOST.house)) return { ok:false, msg:`精力不够了（卖房要 ${ECOST.house} 点精力）` };
   spend(ECOST.house);
   const v = p.value * 0.95 - (p.mort ? p.mort.bal : 0);
   S.cash += v; S.props.splice(i, 1);

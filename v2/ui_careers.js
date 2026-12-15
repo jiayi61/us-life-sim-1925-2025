@@ -97,23 +97,6 @@ function careerTodos(){
   return t;
 }
 
-// ═════════ 求职市场：按方向筛选 ═════════
-const JOBF = { f:'ok' };
-function setJobF(f){ JOBF.f = f; showJobs(); }
-function jobFilter(all){
-  if (JOBF.f === 'all') return all;
-  if (JOBF.f === 'ok'){ const ok = all.filter(r => !r.bad); return ok.length ? ok : all; }
-  return all.filter(r => OCC[r.k].field === JOBF.f);
-}
-function jobFilterHTML(all){
-  const nOk = all.filter(r => !r.bad).length, cnt = {};
-  for (const r of all) cnt[OCC[r.k].field] = (cnt[OCC[r.k].field] || 0) + 1;
-  if (JOBF.f !== 'ok' && JOBF.f !== 'all' && !cnt[JOBF.f]) JOBF.f = 'ok';
-  const chip = (f, label) => `<button class="chip ${JOBF.f === f ? 'on' : ''}" onclick="setJobF('${f}')">${label}</button>`;
-  return `<div class="jf-chips">${chip('ok', `✔ 能申请的 ${nOk}`)}${chip('all', `全部 ${all.length}`)}${Object.keys(FIELDS).filter(f => cnt[f]).map(f => chip(f, `${FIELDS[f].icon}${FIELDS[f].name} ${cnt[f]}`)).join('')}<button class="chip map" onclick="showCareerMap()">🗺️ 职业路线图</button></div>
-    ${JOBF.f === 'ok' && !nOk ? '<p class="hint">你现在还没有能直接申请的岗位，下面列出全部岗位和它们的要求。</p>' : ''}`;
-}
-
 // ═════════ 职业路线图：所有职业的三级阶梯、晋升方式、入行渠道 ═════════
 function showCareerMap(){
   unlockConcept('内部劳动力市场');

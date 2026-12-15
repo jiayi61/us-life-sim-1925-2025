@@ -75,7 +75,7 @@ const adBtn = (k, a, l, cls = '') => `<button class="btn small ${cls}" onclick="
 function adHead(icon, name, val, sub = ''){ return `<div class="ad-top"><h3 style="margin:0">${icon} ${name}</h3><span class="big-v ${val < 0 ? 'neg' : ''}">${money(val)}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
 function mgrNote(){
   const mi = mgrInfo(); if (!mi) return '';
-  return `<div class="note">💼 投资交给了${esc(mi.name)}：每年回报 = <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b>。每季结算时把储蓄、国债和股票重新配成这个比例，你在这里的买卖会被调整回去。 <button class="btn small" onclick="goSub('money','mgr')">改</button></div>`;
+  return `<div class="note mg">💼 交给了${esc(mi.name)}打理：每年回报 ≈ <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b> <button class="btn small" onclick="goSub('money','mgr')">改</button> ${ib('mgr-note', '交给别人管钱', '<p class="hint">每季结算时，会把储蓄、国债和股票重新配成管钱的人定的比例，所以你在这里的买卖会被调整回去。想自己管，点"改"。</p>')}</div>`;
 }
 function assetDetail(k){
   const Y = S.year, Q = S.q, U = S.unlocked, pm = prevMarket();
@@ -103,7 +103,7 @@ function assetDetail(k){
       <div class="ad-rate"><span>💵 <b>股息率约 ${dy.toFixed(1)}%</b></span>${pm ? `<span>上一季 <b class="${pm.stk >= 0 ? 'pos' : 'neg'}">${pct(pm.stk)}</b></span>` : ''}<span>佣金 ${(c * 100).toFixed(1)}%</span></div>
       <div class="ad-desc"><b>股息率</b>：公司每年把一部分利润分给股东，按现在的股价算是 ${dy.toFixed(1)}%——$1,000 的股票一年约分到 $${Math.round(dy * 10)}。股票的回报 = 股息 + 股价涨跌；涨跌每季都不一样，<b>要到季末才知道</b>。<b>佣金</b>：每买或卖 $1,000，付 $${Math.round(c * 1000)} 给券商。</div>
       ${e != null ? `<div class="ad-desc">📈 你自己管：理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 <b class="${e >= 0 ? 'pos' : 'neg'}">${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(1)}%</b>（选股、买卖时机和交易成本${U.index ? '；有了指数基金，吃亏的部分减半' : ''}）。80 分才和大盘持平。</div>` : mgrNote()}
-      ${U.margin ? `<div class="ad-desc">📞 <b>借钱买股</b>：最多借你自己那部分（权益）的 <b>${ml}</b> 倍，还能借 ${money(Math.max(0, ml * eq - S.loan))}，年利率 ${callRate(Y).toFixed(1)}%。季度内权益跌破持仓的 ${Math.round(maintMargin(Y) * 100)}%，券商会强制卖掉你的股票还债（爆仓）${dd != null ? `：<b class="neg">按现在的借款，季度内跌 ${Math.abs(dd).toFixed(0)}% 就会爆仓</b>` : ''}。</div>` : ''}
+      ${U.margin ? `<div class="ad-desc">📞 <b>借钱买股</b>：还能借 <b>${money(Math.max(0, ml * eq - S.loan))}</b>，年利率 ${callRate(Y).toFixed(1)}%${dd != null ? ` · <b class="neg">季度内跌 ${Math.abs(dd).toFixed(0)}% 就会爆仓</b>` : ''} ${ib('margin-info', '借钱买股（保证金交易）', `<p class="hint">最多借你自己那部分（<b>权益</b> = 股票市值 − 借款）的 <b>${ml}</b> 倍，年利率 ${callRate(Y).toFixed(1)}%：借 $1,000 一年付约 $${Math.round(callRate(Y) * 10)} 利息，不管股票涨跌。</p><p class="hint">季度内只要权益跌破持仓市值的 ${Math.round(maintMargin(Y) * 100)}%，券商就会不等你同意、在低点强制卖掉股票还债（<b>爆仓</b>）。${dd != null ? `按现在的借款，股价季度内跌 ${Math.abs(dd).toFixed(0)}% 就会爆仓。` : ''}</p>`)}</div>` : ''}
       ${histBox('stocks')}
       ${adCtl('stocks', S.stocks, adBtn('stocks', 'buy', '买入') + adBtn('stocks', 'sell', '卖出') + (U.margin && ml > 0 ? adBtn('stocks', 'borrow', '借钱买入', 'warn') : '') + (S.loan > 0 ? adBtn('stocks', 'repay', '还借款') : ''))}`; }
     case 'gold': return `${adHead('🪙', '黄金', goldVal(), `${S.goldOz.toFixed(2)} 盎司`)}${desc}
@@ -123,13 +123,16 @@ function assetDetail(k){
 }
 function houseDetail(){
   const Y = S.year, U = S.unlocked, mt = mortgageTerms(Y), lim = mortgageLimit(), hp = S.housePx, dr = downRatio(Y), dri = downRatioInvest(Y);
+  const ry = rentYield(Y), rRate = (mt.rate + 0.005) * 100, upside = U.rental && (ry - 2) < rRate;
+  const info = `<p class="hint">🏦 <b>房贷</b>：银行最多按收入的 ${loanMult(Y)} 倍放贷${lim.pre && S.gender === 'F' ? '（1975 年以前，银行通常只按一半计算女性的收入）' : lim.pre && S.married && lim.sp > 0 ? '（1975 年以前，妻子的收入通常只算一半）' : ''}。今年的条件：${mt.label}。</p>
+    ${U.home ? `<p class="hint">🏡 <b>自住</b>：不用再交房租（租房的话每年约 ${money(livingInfo().rentEq)}），改为付房贷；维护费每年约房价的 1%。首付 ${Math.round(dr * 100)}% = ${money(hp * dr)}。</p>` : ''}
+    ${U.rental ? `<p class="hint">🏘️ <b>出租</b>：毛租金回报约 ${ry.toFixed(1)}%（一年房租 ÷ 房价），扣掉房产税和维修约 2% 后净回报约 ${(ry - 2).toFixed(1)}%；萧条时会空置、收不上租。贷款买的首付 ${Math.round(dri * 100)}%，利率约 ${rRate.toFixed(1)}%。</p>` : ''}
+    <p class="hint">💸 卖房要付约 5% 的中介费。房价长期大致跟着通胀走，但也会大起大落（看下面的曲线）。</p>`;
   return `${adHead('🏘️', '房地产', houseVal() - mortBal(), S.props.length ? `房产 ${money(houseVal())} − 房贷 ${money(mortBal())}` : '')}
-    ${S.props.map((p, i) => `<div class="app"><b>${p.kind === 'home' ? '🏡 自住房' : '🏘️ 出租房'}</b> <small>${p.bought} 年买入</small> · ${money(p.value)}${p.mort ? ` <small>· 房贷 ${money(p.mort.bal)}（${p.mort.type === 'balloon' ? '气球贷' : '分期'} ${(p.mort.rate * 100).toFixed(1)}%）</small>` : ''}<br>
-      ${p.kind === 'rent' && !hasHome() ? `<button class="btn small" onclick="doSwitchUse(${i})">搬进去自住 ⚡${ECOST.move}</button>` : ''}${p.kind === 'home' ? `<button class="btn small" onclick="doSwitchUse(${i})">搬出去，改成出租 ⚡${ECOST.move}</button>` : ''} <button class="btn small" onclick="doSellHouse(${i})">卖出（−5% 中介费）</button></div>`).join('')}
-    <div class="ad-rate"><span>一套普通住宅约 <b>${money(hp)}</b></span><span>房贷：${mt.label}</span><span>🏦 还能贷 <b>${money(Math.max(0, lim.max))}</b></span></div>
-    <div class="ad-desc">银行最多按收入的 ${loanMult(Y)} 倍放贷${lim.pre && S.gender === 'F' ? '（1975 年以前，银行通常只按一半计算女性的收入）' : lim.pre && S.married && lim.sp > 0 ? '（1975 年以前，妻子的收入通常只算一半）' : ''}。<b>首付</b>是买房时自己先付的那部分，其余向银行借（房贷），按月连本带息还。</div>
-    ${U.home && !hasHome() ? `<div class="ad-desc">🏡 <b>自住</b>：不用再交房租（租房的话每年约 ${money(livingInfo().rentEq)}），维护费每年约房价 1%。首付 ${Math.round(dr * 100)}% = ${money(hp * dr)}。</div>` : ''}
-    ${U.rental ? `<div class="ad-desc">🏘️ <b>出租</b>：毛租金回报约 <b>${rentYield(Y).toFixed(1)}%</b>（一年房租 ÷ 房价），扣掉房产税和维修约 2% 后净回报约 <b>${(rentYield(Y) - 2).toFixed(1)}%</b>；萧条时会空置。首付 ${Math.round(dri * 100)}%，贷款利率约 ${((mt.rate + 0.005) * 100).toFixed(1)}%${(rentYield(Y) - 2) < (mt.rate + 0.005) * 100 ? ' · ⚠️ 净租金回报低于贷款利率：贷款买的话每年要倒贴' : ''}。</div>` : ''}
+    ${S.props.map((p, i) => `<div class="hp-row"><span><b>${p.kind === 'home' ? '🏡 自住房' : '🏘️ 出租房'}</b> <small>${p.bought} 年买入</small> · ${money(p.value)}${p.mort ? ` <small>· 房贷 ${money(p.mort.bal)}（${p.mort.type === 'balloon' ? '气球贷' : '分期'} ${(p.mort.rate * 100).toFixed(1)}%）</small>` : ''}</span>
+      ${p.kind === 'rent' && !hasHome() ? `<button class="btn small" onclick="doSwitchUse(${i})">搬进去自住 ⚡${ECOST.move}</button>` : ''}${p.kind === 'home' ? `<button class="btn small" onclick="doSwitchUse(${i})">改成出租 ⚡${ECOST.move}</button>` : ''}<button class="btn small" onclick="doSellHouse(${i})">卖出（−5%）</button></div>`).join('')}
+    <div class="ad-rate"><span>一套普通住宅约 <b>${money(hp)}</b></span><span>房贷 ${mt.type === 'balloon' ? '气球贷' : mt.years + ' 年'} <b>${+(mt.rate * 100).toFixed(2)}%</b></span><span>🏦 还能贷 <b>${money(Math.max(0, lim.max))}</b></span>${U.rental ? `<span>出租毛回报 <b>${ry.toFixed(1)}%</b> · 净约 ${(ry - 2).toFixed(1)}%</span>` : ''}</div>
+    <div class="ad-desc"><b>首付</b>：买房时自己先付的部分${U.home && !hasHome() ? `（自住 ${Math.round(dr * 100)}% = ${money(hp * dr)}）` : ''}，其余向银行借（房贷），按月连本带息还。${upside ? ' ⚠️ 净租金回报低于贷款利率：贷款买出租房每年要倒贴。' : ''} ${ib('house-info', '买房、出租怎么算', info)}</div>
     ${histBox('house')}
     <div class="ad-ctl">${U.home && !hasHome() ? `<button class="btn small" onclick="doBuyHouse('home','loan')">自住·贷款 ⚡${ECOST.house}</button><button class="btn small" onclick="doBuyHouse('home','cash')">自住·全款 ${money(hp)}</button>` : ''}
       ${U.rental ? `<button class="btn small" onclick="doBuyHouse('rent','loan')">出租·贷款（首付 ${money(hp * dri)}）</button><button class="btn small" onclick="doBuyHouse('rent','cash')">出租·全款</button>` : ''}</div>`;
@@ -186,8 +189,8 @@ function histBox(kind){
   if (!H || H.s[0].p.length < 2) return `<div class="ad-lock">📈 历史曲线：数据从 ${START_YEAR} 年开始记，要等过完至少一个季度才画得出来。</div>`;
   const note = { savings:'今年的利率现在就知道；通胀画到去年为止。两条线的差就是存款"真正"赚到的。', mmf:'今年的利率现在就知道；通胀画到去年为止。', bonds:'今年的收益率现在就知道；通胀画到去年为止。收益率上升的那些年，手里旧国债的价格在跌。',
     stocks:'画到上一季末。纵轴是对数刻度：同样的高度代表同样的涨幅（翻一倍）。', house:'画到上一季末，只算房价，不含房租。纵轴是对数刻度。', gold:'每季季初的金价。纵轴是对数刻度。' }[kind];
-  return `<div class="hc-box"><div class="hc-leg">${H.s.map((s, i) => `<span><i class="l${i}"></i>${s.n}</span>`).join('')}</div>${histSVG('hc-' + kind, H)}
-    <div class="hint" style="margin:0">${note}</div>${f >= HIST_FIN2 ? hcStats(kind, H) : `<div class="hint" style="margin:0">财商到 ${HIST_FIN2} 能看到年化回报、最大跌幅这些统计。</div>`}</div>`;
+  return `<div class="hc-box"><div class="hc-leg">${H.s.map((s, i) => `<span><i class="l${i}"></i>${s.n}</span>`).join('')}${H.log ? '<span class="hc-x">纵轴是对数刻度</span>' : ''} ${ib('hc-' + kind, '这条曲线怎么看', `<p class="hint">${note}</p>`)}</div>${histSVG('hc-' + kind, H)}
+    ${f >= HIST_FIN2 ? hcStats(kind, H) : `<div class="hc-stats"><small>📚 财商到 ${HIST_FIN2} 能看到年化回报、最大跌幅这些统计</small></div>`}</div>`;
 }
 const HCD = {};
 function niceStep(span, n){ const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }

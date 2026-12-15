@@ -7,7 +7,7 @@ function intelHTML(){
   if (lv >= 1 && d){
     h += `<div class="rate">📊 截至上一季：过去一年股市 ${d.r4 == null ? '—' : `<b class="${d.r4 >= 0 ? 'pos' : 'neg'}">${pct(d.r4)}</b>`}；`
       + (d.dd > -1 ? '现在就在最高点附近' : `比 ${START_YEAR} 年以来的最高点低 <b class="neg">${Math.round(-d.dd)}%</b>`)
-      + `；短期国债年利率 ${d.rf.toFixed(1)}%` + (d.rfA != null ? `（一年前 ${d.rfA.toFixed(1)}%${d.rf - d.rfA >= 0.75 ? '，在加息' : d.rfA - d.rf >= 0.75 ? '，在降息' : ''}）` : '')
+      + `；短期利率（3 个月国库券）${d.rf.toFixed(1)}%` + (d.rfA != null ? `（一年前 ${d.rfA.toFixed(1)}%${d.rf - d.rfA >= 0.75 ? '，在加息' : d.rfA - d.rf >= 0.75 ? '，在降息' : ''}）` : '')
       + (d.cpi4 != null ? `；过去一年物价 ${pct(d.cpi4)}` : '') + (d.un != null ? `；失业率 ${d.un.toFixed(1)}%` : '') + '。</div>';
   }
   if (lv >= 2){

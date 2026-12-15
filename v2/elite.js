@@ -94,6 +94,40 @@ const FAVOR = {
   school: { name:'给孩子写推荐信', icon:'✉️' },
   intro:  { name:'介绍上流社会的朋友', icon:'🥂' },
 };
+// 地位高的熟人（第 2、3 级）帮忙找工作，不只是"推荐"：直接安排一个职位（本季有效的录用通知），不用投简历、不用面试。
+// 生意圈的：第 2 级按你自己能进的级别安排，第 3 级（董事长、行长、名医……）对在这一行干过两年以上的人能高一级，但最多到中间一级（最高一级要靠自己干出来）。
+// 政界的：打个招呼，各行业的大公司都会给面子，按你自己能进的级别保证录用；
+// 公职（政府机关、公立学校、警察局……）还能往上提：州议员高一级、国会议员高两级，按资历排队的单位也能插进去——这就是"政治任命"
+// （1970 年以前，各地邮政局长由总统根据本地国会议员的推荐任命）。
+const GOV_OCC = ['postal', 'teacher', 'police', 'firefighter', 'clerk', 'lawyer'];
+const favPF = (k, lv) => clamp(Math.exp(0.012 * (jobScore(S, k, lv).s - levelMu(k, lv))), 0.75, 1.55) * 1.05;
+function favorJobPlan(c){
+  if (!c || c.lvl < 2 || S.mil) return null;
+  const pol = c.role === 'pol';
+  const keys = pol ? Object.keys(OCC) : CROLE[c.role].occ;
+  const curW = S.job ? jobWageAnnual() : 0;
+  let best = null;
+  for (const k of keys){
+    const o = OCC[k]; if (!o || occCheck(S, k)) continue;
+    if (k === 'doctor' && !S.flags.residencyDone) continue;
+    const gov = pol && GOV_OCC.includes(k);
+    const base = targetLevel(S, k);
+    let lv = base + (o.noLateral && !gov ? 0 : pol ? (gov ? (c.lvl >= 3 ? 2 : 1) : 0) : fieldYears(S, o.field) >= 2 ? c.lvl - 2 : 0);
+    if (!gov && !(typeof bestLevel === 'function' && bestLevel(S, k) >= lv)) lv = Math.min(lv, Math.max(base, o.titles.length - 2));
+    if (o.licLv && !(typeof bestLevel === 'function' && bestLevel(S, k) >= o.licLv)) lv = Math.min(lv, o.licLv - 1);
+    lv = clamp(lv, 0, o.titles.length - 1);
+    if (S.job && S.job.key === k && lv <= S.job.level) continue;
+    const pf = favPF(k, lv), w = occWage(S, k, lv, S.year, pf);
+    if (w <= curW * 1.05) continue;
+    if (!best || w > best.w) best = { k, lv, pf, w };
+  }
+  return best;
+}
+// 孩子在私立幼儿园、私立学校（培养方式"精英"、3–17 岁）或寄宿学校：家长圈子
+function schoolCircle(){
+  const ks = (typeof kidsHome === 'function' ? kidsHome() : []).filter(k => kidAge(k) >= 3 && kidAge(k) < 18 && (k.inv === 'elite' || (k.prep && k.prep.fee)));
+  return { n: ks.length, prep: ks.some(k => k.prep && k.prep.fee), kid: ks.length ? ks[0].name : '' };
+}
 function favorCheck(c, f){
   if (!c) return '找不到这个人';
   if (!CROLE[c.role].fav.includes(f)) return '这个人帮不了这个忙';
@@ -103,7 +137,7 @@ function favorCheck(c, f){
     case 'deal': return S.unlocked.stocks && investableE() >= 0.6 * EW() ? null : '要先了解股票，手头还要有一笔闲钱（至少半年工资）';
     case 'school': return liveKids().some(k => kidAge(k) >= 12 && kidAge(k) < 18) ? null : '家里要有 12–17 岁的孩子';
     case 'legal': return S.elite.trust ? '你已经做过遗产规划了' : eliteTier() >= 1 ? null : '家产不多，用不着';
-    case 'job': return S.mil ? '服役期间用不上' : null;
+    case 'job': return S.mil ? '服役期间用不上' : c.lvl >= 2 && !favorJobPlan(c) ? `以你现在的学历和经历，${c.g === 'F' ? '她' : '他'}能安排的职位都不比你现在的好` : null;
   }
   return null;
 }
@@ -115,6 +149,14 @@ function askFavor(id, f){
   const E = S.elite, b = 4 + 4 * c.lvl;
   switch (f){
     case 'job':
+      if (c.lvl >= 2){
+        const pl = favorJobPlan(c), un = typeof drawUnion === 'function' ? drawUnion(pl.k) : false;
+        S.stats.apps++; S.stats.offers++;
+        S.apps = S.apps.filter(a => a.key !== pl.k);
+        S.apps.push({ id: S.stats.apps, key: pl.k, level: pl.lv, stage:'offer', pf: pl.pf, union: un, via: c.name,
+          salary: pl.w * (un && typeof unionPrem === 'function' ? 1 + unionPrem(pl.k) : 1), odds: { pScreen: 1, pInterview: 1 } });
+        return { ok:true, msg:`${c.name}打了几个电话：${OCC[pl.k].name}直接给你发了录用通知——${OCC[pl.k].titles[pl.lv]}，年薪约 ${money(pl.w)}。这一季内去"💼 事业"里决定接不接。` };
+      }
       E.ref = { id:c.id, name:c.name, occ: CROLE[c.role].occ.filter(k => OCC[k]), b, until: nowQ() + 4 };
       return { ok:true, msg:`${c.name}答应帮你留意：一年内应聘${occNames(c.role)}等工作，"熟人推荐"可以加 ${b} 分` };
     case 'deal': E.dealTip = { name:c.name, title:cTitle(c), role:c.role, until: nowQ() + 2 }; return { ok:true, msg:`${c.name}说有好项目会先想到你（未来两个季度内）` };
@@ -633,6 +675,13 @@ function eliteQuarter(M, notes, important, lessons){
   for (const c of E.contacts) c.close -= (S.time && S.time.social >= 8 ? 1 : 2) * (clubOn && ['exec','banker','lawyer','society'].includes(c.role) ? 0.5 : 1);
   const lost = E.contacts.filter(c => c.close < 8);
   if (lost.length){ E.contacts = E.contacts.filter(c => c.close >= 8); notes.push(`🤝 你和${lost.map(c => c.name).join('、')}渐渐断了联系。`); }
+  // 孩子在私立学校、寄宿学校：家长会、募捐晚会上会认识别的家长（多是老板、高管、律师、医生）
+  const sch = schoolCircle();
+  if (sch.n && RNG() < 0.04 + 0.03 * sch.n + (sch.prep ? 0.05 : 0)){
+    const c = addContact(sch.prep ? richRole() : pickRole([['owner', 3], ['exec', 3], ['lawyer', 2], ['doctor', 2], ['banker', 1], ['pol', 1], ['society', 1]]),
+      sch.prep ? 2 + (RNG() < 0.4 ? 1 : 0) : 1 + (RNG() < 0.3 ? 1 : 0), `${sch.kid}学校的家长会上`, 45);
+    if (E.contacts.includes(c)) important.push(`🏫 在${sch.kid}学校的家长会上，你认识了${c.name}（${cTitle(c)}）。去"🤝 人脉"里看看——关系到 50 以上就能请${c.g === 'F' ? '她' : '他'}帮忙。`);
+  }
   // 董事会
   for (const b of [...E.boards]){
     const net = b.fee / 4 * (1 - tax); S.cash += net; oneoff(`🏛️ ${b.co}的董事酬金（税后）`, net);

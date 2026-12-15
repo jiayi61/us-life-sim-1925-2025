@@ -456,7 +456,7 @@ function invLiquidate(need, toCash = true){
   return need;
 }
 
-// ═════════ 交易（每笔 ⚡5） ═════════
+// ═════════ 交易（每笔 ⚡ECOST.trade） ═════════
 function invGuard(){
   const mi = mgrInfo();
   if (mi) return `理财现在交给了${mi.name}。想自己买卖，先在"🏠 家庭"里把理财收回来`;
