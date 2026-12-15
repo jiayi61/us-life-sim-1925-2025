@@ -513,7 +513,8 @@ function renderAssets(){
     <div class="asset cash"><div class="a-name">💵 现金</div><div class="a-val">${money(S.cash)}</div>
       <div class="rate">没有利息 · 工资结余自动进入这里 · 现金不够付开销时会自动动用存款、变卖资产，最后才借债</div></div>`;
   const mi = mgrInfo();
-  if (mi) h += `<div class="note">💼 投资交给了${esc(mi.name)}：每季结算时会按"${RISK_NAME[mi.style]}"的风格（${styleTxt(mi.style)}）重新配置储蓄、国债和股票，你在这里的买卖会被调整回去。预计每年比市场少赚约 ${(mi.gap + mi.fee * 100).toFixed(1)}%（含费用）。 <button class="btn small" onclick="showFamily()">改</button></div>`;
+  if (mi) h += `<div class="note">💼 投资交给了${esc(mi.name)}：每年回报 = <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b>${mi.pro ? `（一年合同，到 ${START_YEAR + Math.floor((mi.locked.until - 1) / 4)} 年第 ${(mi.locked.until - 1) % 4 + 1} 季）` : `（不是承诺${mi.panic ? '；股市大跌时可能慌了卖在低点' : ''}）`}。每季结算时把储蓄、国债和股票重新配成这个比例，你在这里的买卖会被调整回去。 <button class="btn small" onclick="showFamily()">改</button></div>`;
+  else if (U.stocks && typeof stockEdge === 'function'){ const e = stockEdge(S.a.fin); h += `<div class="note">📈 你自己管钱：理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 <b class="${e >= 0 ? 'pos' : 'neg'}">${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(1)}%</b>（选股、选基金、买卖时机和交易成本${U.index ? '；有了指数基金，吃亏的部分减半' : ''}）。80 分才和大盘持平。</div>`; }
   h += arow('savings', S.savings, `<b>年利率 ${sr.toFixed(1)}%</b>${capNote} · ${per1000(sr)}${Y < 1934 ? ' · ⚠️ 没有存款保险，银行可能倒闭' : ' · 🛡️ 有存款保险'}`,
     `<button class="btn small" onclick="doTrade('savings','buy')">存入</button><button class="btn small" onclick="doTrade('savings','sell')">取出</button>`);
   if (U.mmf) h += arow('mmf', S.mmf, `<b>收益约 ${D[Y].bill.toFixed(1)}%</b>（随短期利率浮动）· ${per1000(D[Y].bill)}`,
@@ -577,7 +578,7 @@ function showEnergy(){
       <tr><td>基础</td><td>100</td></tr>
       <tr><td>健康 ${Math.round(S.a.health)}（低于 60 会降低上限）</td><td>× ${ei.hf.toFixed(2)}</td></tr>
       <tr><td>年龄 ${S.age} 岁（40 岁以后逐年下降）</td><td>× ${ei.af.toFixed(2)}</td></tr>
-      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5，<20 小时 −10）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
+      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5；不到 20 小时，每少 1 小时 −0.6）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
       <tr class="sum"><td>本季上限</td><td>${ei.cap}</td></tr>
     </table>
     <h3>本季被提前消耗的</h3>
@@ -794,8 +795,9 @@ function showTime(){
     const f = t.focus, aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
     const studyG = 0.25 * t.study * room(av(S, f)) * learnRate(f);
     const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
-    const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + (tb.rest < 20 ? -0.6 : 0);
-    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? '<b class="neg">休息太少：每季健康 −0.6、精神 −2.5，精力上限 −10</b>' : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
+    const rp = restPen(tb.rest);
+    const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
+    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
     $('#t-prev').innerHTML = `<div class="living"><b>每周休息 ${tb.rest} 小时</b> ${restTxt}<br>
       每季预计：${labelOf(f)} ${studyG >= 0 ? '+' : ''}${studyG.toFixed(1)} · 人脉 ${netG >= 0 ? '+' : ''}${netG.toFixed(1)} · 健康 ${hG >= 0 ? '+' : ''}${hG.toFixed(1)}
       <br><small>能力越高越难再涨；25 岁以前学得快，45 岁以后慢；精神状态太差时学习效率下降。</small></div>`;
@@ -878,7 +880,7 @@ function showReport(rep, next){
     <div class="nw-line">💰 净资产 ${money(rep.nwBefore)} → <b>${money(rep.nw)}</b> <span class="${rep.nw >= rep.nwBefore ? 'pos' : 'neg'}">(${sgn(rep.nw - rep.nwBefore)})</span><br>
       <small>扣除通胀（1925 年美元）：${money(rep.realBefore)} → ${money(rep.real)}</small></div>
     ${(rep.oneoff || []).length ? `<h3>🧾 一次性的开支和收入</h3><table class="tbl">${rep.oneoff.map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}</table><p class="hint">这些当时就直接从现金或存款里付了，不计入上面的净现金流。</p>` : ''}
-    ${rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}（每年约 ${rep.mgr.gap.toFixed(1)}%）。</div>` : ''}
+    ${rep.mgr && rep.mgr.a != null ? `<div class="note">💼 ${esc(rep.mgr.name)}管的投资：这一季回报 = ${Math.round(rep.mgr.a * 100)}% × 大盘（${pct(rep.mgr.stk).replace('-', '−')}）${rep.mgr.b >= 0 ? '+' : '−'} ${Math.abs(rep.mgr.b / 4).toFixed(2)}%${Math.abs(rep.mgr.adj) >= 0.5 ? (rep.mgr.adj >= 0 ? `（实际利息不够的部分，按合同补给你 ${money(rep.mgr.adj)}）` : `（${rep.mgr.pro ? '管理费' : '理财能力的差距'}扣掉 ${money(-rep.mgr.adj)}）`) : ''}。</div>` : rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}。</div>` : rep.edge && Math.abs(rep.edge) >= 0.5 ? `<div class="note">📈 理财能力：你的股票这一季比大盘${rep.edge >= 0 ? '多赚' : '少赚'}约 ${money(Math.abs(rep.edge))}。</div>` : ''}
     ${dA.length ? `<h3>📈 能力变化</h3><div class="dA">${dA.map(([k, d]) => `<span class="${d > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>`).join('')}</div>` : ''}
     ${rep.notes.map(n => `<div class="note">${n}</div>`).join('')}
     ${lessons}

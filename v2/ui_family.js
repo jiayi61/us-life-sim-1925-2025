@@ -10,7 +10,7 @@ const SKILL_STARS = [['care', '👶 带孩子'], ['home', '🧹 家务'], ['fin'
 const taOf = g => g === 'F' ? '她' : '他';
 function starsHTML(st){ return `<div class="stars">${SKILL_STARS.map(([k, l]) => `<span>${l} <b>${STAR(st[k])}</b></span>`).join('')}</div>`; }
 function meterHTML(v, cls = ''){ return `<div class="meter ${cls}"><i style="width:${clamp(v, 0, 100)}%"></i></div>`; }
-const styleTxt = k => { const s = STYLE[k]; return `股票 ${Math.round(s.stocks * 100)}%、国债 ${Math.round(s.bonds * 100)}%、储蓄 ${Math.round(s.savings * 100)}%`; };
+const styleTxt = k => `股票 ${Math.round(STYLE[k].stocks * 100)}%，其余放储蓄或国库券`;
 function openWide(kind, html){ if (modalKind === kind) reopen(() => openModal(html, 'wide', kind)); else openModal(html, 'wide', kind); }
 // 危险操作点两次才生效
 const CONFIRM = {};
@@ -215,7 +215,7 @@ function rolesSec(sp){
   return `<h3>🧺 家务和带孩子谁来做</h3>
     <table class="tbl roles"><tr><th></th>${opts.map(o => `<th>${ROLE_NAME[o]}</th>`).join('')}</tr>
     ${doms.map(([d, name, need]) => `<tr><td><b>${name}</b><br><small>${need}</small></td>${opts.map(o => roleCell(d, o, sp)).join('')}</tr>`).join('')}</table>
-    <p class="hint">改一次分工花 ⚡${ECOST.family}。家政工每小时约 $${domHourly().toFixed(2)}（约为平均时薪的 45%）；托儿所或保姆：一个 6 岁以下的孩子全职托育一年约 ${money(tbl(CC_RATIO, Y) * D[Y].wage)}（2024 年全国平均约 $13,000）。请人时你们俩仍要做约四成（接送、管理、晚上和周末），按上班的时间分：谁在家谁多做。你越会持家（现在 ${Math.round(S.sk.home || 0)}），同样的家务花的时间越少，陪孩子的质量也越高。${Y < 1965 ? '1960 年代以前，很多家务要手工做，时间日志研究显示全职主妇每周做 50 小时以上。' : ''}</p>`;
+    <p class="hint">改一次分工花 ⚡${ECOST.family}。家政工每小时约 $${domHourly().toFixed(2)}（约为平均时薪的 45%）；托儿所或保姆：一个 6 岁以下的孩子全职托育一年约 ${money(tbl(CC_RATIO, Y) * D[Y].wage)}（2024 年全国平均约 $13,000）。请人时你们俩仍要做约四成（接送、管理、晚上和周末），按上班的时间分：谁在家谁多做。你越会持家（现在 ${Math.round(S.sk.home || 0)}），同样的家务花的时间越少，陪孩子的质量也越高。有工作的人家务做得少得多（买现成的、降低标准）：1960 年代的时间日志显示，有工作的已婚女性每周家务约 26 小时，不工作的约 55 小时（Vanek 1974）。所以全职上班的人，自己那份家务少做 35%，兼职按比例；6 岁以上的孩子也会帮忙。${Y < 1965 ? '1960 年代以前，很多家务要手工做，全职主妇每周做 50 小时以上。' : ''}</p>`;
 }
 function paySec(sp){
   const fp = fairPay(), paidA = (sp.pay || 0) * 4, t = taOf(sp.gender), w = fp.me ? fp : null;
@@ -236,18 +236,31 @@ function paySec(sp){
     <p class="hint">这笔钱进${t}自己的账户，不算家庭资产，离婚时也归${t}。满意度里的"补偿"一项：两人每周差 1 小时以内算扯平；差得越多，给不给补偿影响越大（差 10 小时以上完全算）——给到公平价的一半算持平，给足加分，不给扣分；${ATT_NAME[sp.att].slice(0, 2)}观念的人${care}。设定补偿不花精力。</p>`;
 }
 function moneySec(sp){
-  const cur = S.family.roles.money, A = aum();
-  const opts = [['me', '自己管', `在资产面板里自己买卖：盈亏全看你自己的时机，不额外扣损耗。你的财商 ${Math.round(S.a.fin)}。`]];
+  const cur = S.family.roles.money, A = aum(), Y = S.year, U = S.unlocked;
+  const yrs = []; for (let y = Math.max(START_YEAR, Y - 10); y < Y; y++) if (D[y]) yrs.push([y, D[y].sp]);
+  const avg = yrs.length ? yrs.reduce((a, x) => a + x[1], 0) / yrs.length : null, worst = yrs.reduce((w, x) => !w || x[1] < w[1] ? x : w, null);
+  const f1 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+  const formula = k => `${Math.round(k.a * 100)}% × 大盘 ${k.b >= 0 ? '+' : '−'} ${Math.abs(k.b).toFixed(1)}%`;
+  const ex = k => avg == null || !k.a ? '' : `<br>按近 ${yrs.length} 年大盘的平均 ${f1(avg)} 算，约 ${f1(k.a * avg + k.b)}；碰上 ${worst[0]} 年那样的 ${f1(worst[1])}，是 ${f1(k.a * worst[1] + k.b)}`;
+  const parts = k => `固定部分 ${f1(k.b)} = ${Math.round((1 - k.a) * 100)}% 的钱放在储蓄或国库券里的利息（年利率 ${k.y.toFixed(1)}%）${Math.abs(k.edge) >= 0.05 ? ` ${k.edge >= 0 ? '+' : '−'} 理财能力 ${Math.round(k.fin)} 带来的 ${Math.abs(k.edge).toFixed(1)}%` : ''}${k.fee ? ` − 管理费 ${k.fee.toFixed(2)}%` : ''}`;
+  const pool = S.savings + S.mmf + S.bonds + S.stocks, myA = pool > 0 ? Math.max(0, S.stocks - S.loan) / pool : 0, e = stockEdge(S.a.fin);
+  const opts = [['me', '自己管', `在资产面板里自己买卖，盈亏看你自己的判断。你现在股票约占 ${Math.round(myA * 100)}%；理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 ${f1(e)}（选股、选基金、买卖时机和交易成本：普通家庭的股票账户每年比市场少赚约 1.5%，Barber & Odean 2000）。`, null]];
   if (sp){
-    const t = taOf(sp.gender);
-    opts.push(['spouse', `交给${esc(sp.name)}`, `${t}的理财能力 ${Math.round(sp.fin)}，风格${RISK_NAME[sp.risk]}（${styleTxt(sp.risk)}）。像${t}这样的普通投资者因为追涨杀跌，每年比市场少赚约 <b>${behaviorGap(sp.fin).toFixed(1)}%</b>（晨星"Mind the Gap"研究）${sp.fin < 45 ? '；股市大跌时可能慌了，在低点全部卖掉' : ''}。不收费，但算进给${t}的"公平价"（理财顾问的价格）。`]);
+    const t = taOf(sp.gender), k = mgrTerms('spouse');
+    opts.push(['spouse', `交给${esc(sp.name)}`, `每年回报 ≈ <b>${formula(k)}</b>（${t}的风格${RISK_NAME[k.st]}，股票 ${Math.round(k.a * 100)}%）。${parts(k)}。${ex(k)}<br>这不是承诺：${t}不是专业的人${sp.fin < 45 ? `，股市大跌时可能慌了，在低点全部卖掉` : ''}。不收费，但管钱的时间算进"公平"的总劳动时间。`, null]);
   }
-  opts.push(['advisor', '请理财顾问', `每年收资产的 1%（现在约 ${money(A * 0.01)}），按中等风格（${styleTxt('mid')}）配置，行为损耗约 0.2%。`]);
-  if (S.year >= 2010) opts.push(['robo', '智能投顾', `每年收 0.25%（现在约 ${money(A * 0.0025)}），中等风格，自动再平衡，行为损耗约 0.3%。`]);
+  const proOpt = (who, desc) => {
+    const ks = ['cons', 'mid', 'aggr'].map(st => (cur === who && (S.family.mgrStyle || 'mid') === st) ? { ...mgrContract(), cur:true } : mgrTerms(who, st));
+    const btn = k => `<button class="chip spd ${k.cur ? 'on' : ''}" ${k.cur ? '' : `onclick="doMgr('${who}','${k.st}')"`}>${RISK_NAME[k.st]}<br><small>${formula(k)}</small></button>`;
+    return [who, MGR[who].name, `${desc}<div class="opt-row">${ks.map(btn).join('')}</div><small>${parts(ks[1])}（中等）。${ex(ks[1])}</small>`, true];
+  };
+  opts.push(proOpt('advisor',`签一年合同：固定部分在签约时按现在的利率定下来，一年之内不变。管理费每年 1%（现在约 ${money(A * 0.01)}）已经扣在里面。专业的人扣费前大体和市场持平（Fama & French 2010），好处是不追涨杀跌、不会慌了乱卖。选一种风格 ⚡${ECOST.family}：`));
+  if (Y >= 2010) opts.push(proOpt('robo',`电脑自动配置和再平衡，同样签一年合同；管理费每年 0.25%（现在约 ${money(A * 0.0025)}）。选一种风格 ⚡${ECOST.family}：`));
   return `<h3>💹 家里的投资谁来管 <small>可投资资产约 ${money(A)}</small></h3>
-    ${opts.map(([v, name, desc]) => `<div class="app ${cur === v ? 'cur' : ''}"><b>${name}</b>${cur === v ? ' ✔ 现在' : ` <button class="btn small" onclick="doRole('money','${v}')">选这个 ⚡${ECOST.family}</button>`}<br><small>${desc}</small></div>`).join('')}
-    <p class="hint">交出去以后，每季结算时会按对方的风格重新配置储蓄、国债和股票（留够一个季度的开销），你自己的买卖会被调整回去；房子和黄金不动。</p>`;
+    ${opts.map(([v, name, desc, pro]) => `<div class="app ${cur === v ? 'cur' : ''}"><b>${name}</b>${cur === v ? ' ✔ 现在' : pro ? '' : ` <button class="btn small" onclick="doRole('money','${v}')">选这个 ⚡${ECOST.family}</button>`}<br><small>${desc}</small></div>`).join('')}
+    <p class="hint">交给别人以后，每年回报 = a × 大盘（全市场股票指数，含分红）+ b：a 是放在股票里的比例，b 是固定的部分——其余的钱放在现在就知道利率的储蓄、国库券里，再加减管钱的人的理财能力、扣掉管理费。每季结算时按这个比例重新配置（留够一个季度的开销），你自己的买卖会被调整回去；房子和黄金不动。现实里，券商和投资顾问不能向客户保证不亏（美国金融业监管局 FINRA 第 2150 条）；"固定部分"可信，是因为它来自现在就知道的利息。${U.stocks ? '' : '你还没有解锁股票，交出去也只会放在储蓄里。'}</p>`;
 }
+function doMgr(who, st){ famDo(setMgr(who, st)); }
 function fertSec(sp){
   const F = S.family, Y = S.year, W = D[Y].wage, fa = femaleAge(), n = liveKids().length;
   let h = '<h3>👶 生孩子</h3>';

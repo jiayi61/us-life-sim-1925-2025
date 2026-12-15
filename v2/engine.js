@@ -147,11 +147,15 @@ function fitTime(){
   if (tb.rest < 12 && S.time.overtime){ S.time.overtime = false; }
 }
 function annualIncomeEst(){ return jobWageAnnual() + spouseIncomeAnnual(); }
+// 休息不够：每周休息（清醒的 112 小时里，除去上班、上课、通勤、家务、带孩子、自学、社交、运动）少于 20 小时，
+// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −6）
+const REST_MIN = 20;
+function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.6 * s) : 0 }; }
 function energyInfo(){
   const tb = timeBudget();
   const hf = 0.5 + 0.5 * Math.min(1, S.a.health / 60);
   const af = S.age <= 40 ? 1 : Math.max(0.6, 1 - (S.age - 40) * 0.01);
-  const restB = tb.rest >= 35 ? 5 : tb.rest < 20 ? -10 : 0;
+  const restB = tb.rest >= 35 ? 5 : restPen(tb.rest).cap;
   const cap = Math.max(20, Math.round(100 * hf * af) + restB);
   const drains = [];
   const over = Math.max(0, tb.work + tb.school - 40);
@@ -352,8 +356,10 @@ function simulateQuarter(){
   // —— 资产回报（前后各量一次净资产：差额就是"市场回报"，财富曲线用它区分"存下的钱"和"投资赚的钱"）
   const nwR0 = netWorth();
   const savRate = savingsRate(Y) / 100 / 4;
-  if (S.savings > 0 && BANK_FAIL[Y] && RNG() < BANK_FAIL[Y] / 4){
+  const proMgd = S.family && S.family.mgrQ && S.family.mgrQ.pro;            // 专业的人把钱放在国库券里，不受银行倒闭影响
+  if (S.savings > 0 && BANK_FAIL[Y] && RNG() < BANK_FAIL[Y] / 4 && !proMgd){
     const loss = S.savings * 0.35; S.savings -= loss;
+    if (S.family && S.family.mgrQ) S.family.mgrQ.bankLoss = loss;
     important.push(`🏚️ 你存钱的银行倒闭了！清算后损失了 ${money(loss)}（35%）。没有存款保险。`);
     lessons.push('部分准备金与银行挤兑');
   }
@@ -376,8 +382,10 @@ function simulateQuarter(){
     }
     if (!marginCalled) S.stocks *= 1 + M.stk / 100;
   }
+  let selfEdge = 0;
+  if (mi) mgrLoss = -mgrSettle(mi, M);                                     // 交给别人管：按合同结算（a × 大盘 + b）
+  else if (S.stocks > 0 && typeof stockEdge === 'function'){ selfEdge = S.stocks * stockEdge(S.a.fin) / 400; S.stocks += selfEdge; }   // 自己管：理财能力带来的多赚或少赚
   if (typeof invQuarter === 'function') invQuarter(M, notes, important, lessons);   // 个股、REITs、比特币、私人投资（invest.js、deals.js）
-  if (mi) mgrLoss = mgrDrag(mi);                                           // 行为损耗：买卖时机不对，少赚的那部分
   S.props.forEach(p => p.value *= 1 + M.house / 100);
   S.housePx *= 1 + M.house / 100;
   // 气球贷危机：银行自己都缺钱，到期不肯续贷（1930–33 年，每年年底）
@@ -458,14 +466,14 @@ function simulateQuarter(){
   const nw = netWorth();
   const after = snap();
   const oneoff = S.oneoff || []; S.oneoff = [];
-  const rep = { Y, Q, M, wage, relief, spouse, tax, rentPay, living, wealthC, insPay, btxPay, housing: li.housing, fam, oneoff, mgr: mi ? { name:mi.name, loss:mgrLoss, gap:mi.gap } : null, inv: S.invLast || null,
+  const rep = { Y, Q, M, wage, relief, spouse, tax, rentPay, living, wealthC, insPay, btxPay, housing: li.housing, fam, oneoff, mgr: mi ? { name:mi.name, adj:-mgrLoss, a:mi.a, b:mi.b, pro:!!mi.pro, stk:M.stk } : null, edge: selfEdge, inv: S.invLast || null,
     school, schoolLoan, upkeep, rentIn, rentCost, mortPay, marginInt, debtInt, stuPay, net,
     before, after, nwBefore, realBefore, nw, real: nw / S.cpiIdx, notes, lessons, important,
     dA: diffAttrs(attrsBefore, skBefore), energyLeft: S.energy };
   const ya = S.yacc;
   for (const k of ['wage','relief','spouse','tax','rentPay','living','wealthC','insPay','btxPay','upkeep','rentIn','rentCost','mortPay','marginInt','stuPay','net']) ya[k] = (ya[k] || 0) + rep[k];
   ya.school = (ya.school || 0) + schoolCash + schoolLoan;
-  ya.famInc = (ya.famInc || 0) + fam.inc + fam.milPay; ya.famCost = (ya.famCost || 0) + fam.cost; ya.mgrLoss = (ya.mgrLoss || 0) + mgrLoss;
+  ya.famInc = (ya.famInc || 0) + fam.inc + fam.milPay; ya.famCost = (ya.famCost || 0) + fam.cost; ya.mgrLoss = (ya.mgrLoss || 0) + mgrLoss; ya.edge = (ya.edge || 0) + selfEdge;
   ya.oneoff = (ya.oneoff || 0) + oneoff.reduce((a, o) => a + o[1], 0);
   if (Q === 4){
     rep.annual = { ...ya, nwStart: S.yStartNW, nwEnd: nw, stk: yearReturn(Y, 'stk'), cpi: yearReturn(Y, 'cpi'), un: [1,2,3,4].reduce((a, q) => a + unempQ(Y, q), 0) / 4 };
@@ -536,7 +544,8 @@ function growAttrs(tb){
   addA('comm', 0.03 * tb.social * rm('comm'));
   const aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
   addA('health', 0.3 * tb.exercise * rm('health') - aging + (S.innate.body - 50) / 500);
-  if (tb.rest < 20){ addA('health', -0.6); addA('mood', -2.5); } else if (tb.rest >= 30) addA('mood', 1);
+  const rp = restPen(tb.rest);
+  if (rp.s > 0){ addA('health', rp.health); addA('mood', rp.mood); } else if (tb.rest >= 30) addA('mood', 1);
   if (tb.work + tb.school > 60) addA('health', -0.4);
   S.a.mood = r1(S.a.mood + (58 - S.a.mood) * 0.08);
   const homemaker = isHomemaker();

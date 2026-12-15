@@ -2234,11 +2234,15 @@ function fitTime(){
   if (tb.rest < 12 && S.time.overtime){ S.time.overtime = false; }
 }
 function annualIncomeEst(){ return jobWageAnnual() + spouseIncomeAnnual(); }
+// 休息不够：每周休息（清醒的 112 小时里，除去上班、上课、通勤、家务、带孩子、自学、社交、运动）少于 20 小时，
+// 少得越多扣得越多（游戏近似：差 10 小时 = 每季健康 −0.3、精神 −1.5、精力上限 −6）
+const REST_MIN = 20;
+function restPen(rest){ const s = Math.max(0, REST_MIN - rest); return { s, health: -0.03 * s, mood: -0.15 * s, cap: s > 0 ? -Math.round(0.6 * s) : 0 }; }
 function energyInfo(){
   const tb = timeBudget();
   const hf = 0.5 + 0.5 * Math.min(1, S.a.health / 60);
   const af = S.age <= 40 ? 1 : Math.max(0.6, 1 - (S.age - 40) * 0.01);
-  const restB = tb.rest >= 35 ? 5 : tb.rest < 20 ? -10 : 0;
+  const restB = tb.rest >= 35 ? 5 : restPen(tb.rest).cap;
   const cap = Math.max(20, Math.round(100 * hf * af) + restB);
   const drains = [];
   const over = Math.max(0, tb.work + tb.school - 40);
@@ -2439,8 +2443,10 @@ function simulateQuarter(){
   // —— 资产回报（前后各量一次净资产：差额就是"市场回报"，财富曲线用它区分"存下的钱"和"投资赚的钱"）
   const nwR0 = netWorth();
   const savRate = savingsRate(Y) / 100 / 4;
-  if (S.savings > 0 && BANK_FAIL[Y] && RNG() < BANK_FAIL[Y] / 4){
+  const proMgd = S.family && S.family.mgrQ && S.family.mgrQ.pro;            // 专业的人把钱放在国库券里，不受银行倒闭影响
+  if (S.savings > 0 && BANK_FAIL[Y] && RNG() < BANK_FAIL[Y] / 4 && !proMgd){
     const loss = S.savings * 0.35; S.savings -= loss;
+    if (S.family && S.family.mgrQ) S.family.mgrQ.bankLoss = loss;
     important.push(`🏚️ 你存钱的银行倒闭了！清算后损失了 ${money(loss)}（35%）。没有存款保险。`);
     lessons.push('部分准备金与银行挤兑');
   }
@@ -2463,8 +2469,10 @@ function simulateQuarter(){
     }
     if (!marginCalled) S.stocks *= 1 + M.stk / 100;
   }
+  let selfEdge = 0;
+  if (mi) mgrLoss = -mgrSettle(mi, M);                                     // 交给别人管：按合同结算（a × 大盘 + b）
+  else if (S.stocks > 0 && typeof stockEdge === 'function'){ selfEdge = S.stocks * stockEdge(S.a.fin) / 400; S.stocks += selfEdge; }   // 自己管：理财能力带来的多赚或少赚
   if (typeof invQuarter === 'function') invQuarter(M, notes, important, lessons);   // 个股、REITs、比特币、私人投资（invest.js、deals.js）
-  if (mi) mgrLoss = mgrDrag(mi);                                           // 行为损耗：买卖时机不对，少赚的那部分
   S.props.forEach(p => p.value *= 1 + M.house / 100);
   S.housePx *= 1 + M.house / 100;
   // 气球贷危机：银行自己都缺钱，到期不肯续贷（1930–33 年，每年年底）
@@ -2545,14 +2553,14 @@ function simulateQuarter(){
   const nw = netWorth();
   const after = snap();
   const oneoff = S.oneoff || []; S.oneoff = [];
-  const rep = { Y, Q, M, wage, relief, spouse, tax, rentPay, living, wealthC, insPay, btxPay, housing: li.housing, fam, oneoff, mgr: mi ? { name:mi.name, loss:mgrLoss, gap:mi.gap } : null, inv: S.invLast || null,
+  const rep = { Y, Q, M, wage, relief, spouse, tax, rentPay, living, wealthC, insPay, btxPay, housing: li.housing, fam, oneoff, mgr: mi ? { name:mi.name, adj:-mgrLoss, a:mi.a, b:mi.b, pro:!!mi.pro, stk:M.stk } : null, edge: selfEdge, inv: S.invLast || null,
     school, schoolLoan, upkeep, rentIn, rentCost, mortPay, marginInt, debtInt, stuPay, net,
     before, after, nwBefore, realBefore, nw, real: nw / S.cpiIdx, notes, lessons, important,
     dA: diffAttrs(attrsBefore, skBefore), energyLeft: S.energy };
   const ya = S.yacc;
   for (const k of ['wage','relief','spouse','tax','rentPay','living','wealthC','insPay','btxPay','upkeep','rentIn','rentCost','mortPay','marginInt','stuPay','net']) ya[k] = (ya[k] || 0) + rep[k];
   ya.school = (ya.school || 0) + schoolCash + schoolLoan;
-  ya.famInc = (ya.famInc || 0) + fam.inc + fam.milPay; ya.famCost = (ya.famCost || 0) + fam.cost; ya.mgrLoss = (ya.mgrLoss || 0) + mgrLoss;
+  ya.famInc = (ya.famInc || 0) + fam.inc + fam.milPay; ya.famCost = (ya.famCost || 0) + fam.cost; ya.mgrLoss = (ya.mgrLoss || 0) + mgrLoss; ya.edge = (ya.edge || 0) + selfEdge;
   ya.oneoff = (ya.oneoff || 0) + oneoff.reduce((a, o) => a + o[1], 0);
   if (Q === 4){
     rep.annual = { ...ya, nwStart: S.yStartNW, nwEnd: nw, stk: yearReturn(Y, 'stk'), cpi: yearReturn(Y, 'cpi'), un: [1,2,3,4].reduce((a, q) => a + unempQ(Y, q), 0) / 4 };
@@ -2623,7 +2631,8 @@ function growAttrs(tb){
   addA('comm', 0.03 * tb.social * rm('comm'));
   const aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
   addA('health', 0.3 * tb.exercise * rm('health') - aging + (S.innate.body - 50) / 500);
-  if (tb.rest < 20){ addA('health', -0.6); addA('mood', -2.5); } else if (tb.rest >= 30) addA('mood', 1);
+  const rp = restPen(tb.rest);
+  if (rp.s > 0){ addA('health', rp.health); addA('mood', rp.mood); } else if (tb.rest >= 30) addA('mood', 1);
   if (tb.work + tb.school > 60) addA('health', -0.4);
   S.a.mood = r1(S.a.mood + (58 - S.a.mood) * 0.08);
   const homemaker = isHomemaker();
@@ -3693,10 +3702,13 @@ function hsBase(born){ return tbl(HS_SHARE, born + 27); }
 const logit = p => Math.log(p / (1 - p)), unlogit = x => 1 / (1 + Math.exp(-x));
 function kidHSProb(k){ return clamp(unlogit(logit(clamp(hsBase(k.born), 0.05, 0.98)) + 0.06 * (kidEnv(k) - 50)), 0.03, 0.99); }
 function kinHSProb(born, bg){ return clamp(unlogit(logit(clamp(hsBase(born), 0.05, 0.98)) + (bg === 'rich' ? 1.6 : bg === 'mid' ? 0.6 : -0.4)), 0.03, 0.99); }
+// 孩子带来的家务：6 岁以下每个约 3 小时；大一点的孩子自己也会帮忙（1997 年 6–12 岁的孩子每周约做 3 小时家务，不含购物：Hofferth 2009），
+// 所以 6–12 岁只多 1.5 小时，13 岁以上基本自己顾自己（游戏近似）
+function kidHW(){ return kidsHome().reduce((s, k) => { const a = kidAge(k); return s + (a < 6 ? 3 : a < 13 ? 1.5 : 0); }, 0); }
 function houseNeed(){
   const Y = S.year, n = kidsHome().length;
   if (!S.married && !n) return S.withParents ? 4 : tbl(SINGLE_HW, Y);
-  return (S.married ? tbl(HOUSEWORK, Y) : tbl(SINGLE_HW, Y) + 6) + 3 * n;
+  return (S.married ? tbl(HOUSEWORK, Y) : tbl(SINGLE_HW, Y) + 6) + kidHW();
 }
 function careNeed(){
   const hs = kidsHome().map(k => { const a = kidAge(k); return (a < 1 ? 20 : a < 6 ? 14 : a < 13 ? 6 : 2) * (k.custody === 'joint' ? 0.5 : 1); }).sort((a, b) => b - a);
@@ -3714,11 +3726,18 @@ function roleShares(d){
   return { me:1, sp:0, hire:0 };
 }
 function homeEff(){ return clamp(1.15 - (S.sk.home || 0) / 300, 0.8, 1.15); }
-function houseworkHours(){ if (S.mil) return 0; return Math.round(houseNeed() * roleShares('house').me * homeEff()); }
+// 有工作的人家务做得少得多：买现成的、降低标准、能省就省。时间日志：1960 年代有工作的已婚女性每周家务约 26 小时，不工作的约 55 小时
+// （Vanek 1974；这里面也有两类家庭本身不同的原因）；跟踪同一批妻子，自愿不工作的那些年比上班的年份每周多做约 9.7 小时（Gough & Killewald 2011）。
+// 游戏取中间：全职上班（含通勤每周 40 小时以上）的人，自己那份家务少做 35%，兼职、上学按时间比例
+const HW_CUT = 0.35;
+function hwCut(paid){ return 1 - HW_CUT * clamp(paid / 40, 0, 1); }
+function houseHoursMe(){ return houseNeed() * roleShares('house').me * hwCut(myPaidHours()); }
+function houseHoursSp(){ return houseNeed() * roleShares('house').sp * hwCut(spPaidHours()); }
+function houseworkHours(){ if (S.mil) return 0; return Math.round(houseHoursMe() * homeEff()); }
 function careHours(t = S.time){ if (S.mil) return 0; return Math.round(careNeed() * roleShares('kids').me) + (kidsHome().length ? (t.tutor || 0) : 0); }
 function spouseLoad(){
   if (!S.married || !S.spouse) return 0;
-  return spouseWorkHours() + houseNeed() * roleShares('house').sp + careNeed() * roleShares('kids').sp;
+  return spouseWorkHours() + houseHoursSp() + careNeed() * roleShares('kids').sp;
 }
 function domHourly(){ return DOM_WAGE * D[S.year].wage / 2000; }
 function ccCost(k){ const a = kidAge(k), cc = tbl(CC_RATIO, S.year) * D[S.year].wage; return (a < 6 ? cc : a < 13 ? 0.35 * cc : 0.1 * cc) * (k.custody === 'joint' ? 0.5 : 1); }
@@ -3752,9 +3771,9 @@ const BOOK_WAGE = 0.75;        // 记账员的时薪约为平均时薪的四分�
 // 两人每周的总劳动时间：上班、上课、服役和通勤 + 家务 + 带孩子 + 管钱（家务、带孩子按需要的时间和分工算）
 function workloads(){
   if (!S.married || !S.spouse) return null;
-  const Hh = houseNeed(), Hk = careNeed(), Hm = moneyHours(), rh = roleShares('house'), rk = roleShares('kids'), m = S.family.roles.money;
-  const me = { paid: myPaidHours(), house: Hh * rh.me, kids: Hk * rk.me, money: m === 'me' ? Hm : 0 };
-  const so = { paid: spPaidHours(), house: Hh * rh.sp, kids: Hk * rk.sp, money: m === 'spouse' ? Hm : 0 };
+  const Hh = houseNeed(), Hk = careNeed(), Hm = moneyHours(), rk = roleShares('kids'), m = S.family.roles.money;
+  const me = { paid: myPaidHours(), house: houseHoursMe(), kids: Hk * rk.me, money: m === 'me' ? Hm : 0 };
+  const so = { paid: spPaidHours(), house: houseHoursSp(), kids: Hk * rk.sp, money: m === 'spouse' ? Hm : 0 };
   for (const o of [me, so]){ o.dom = o.house + o.kids + o.money; o.tot = o.paid + o.dom; }
   return { me, so, Hh, Hk, Hm };
 }
@@ -3825,6 +3844,7 @@ function setRole(d, v){
   if (S.family.roles[d] === v) return { ok:true, msg:'没有变化' };
   if (!spend(ECOST.family)) return { ok:false, msg:'精力不够了' };
   S.family.roles[d] = v; fitTime();
+  if (d === 'money') S.family.mgrK = null;
   return { ok:true, msg:'分工改好了' };
 }
 function setSpouseWork(v){
@@ -3866,31 +3886,68 @@ function contraNote(y){
 // ═════════ 理财：自己管 / 交给伴侣 / 外包 ═════════
 // 行为损耗：Morningstar 2024《Mind the Gap》：普通投资者因为买卖时机不对，每年比基金本身少赚约 1.1 个百分点
 function behaviorGap(fin){ return tbl([[0,3.2],[20,2.6],[50,1.1],[90,0.05],[100,0]], fin); }
-const STYLE = { cons:{ stocks:0.3, bonds:0.5, savings:0.2 }, mid:{ stocks:0.6, bonds:0.3, savings:0.1 }, aggr:{ stocks:0.85, bonds:0.1, savings:0.05 } };
-const MGR = { advisor:{ name:'理财顾问', fee:0.01, gap:0.2 }, robo:{ name:'智能投顾', fee:0.0025, gap:0.3 } };
+// 理财能力 → 股票部分每年比大盘多赚或少赚多少（百分点）：选股、选基金、买卖时机、交易成本合在一起
+//   低分一端：Barber & Odean 2000：1991–96 年普通家庭的股票账户扣掉交易成本后，每年比市场少赚约 1.5 个百分点，交易最频繁的少赚 6.5 个；
+//             晨星《Mind the Gap》：基金投资者光是买卖时机不对，每年就少赚约 1.1 个百分点
+//   高分一端：Fama & French 2010：主动管理基金扣费前大体和市场持平，能长期跑赢的极少。所以 80 分才持平，满分也只多赚 1% 左右
+const FIN_EDGE = [[0,-3.2],[20,-2.6],[50,-1.1],[65,-0.5],[80,0],[90,0.4],[100,1]];
+function finEdge(fin){ return tbl(FIN_EDGE, fin); }
+// 1976 年有了指数基金（先锋第一指数投资信托）以后，不会选股的人买指数就行：吃亏的部分减半（买卖时机的损耗还在）
+function stockEdge(fin){ const e = finEdge(fin); return e < 0 && S.unlocked.index ? e / 2 : e; }
+const STYLE = { cons:{ stocks:0.3 }, mid:{ stocks:0.6 }, aggr:{ stocks:0.85 } };
+// 专业的人：理财顾问（全权委托账户，每年约收资产的 1%）；2010 年以后有智能投顾（约 0.25%）。扣费前大体和市场持平（理财能力按 80 算），
+// 好处是不会追涨杀跌，而且回报按合同算
+const MGR = { advisor:{ name:'理财顾问', fee:0.01, fin:80 }, robo:{ name:'智能投顾', fee:0.0025, fin:80 } };
+// 合同里"固定的部分"来自利息：其余 (1−a) 放在现在就知道利率的地方——国库券（专业的人可以直接买）或者银行储蓄
+function safeYield(pro){
+  const bill = QM(S.year, S.q).rf * 4, sv = savingsRate(S.year);
+  return pro || S.unlocked.mmf ? Math.max(bill, sv) : sv;
+}
+// 交出去的投资每年回报 = a × 大盘（全市场指数，含分红）+ b
+//   a = 放在股票里的比例；b = (1−a) × 利率 + a × 管钱的人的理财能力带来的多赚或少赚 − 管理费
+function mgrTerms(who, st){
+  const sp = S.married && S.spouse, pro = who !== 'spouse', m = MGR[who];
+  if (pro ? !m : !sp) return null;
+  st = pro ? (st || S.family.mgrStyle || 'mid') : (STYLE[sp.risk] ? sp.risk : 'mid');
+  const a = S.unlocked.stocks ? STYLE[st].stocks : 0, y = safeYield(pro), fin = pro ? m.fin : sp.fin;
+  const edge = a * stockEdge(fin), fee = pro ? m.fee * 100 : 0;
+  return { who, st, a, y, fin, edge, fee, pro, b: (1 - a) * y + edge - fee };
+}
+// 专业的人签一年合同：b 在签约时按当时的利率定下来，一年之内不变（利率变了由他们承担）；到期按新的利率续签
+function mgrContract(){
+  const r = S.family.roles.money;
+  if (!MGR[r]) return null;
+  const now = nowQ(), st = S.family.mgrStyle || 'mid';
+  let k = S.family.mgrK;
+  if (!k || k.who !== r || k.st !== st || now >= k.until){
+    const t = mgrTerms(r, st);
+    k = S.family.mgrK = { who:r, st, a:t.a, b:t.b, y:t.y, from:now, until:now + 4 };
+  }
+  return { ...mgrTerms(r, st), a:k.a, b:k.b, y:k.y, locked:k };
+}
 function mgrInfo(){
   const r = S.family.roles.money;
   if (!r || r === 'me') return null;
-  if (r === 'spouse'){ const sp = S.married && S.spouse; if (!sp) return null; return { who:'spouse', name:sp.name, style:sp.risk, gap:behaviorGap(sp.fin), fee:0, panic: sp.fin < 45 }; }
-  const m = MGR[r]; if (!m) return null;
-  return { who:r, name:m.name, style:'mid', gap:m.gap, fee:m.fee, panic:false };
+  if (r === 'spouse'){ const sp = S.married && S.spouse; if (!sp) return null; return { ...mgrTerms('spouse'), name:sp.name, style:sp.risk, panic: sp.fin < 45 }; }
+  const k = mgrContract(); if (!k) return null;
+  return { ...k, name:MGR[r].name, style:k.st, panic:false };
 }
+// 每季开始：把储蓄、国债、股票和多出来的现金合在一起，按 a 重新配置（留够一个季度的开销）；国债换成国库券或储蓄，这样固定部分是确定的
 function mgrRebalance(mi, buffer){
-  const U = S.unlocked;
+  S.family.mgrQ = null;
   if (S.loan > 0){ const x = Math.min(S.loan, S.stocks); S.stocks -= x; S.loan -= x; }
   const excess = Math.max(0, S.cash - buffer);
   const pool = S.savings + S.mmf + S.bonds + S.stocks + excess;
   if (pool <= 1) return;
   S.cash -= excess;
-  const w = { ...STYLE[mi.style] };
-  if (mi.who === 'spouse' && S.spouse.panicUntil > nowQ()){ w.savings += w.stocks; w.stocks = 0; }
-  if (!U.stocks){ w.bonds += w.stocks; w.stocks = 0; }
-  if (!U.bonds){ w.savings += w.bonds; w.bonds = 0; }
-  const tgt = pool * w.stocks, c = commission(S.year, S.q), fee = Math.abs(tgt - S.stocks) * c;
+  const panicNow = mi.who === 'spouse' && S.spouse.panicUntil > nowQ();
+  const a = panicNow ? 0 : mi.a, b = panicNow ? mi.y - mi.fee : mi.b;
+  const tgt = pool * a, c = commission(S.year, S.q), fee = mi.pro ? 0 : Math.abs(tgt - S.stocks) * c;   // 专业的人的交易成本算在合同里
   S.stocks = Math.max(0, tgt - fee);
-  S.bonds = pool * w.bonds;
-  const side = pool * w.savings;
-  if (U.mmf && D[S.year].bill > savingsRate(S.year)){ S.mmf = side; S.savings = 0; } else { S.savings = side; S.mmf = 0; }
+  S.bonds = 0;
+  const side = pool - tgt;
+  if (S.unlocked.mmf && QM(S.year, S.q).rf * 4 > savingsRate(S.year)){ S.mmf = side; S.savings = 0; } else { S.savings = side; S.mmf = 0; }
+  S.family.mgrQ = { q: nowQ(), pool: mi.pro ? pool : S.stocks + side, a, b, pro: !!mi.pro };
 }
 function mgrPanic(mi, M, important, lessons){
   if (!mi.panic || !(S.stocks > 0)) return false;
@@ -3901,16 +3958,30 @@ function mgrPanic(mi, M, important, lessons){
   S.stocks *= 1 + M.dd / 100;
   S.savings += S.stocks; S.stocks = 0;
   sp.panicUntil = nowQ() + 3;
+  if (S.family.mgrQ) S.family.mgrQ.panicked = true;
   important.push(`😱 股市本季一度下跌 ${Math.abs(M.dd).toFixed(0)}%，${sp.name}慌了，在低点附近把 ${money(before)} 的股票全卖了，之后三个季度都不敢再买。`);
   lessons.push('行为损耗');
   return true;
 }
-function mgrDrag(mi){
-  const pool = S.savings + S.mmf + S.bonds + S.stocks;
-  if (pool <= 0) return 0;
-  const g = mi.gap / 100 / 4, f = 1 - g;
-  S.savings *= f; S.mmf *= f; S.bonds *= f; S.stocks *= f;
-  return pool * g;
+// 季末按合同结算：账户回报 = a × 大盘 + b/4。实际拿到的利息和合同的差额，由管钱的人补上或扣掉（伴侣没有替你挡银行倒闭的能力）
+function mgrSettle(mi, M){
+  const r = S.family.mgrQ; S.family.mgrQ = null;
+  if (!r || r.q !== nowQ() || r.panicked) return 0;
+  const now = S.savings + S.mmf + S.bonds + S.stocks;
+  const tgt = r.pool * (1 + r.a * M.stk / 100 + r.b / 400) - (r.pro ? 0 : (r.bankLoss || 0));
+  const adj = tgt - now;
+  if (adj >= 0){ if (S.mmf > 0) S.mmf += adj; else S.savings += adj; }
+  else { let x = -adj; for (const k of ['mmf', 'savings', 'bonds', 'stocks']){ const d = Math.min(x, Math.max(0, S[k])); S[k] -= d; x -= d; if (x <= 0) break; } }
+  return adj;
+}
+function setMgr(who, st){
+  if (!MGR[who] || !STYLE[st]) return { ok:false, msg:'无效选项' };
+  if (who === 'robo' && S.year < 2010) return { ok:false, msg:'智能投顾 2010 年前后才出现' };
+  if (S.family.roles.money === who && (S.family.mgrStyle || 'mid') === st) return { ok:true, msg:'没有变化' };
+  if (!spend(ECOST.family)) return { ok:false, msg:'精力不够了' };
+  S.family.roles.money = who; S.family.mgrStyle = st; S.family.mgrK = null;
+  const k = mgrContract();
+  return { ok:true, msg:`和${MGR[who].name}签好了一年的合同：每年回报 = ${Math.round(k.a * 100)}% × 大盘 ${k.b >= 0 ? '+' : '−'} ${Math.abs(k.b).toFixed(1)}%` };
 }
 
 // ═════════ 孩子 ═════════
@@ -4354,7 +4425,7 @@ function familyPre(){
   if (S.married && S.spouse) f.comp = Math.max(0, S.spouse.pay || 0);
   if (S.dating.rel && !S.married) f.date = W * 0.015 * (S.gender === 'F' && Y < 1975 ? 0.2 : 1);
   f.circle = circleFees() / 4;
-  const mi = mgrInfo(); if (mi && mi.fee) f.mgrFee = aum() * mi.fee / 4;
+  // 理财顾问、智能投顾的管理费已经扣在合同的固定部分 b 里（mgrTerms），不再从现金里另付
   f.inc = f.gi + f.alimonyIn + f.supportIn;
   f.cost = f.alimonyOut + f.supportOut + f.care + f.help + f.enrich + f.comp + f.date + f.circle + f.mgrFee;
   return f;
@@ -4659,7 +4730,7 @@ function ceNear(y){
 // ═════════ 消费的 9 个板块（恋爱、孩子的开支在"💞 恋爱"和"🏠 家庭"里安排） ═════════
 const SPEND = {
   house:  { name:'住房', icon:'🏠', tiers:{ low:'挤一点的房子、旧家具', norm:'和同等收入的家庭差不多', high:'更大更好的房子、像样的家具', lux:'豪宅、名贵家具、请佣人' },
-            fx:'心情、健康（一点点）；租房的话房租跟着变' },
+            fx:'心情；健康只在住房条件差的年代受影响（1940 年 45% 的住房没有完整的室内卫生设施，1990 年只剩 1%）；租房的话房租跟着变' },
   food:   { name:'饮食', icon:'🍲', tiers:{ low:'精打细算，少吃肉', norm:'和同等收入的家庭差不多', high:'常下馆子，吃得讲究', lux:'高级餐厅、请厨师' },
             fx:'健康、心情' },
   car:    { name:'交通', icon:'🚗', tiers:{ low:'不买车，坐公交或走路', norm:'和同等收入的家庭差不多', high:'新车，几年一换', lux:'豪车、司机' },
@@ -4720,6 +4791,11 @@ function spendLevel(li){
   const mine = (li.base ?? li.C) + (li.wealthBase ?? 0);
   return { typ, lvl: Math.log(Math.max(mine, 1) / Math.max(typ, 1)) };
 }
+// 住房对健康的影响主要来自"住得太差"：没有自来水和室内厕所、太挤（结核等传染病容易传开）。这样的房子越来越少——
+// 缺完整室内卫生设施的住房：1940 年 45%，1950 年约三分之一，1960 年约六分之一，1970 年约 7%，1980 年 3%，1990 年 1%（人口普查局历史住房普查表）。
+// 所以住得比同类家庭差，只在早年有一点健康代价；住得更好不会让人更健康
+const NO_PLUMB = [[1940,45],[1950,35],[1960,17],[1970,7],[1980,3],[1990,1],[2025,1]];
+function houseHealth(q){ return q < 0 ? 0.04 * q * tbl(NO_PLUMB, S.year) / 45 : 0; }
 // 消费带来的每季变化。收入翻倍带来的快乐是固定的一截，越往上越不明显（快乐随收入的对数增长：Kahneman & Deaton 2010；Killingsworth 2021）
 function spendFx(li){
   const fx = { on:false, mood:0, health:0, looks:0, rep:0, net:0, create:0, learn:1, hr:1, q:{}, lvl:0, qTot:0 };
@@ -4732,7 +4808,7 @@ function spendFx(li){
   fx.qTot = clamp(Math.log(Math.max(li.C - (li.ins || 0) - (li.botox || 0), 1) / Math.max(sl.typ, 1)), -2.5, 2.5);
   const gives = li.cats.give.m > 0;
   fx.mood = clamp(0.1 * fx.qTot + 0.2 * Q.fun + 0.08 * Q.food + 0.1 * Q.house + 0.04 * Q.car + 0.1 * Q.travel + (gives ? 0.1 * Math.max(0, Q.give) : 0), -1.6, 1.6);
-  let h = clamp(0.08 * Q.food + 0.1 * Q.health + 0.03 * Q.house, -0.5, 0.35);
+  let h = clamp(0.08 * Q.food + 0.1 * Q.health + houseHealth(Q.house), -0.5, 0.35);
   if (h > 0) h = Math.min(0.35, h * room(S.a.health) / room(50));          // 越健康越难再提高
   fx.health = h;
   fx.looks = 3 * clamp(Q.look / 1.1, -1, 1.3);
@@ -8197,7 +8273,8 @@ function renderAssets(){
     <div class="asset cash"><div class="a-name">💵 现金</div><div class="a-val">${money(S.cash)}</div>
       <div class="rate">没有利息 · 工资结余自动进入这里 · 现金不够付开销时会自动动用存款、变卖资产，最后才借债</div></div>`;
   const mi = mgrInfo();
-  if (mi) h += `<div class="note">💼 投资交给了${esc(mi.name)}：每季结算时会按"${RISK_NAME[mi.style]}"的风格（${styleTxt(mi.style)}）重新配置储蓄、国债和股票，你在这里的买卖会被调整回去。预计每年比市场少赚约 ${(mi.gap + mi.fee * 100).toFixed(1)}%（含费用）。 <button class="btn small" onclick="showFamily()">改</button></div>`;
+  if (mi) h += `<div class="note">💼 投资交给了${esc(mi.name)}：每年回报 = <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b>${mi.pro ? `（一年合同，到 ${START_YEAR + Math.floor((mi.locked.until - 1) / 4)} 年第 ${(mi.locked.until - 1) % 4 + 1} 季）` : `（不是承诺${mi.panic ? '；股市大跌时可能慌了卖在低点' : ''}）`}。每季结算时把储蓄、国债和股票重新配成这个比例，你在这里的买卖会被调整回去。 <button class="btn small" onclick="showFamily()">改</button></div>`;
+  else if (U.stocks && typeof stockEdge === 'function'){ const e = stockEdge(S.a.fin); h += `<div class="note">📈 你自己管钱：理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 <b class="${e >= 0 ? 'pos' : 'neg'}">${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(1)}%</b>（选股、选基金、买卖时机和交易成本${U.index ? '；有了指数基金，吃亏的部分减半' : ''}）。80 分才和大盘持平。</div>`; }
   h += arow('savings', S.savings, `<b>年利率 ${sr.toFixed(1)}%</b>${capNote} · ${per1000(sr)}${Y < 1934 ? ' · ⚠️ 没有存款保险，银行可能倒闭' : ' · 🛡️ 有存款保险'}`,
     `<button class="btn small" onclick="doTrade('savings','buy')">存入</button><button class="btn small" onclick="doTrade('savings','sell')">取出</button>`);
   if (U.mmf) h += arow('mmf', S.mmf, `<b>收益约 ${D[Y].bill.toFixed(1)}%</b>（随短期利率浮动）· ${per1000(D[Y].bill)}`,
@@ -8261,7 +8338,7 @@ function showEnergy(){
       <tr><td>基础</td><td>100</td></tr>
       <tr><td>健康 ${Math.round(S.a.health)}（低于 60 会降低上限）</td><td>× ${ei.hf.toFixed(2)}</td></tr>
       <tr><td>年龄 ${S.age} 岁（40 岁以后逐年下降）</td><td>× ${ei.af.toFixed(2)}</td></tr>
-      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5，<20 小时 −10）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
+      <tr><td>每周休息 ${ei.rest} 小时（≥35 小时 +5；不到 20 小时，每少 1 小时 −0.6）</td><td>${ei.restB >= 0 ? '+' : ''}${ei.restB}</td></tr>
       <tr class="sum"><td>本季上限</td><td>${ei.cap}</td></tr>
     </table>
     <h3>本季被提前消耗的</h3>
@@ -8478,8 +8555,9 @@ function showTime(){
     const f = t.focus, aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
     const studyG = 0.25 * t.study * room(av(S, f)) * learnRate(f);
     const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
-    const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + (tb.rest < 20 ? -0.6 : 0);
-    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? '<b class="neg">休息太少：每季健康 −0.6、精神 −2.5，精力上限 −10</b>' : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
+    const rp = restPen(tb.rest);
+    const hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
+    const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}（差得越多扣得越多）</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5，精神 +1/季</b>' : tb.rest >= 30 ? '精神 +1/季' : '';
     $('#t-prev').innerHTML = `<div class="living"><b>每周休息 ${tb.rest} 小时</b> ${restTxt}<br>
       每季预计：${labelOf(f)} ${studyG >= 0 ? '+' : ''}${studyG.toFixed(1)} · 人脉 ${netG >= 0 ? '+' : ''}${netG.toFixed(1)} · 健康 ${hG >= 0 ? '+' : ''}${hG.toFixed(1)}
       <br><small>能力越高越难再涨；25 岁以前学得快，45 岁以后慢；精神状态太差时学习效率下降。</small></div>`;
@@ -8562,7 +8640,7 @@ function showReport(rep, next){
     <div class="nw-line">💰 净资产 ${money(rep.nwBefore)} → <b>${money(rep.nw)}</b> <span class="${rep.nw >= rep.nwBefore ? 'pos' : 'neg'}">(${sgn(rep.nw - rep.nwBefore)})</span><br>
       <small>扣除通胀（1925 年美元）：${money(rep.realBefore)} → ${money(rep.real)}</small></div>
     ${(rep.oneoff || []).length ? `<h3>🧾 一次性的开支和收入</h3><table class="tbl">${rep.oneoff.map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}</table><p class="hint">这些当时就直接从现金或存款里付了，不计入上面的净现金流。</p>` : ''}
-    ${rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}（每年约 ${rep.mgr.gap.toFixed(1)}%）。</div>` : ''}
+    ${rep.mgr && rep.mgr.a != null ? `<div class="note">💼 ${esc(rep.mgr.name)}管的投资：这一季回报 = ${Math.round(rep.mgr.a * 100)}% × 大盘（${pct(rep.mgr.stk).replace('-', '−')}）${rep.mgr.b >= 0 ? '+' : '−'} ${Math.abs(rep.mgr.b / 4).toFixed(2)}%${Math.abs(rep.mgr.adj) >= 0.5 ? (rep.mgr.adj >= 0 ? `（实际利息不够的部分，按合同补给你 ${money(rep.mgr.adj)}）` : `（${rep.mgr.pro ? '管理费' : '理财能力的差距'}扣掉 ${money(-rep.mgr.adj)}）`) : ''}。</div>` : rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}。</div>` : rep.edge && Math.abs(rep.edge) >= 0.5 ? `<div class="note">📈 理财能力：你的股票这一季比大盘${rep.edge >= 0 ? '多赚' : '少赚'}约 ${money(Math.abs(rep.edge))}。</div>` : ''}
     ${dA.length ? `<h3>📈 能力变化</h3><div class="dA">${dA.map(([k, d]) => `<span class="${d > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>`).join('')}</div>` : ''}
     ${rep.notes.map(n => `<div class="note">${n}</div>`).join('')}
     ${lessons}
@@ -8682,7 +8760,7 @@ const SKILL_STARS = [['care', '👶 带孩子'], ['home', '🧹 家务'], ['fin'
 const taOf = g => g === 'F' ? '她' : '他';
 function starsHTML(st){ return `<div class="stars">${SKILL_STARS.map(([k, l]) => `<span>${l} <b>${STAR(st[k])}</b></span>`).join('')}</div>`; }
 function meterHTML(v, cls = ''){ return `<div class="meter ${cls}"><i style="width:${clamp(v, 0, 100)}%"></i></div>`; }
-const styleTxt = k => { const s = STYLE[k]; return `股票 ${Math.round(s.stocks * 100)}%、国债 ${Math.round(s.bonds * 100)}%、储蓄 ${Math.round(s.savings * 100)}%`; };
+const styleTxt = k => `股票 ${Math.round(STYLE[k].stocks * 100)}%，其余放储蓄或国库券`;
 function openWide(kind, html){ if (modalKind === kind) reopen(() => openModal(html, 'wide', kind)); else openModal(html, 'wide', kind); }
 // 危险操作点两次才生效
 const CONFIRM = {};
@@ -8887,7 +8965,7 @@ function rolesSec(sp){
   return `<h3>🧺 家务和带孩子谁来做</h3>
     <table class="tbl roles"><tr><th></th>${opts.map(o => `<th>${ROLE_NAME[o]}</th>`).join('')}</tr>
     ${doms.map(([d, name, need]) => `<tr><td><b>${name}</b><br><small>${need}</small></td>${opts.map(o => roleCell(d, o, sp)).join('')}</tr>`).join('')}</table>
-    <p class="hint">改一次分工花 ⚡${ECOST.family}。家政工每小时约 $${domHourly().toFixed(2)}（约为平均时薪的 45%）；托儿所或保姆：一个 6 岁以下的孩子全职托育一年约 ${money(tbl(CC_RATIO, Y) * D[Y].wage)}（2024 年全国平均约 $13,000）。请人时你们俩仍要做约四成（接送、管理、晚上和周末），按上班的时间分：谁在家谁多做。你越会持家（现在 ${Math.round(S.sk.home || 0)}），同样的家务花的时间越少，陪孩子的质量也越高。${Y < 1965 ? '1960 年代以前，很多家务要手工做，时间日志研究显示全职主妇每周做 50 小时以上。' : ''}</p>`;
+    <p class="hint">改一次分工花 ⚡${ECOST.family}。家政工每小时约 $${domHourly().toFixed(2)}（约为平均时薪的 45%）；托儿所或保姆：一个 6 岁以下的孩子全职托育一年约 ${money(tbl(CC_RATIO, Y) * D[Y].wage)}（2024 年全国平均约 $13,000）。请人时你们俩仍要做约四成（接送、管理、晚上和周末），按上班的时间分：谁在家谁多做。你越会持家（现在 ${Math.round(S.sk.home || 0)}），同样的家务花的时间越少，陪孩子的质量也越高。有工作的人家务做得少得多（买现成的、降低标准）：1960 年代的时间日志显示，有工作的已婚女性每周家务约 26 小时，不工作的约 55 小时（Vanek 1974）。所以全职上班的人，自己那份家务少做 35%，兼职按比例；6 岁以上的孩子也会帮忙。${Y < 1965 ? '1960 年代以前，很多家务要手工做，全职主妇每周做 50 小时以上。' : ''}</p>`;
 }
 function paySec(sp){
   const fp = fairPay(), paidA = (sp.pay || 0) * 4, t = taOf(sp.gender), w = fp.me ? fp : null;
@@ -8908,18 +8986,31 @@ function paySec(sp){
     <p class="hint">这笔钱进${t}自己的账户，不算家庭资产，离婚时也归${t}。满意度里的"补偿"一项：两人每周差 1 小时以内算扯平；差得越多，给不给补偿影响越大（差 10 小时以上完全算）——给到公平价的一半算持平，给足加分，不给扣分；${ATT_NAME[sp.att].slice(0, 2)}观念的人${care}。设定补偿不花精力。</p>`;
 }
 function moneySec(sp){
-  const cur = S.family.roles.money, A = aum();
-  const opts = [['me', '自己管', `在资产面板里自己买卖：盈亏全看你自己的时机，不额外扣损耗。你的财商 ${Math.round(S.a.fin)}。`]];
+  const cur = S.family.roles.money, A = aum(), Y = S.year, U = S.unlocked;
+  const yrs = []; for (let y = Math.max(START_YEAR, Y - 10); y < Y; y++) if (D[y]) yrs.push([y, D[y].sp]);
+  const avg = yrs.length ? yrs.reduce((a, x) => a + x[1], 0) / yrs.length : null, worst = yrs.reduce((w, x) => !w || x[1] < w[1] ? x : w, null);
+  const f1 = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+  const formula = k => `${Math.round(k.a * 100)}% × 大盘 ${k.b >= 0 ? '+' : '−'} ${Math.abs(k.b).toFixed(1)}%`;
+  const ex = k => avg == null || !k.a ? '' : `<br>按近 ${yrs.length} 年大盘的平均 ${f1(avg)} 算，约 ${f1(k.a * avg + k.b)}；碰上 ${worst[0]} 年那样的 ${f1(worst[1])}，是 ${f1(k.a * worst[1] + k.b)}`;
+  const parts = k => `固定部分 ${f1(k.b)} = ${Math.round((1 - k.a) * 100)}% 的钱放在储蓄或国库券里的利息（年利率 ${k.y.toFixed(1)}%）${Math.abs(k.edge) >= 0.05 ? ` ${k.edge >= 0 ? '+' : '−'} 理财能力 ${Math.round(k.fin)} 带来的 ${Math.abs(k.edge).toFixed(1)}%` : ''}${k.fee ? ` − 管理费 ${k.fee.toFixed(2)}%` : ''}`;
+  const pool = S.savings + S.mmf + S.bonds + S.stocks, myA = pool > 0 ? Math.max(0, S.stocks - S.loan) / pool : 0, e = stockEdge(S.a.fin);
+  const opts = [['me', '自己管', `在资产面板里自己买卖，盈亏看你自己的判断。你现在股票约占 ${Math.round(myA * 100)}%；理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 ${f1(e)}（选股、选基金、买卖时机和交易成本：普通家庭的股票账户每年比市场少赚约 1.5%，Barber & Odean 2000）。`, null]];
   if (sp){
-    const t = taOf(sp.gender);
-    opts.push(['spouse', `交给${esc(sp.name)}`, `${t}的理财能力 ${Math.round(sp.fin)}，风格${RISK_NAME[sp.risk]}（${styleTxt(sp.risk)}）。像${t}这样的普通投资者因为追涨杀跌，每年比市场少赚约 <b>${behaviorGap(sp.fin).toFixed(1)}%</b>（晨星"Mind the Gap"研究）${sp.fin < 45 ? '；股市大跌时可能慌了，在低点全部卖掉' : ''}。不收费，但算进给${t}的"公平价"（理财顾问的价格）。`]);
+    const t = taOf(sp.gender), k = mgrTerms('spouse');
+    opts.push(['spouse', `交给${esc(sp.name)}`, `每年回报 ≈ <b>${formula(k)}</b>（${t}的风格${RISK_NAME[k.st]}，股票 ${Math.round(k.a * 100)}%）。${parts(k)}。${ex(k)}<br>这不是承诺：${t}不是专业的人${sp.fin < 45 ? `，股市大跌时可能慌了，在低点全部卖掉` : ''}。不收费，但管钱的时间算进"公平"的总劳动时间。`, null]);
   }
-  opts.push(['advisor', '请理财顾问', `每年收资产的 1%（现在约 ${money(A * 0.01)}），按中等风格（${styleTxt('mid')}）配置，行为损耗约 0.2%。`]);
-  if (S.year >= 2010) opts.push(['robo', '智能投顾', `每年收 0.25%（现在约 ${money(A * 0.0025)}），中等风格，自动再平衡，行为损耗约 0.3%。`]);
+  const proOpt = (who, desc) => {
+    const ks = ['cons', 'mid', 'aggr'].map(st => (cur === who && (S.family.mgrStyle || 'mid') === st) ? { ...mgrContract(), cur:true } : mgrTerms(who, st));
+    const btn = k => `<button class="chip spd ${k.cur ? 'on' : ''}" ${k.cur ? '' : `onclick="doMgr('${who}','${k.st}')"`}>${RISK_NAME[k.st]}<br><small>${formula(k)}</small></button>`;
+    return [who, MGR[who].name, `${desc}<div class="opt-row">${ks.map(btn).join('')}</div><small>${parts(ks[1])}（中等）。${ex(ks[1])}</small>`, true];
+  };
+  opts.push(proOpt('advisor',`签一年合同：固定部分在签约时按现在的利率定下来，一年之内不变。管理费每年 1%（现在约 ${money(A * 0.01)}）已经扣在里面。专业的人扣费前大体和市场持平（Fama & French 2010），好处是不追涨杀跌、不会慌了乱卖。选一种风格 ⚡${ECOST.family}：`));
+  if (Y >= 2010) opts.push(proOpt('robo',`电脑自动配置和再平衡，同样签一年合同；管理费每年 0.25%（现在约 ${money(A * 0.0025)}）。选一种风格 ⚡${ECOST.family}：`));
   return `<h3>💹 家里的投资谁来管 <small>可投资资产约 ${money(A)}</small></h3>
-    ${opts.map(([v, name, desc]) => `<div class="app ${cur === v ? 'cur' : ''}"><b>${name}</b>${cur === v ? ' ✔ 现在' : ` <button class="btn small" onclick="doRole('money','${v}')">选这个 ⚡${ECOST.family}</button>`}<br><small>${desc}</small></div>`).join('')}
-    <p class="hint">交出去以后，每季结算时会按对方的风格重新配置储蓄、国债和股票（留够一个季度的开销），你自己的买卖会被调整回去；房子和黄金不动。</p>`;
+    ${opts.map(([v, name, desc, pro]) => `<div class="app ${cur === v ? 'cur' : ''}"><b>${name}</b>${cur === v ? ' ✔ 现在' : pro ? '' : ` <button class="btn small" onclick="doRole('money','${v}')">选这个 ⚡${ECOST.family}</button>`}<br><small>${desc}</small></div>`).join('')}
+    <p class="hint">交给别人以后，每年回报 = a × 大盘（全市场股票指数，含分红）+ b：a 是放在股票里的比例，b 是固定的部分——其余的钱放在现在就知道利率的储蓄、国库券里，再加减管钱的人的理财能力、扣掉管理费。每季结算时按这个比例重新配置（留够一个季度的开销），你自己的买卖会被调整回去；房子和黄金不动。现实里，券商和投资顾问不能向客户保证不亏（美国金融业监管局 FINRA 第 2150 条）；"固定部分"可信，是因为它来自现在就知道的利息。${U.stocks ? '' : '你还没有解锁股票，交出去也只会放在储蓄里。'}</p>`;
 }
+function doMgr(who, st){ famDo(setMgr(who, st)); }
 function fertSec(sp){
   const F = S.family, Y = S.year, W = D[Y].wage, fa = femaleAge(), n = liveKids().length;
   let h = '<h3>👶 生孩子</h3>';

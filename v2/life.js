@@ -43,7 +43,7 @@ function ceNear(y){
 // ═════════ 消费的 9 个板块（恋爱、孩子的开支在"💞 恋爱"和"🏠 家庭"里安排） ═════════
 const SPEND = {
   house:  { name:'住房', icon:'🏠', tiers:{ low:'挤一点的房子、旧家具', norm:'和同等收入的家庭差不多', high:'更大更好的房子、像样的家具', lux:'豪宅、名贵家具、请佣人' },
-            fx:'心情、健康（一点点）；租房的话房租跟着变' },
+            fx:'心情；健康只在住房条件差的年代受影响（1940 年 45% 的住房没有完整的室内卫生设施，1990 年只剩 1%）；租房的话房租跟着变' },
   food:   { name:'饮食', icon:'🍲', tiers:{ low:'精打细算，少吃肉', norm:'和同等收入的家庭差不多', high:'常下馆子，吃得讲究', lux:'高级餐厅、请厨师' },
             fx:'健康、心情' },
   car:    { name:'交通', icon:'🚗', tiers:{ low:'不买车，坐公交或走路', norm:'和同等收入的家庭差不多', high:'新车，几年一换', lux:'豪车、司机' },
@@ -104,6 +104,11 @@ function spendLevel(li){
   const mine = (li.base ?? li.C) + (li.wealthBase ?? 0);
   return { typ, lvl: Math.log(Math.max(mine, 1) / Math.max(typ, 1)) };
 }
+// 住房对健康的影响主要来自"住得太差"：没有自来水和室内厕所、太挤（结核等传染病容易传开）。这样的房子越来越少——
+// 缺完整室内卫生设施的住房：1940 年 45%，1950 年约三分之一，1960 年约六分之一，1970 年约 7%，1980 年 3%，1990 年 1%（人口普查局历史住房普查表）。
+// 所以住得比同类家庭差，只在早年有一点健康代价；住得更好不会让人更健康
+const NO_PLUMB = [[1940,45],[1950,35],[1960,17],[1970,7],[1980,3],[1990,1],[2025,1]];
+function houseHealth(q){ return q < 0 ? 0.04 * q * tbl(NO_PLUMB, S.year) / 45 : 0; }
 // 消费带来的每季变化。收入翻倍带来的快乐是固定的一截，越往上越不明显（快乐随收入的对数增长：Kahneman & Deaton 2010；Killingsworth 2021）
 function spendFx(li){
   const fx = { on:false, mood:0, health:0, looks:0, rep:0, net:0, create:0, learn:1, hr:1, q:{}, lvl:0, qTot:0 };
@@ -116,7 +121,7 @@ function spendFx(li){
   fx.qTot = clamp(Math.log(Math.max(li.C - (li.ins || 0) - (li.botox || 0), 1) / Math.max(sl.typ, 1)), -2.5, 2.5);
   const gives = li.cats.give.m > 0;
   fx.mood = clamp(0.1 * fx.qTot + 0.2 * Q.fun + 0.08 * Q.food + 0.1 * Q.house + 0.04 * Q.car + 0.1 * Q.travel + (gives ? 0.1 * Math.max(0, Q.give) : 0), -1.6, 1.6);
-  let h = clamp(0.08 * Q.food + 0.1 * Q.health + 0.03 * Q.house, -0.5, 0.35);
+  let h = clamp(0.08 * Q.food + 0.1 * Q.health + houseHealth(Q.house), -0.5, 0.35);
   if (h > 0) h = Math.min(0.35, h * room(S.a.health) / room(50));          // 越健康越难再提高
   fx.health = h;
   fx.looks = 3 * clamp(Q.look / 1.1, -1, 1.3);
