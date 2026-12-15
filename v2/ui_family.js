@@ -36,7 +36,7 @@ Object.assign(UNLOCK_TEXT, {
         <li>💗 ${oldF ? '1970 年以前，通常由男方主动约会和求婚：只有对你有好感的人才会来约你，你决定答不答应。' : `约会花 ⚡${ECOST.date}。`}交往时每周社交时间越多，亲密度涨得越快；亲密度到 70、交往满半年才能谈婚论嫁。</li>
         <li>📅 ${marryAgeNote()}。</li>
       </ul>
-      <p>点"人生"里的 <b>💞 恋爱</b> 看看。</p>` };
+      <p>导航里的 <b>💞 家庭</b>页开放了：最近认识的人、在哪里认识人，都直接列在 <b>💞 恋爱</b> 子页上。</p>` };
   },
   family: () => ({ icon:'🏠', title:'婚后的家庭分工', life:true, html:`
     <p>结婚以后，家里有三件事要分工：</p>
@@ -46,7 +46,7 @@ Object.assign(UNLOCK_TEXT, {
       <li>💹 <b>理财</b>：自己管，交给伴侣（按对方的能力和风格），或者请理财顾问。</li>
     </ul>
     <p>每件事都可以自己做、交给伴侣、两人分担，或者花钱请人。什么叫公平，看两人每周的<b>总劳动时间</b>（上班、通勤 + 家务、带孩子）：一方全职上班、另一方全职在家，家务全归在家的一方本来就是公平的，不用另外给钱；只有伴侣做得比公平份额（再按对方的观念调整）还多，多出来的部分才按市场价算"公平价"，你可以每季付给对方补偿。伴侣的满意度太低，可能会提出离婚。</p>
-    <p>生育计划、孩子的培养和继承人，都在"人生"里的 <b>🏠 家庭</b>。</p>` }),
+    <p>分工和补偿、生育计划、孩子的培养和继承人，都直接铺在 <b>💞 家庭</b>页的几个子页上；家里的钱谁来管，在 <b>💰 财富</b>页的 <b>🧑‍💼 谁来管钱</b>。</p>` }),
   draft: () => {
     const P = draftPeriod(S.year, S.q);
     return { icon:'🪖', title:'征兵', life:true, html:`
@@ -56,7 +56,7 @@ Object.assign(UNLOCK_TEXT, {
         <li>接到通知后可以：应召入伍、主动报名海军或空军（服役更久，但危险小得多）、越战时设法进国民警卫队，或者申请"良心拒服兵役"。</li>
         <li>服役期间原来的工作岗位按法律保留，有军饷和家属津贴；战时有阵亡的危险。退伍后有读书补助（GI Bill）和 VA 房贷（不用首付）。</li>
       </ul>
-      <p>点"人生"里的 <b>🪖 兵役</b> 看你现在被征召的概率。</p>` };
+      <p>在 <b>💼 事业</b>页点 <b>🪖 兵役</b>，看你现在被征召的概率。</p>` };
   },
 });
 
@@ -125,39 +125,18 @@ function chanTable(only){
   return `<table class="tbl chan"><tr><th>渠道</th><th>这一年新婚夫妻里这样认识的</th><th>你这一季在这里认识新人的概率</th><th></th></tr>${rows}</table>
     <p class="hint">比例：1995、2017 年来自 Rosenfeld、Thomas、Hausen 2019 年在《美国国家科学院院刊》（PNAS）发表的调查，1940 年来自 Rosenfeld & Thomas 2012，其他年份是插值；"上流社交圈"是游戏加的小渠道。一对夫妻可能同时算几个渠道，所以加起来超过 100%。</p>`;
 }
-function showDating(){
-  if (!S.unlocked.dating) return;
-  unlockConcept('同类匹配');
-  const D_ = S.dating, Y = S.year, oldF = S.gender === 'F' && Y < 1970;
-  const html = `<div class="jobs2 dating">
-    <h2>💞 恋爱 <small>${qName(Y, S.q)}</small></h2>
-    ${S.married ? `<div class="note imp">你已经和${esc(S.spouse.name)}结婚了，不会再认识新的对象。教会和上流社交圈仍然可以参加（积累人脉），在 🏠 家庭里调整。</div>` : ''}
-    <p class="hint">${marryAgeNote()}。${oldF ? '1970 年以前，通常由男方主动约会和求婚：只有对你有好感的人才会来约你，你决定答不答应。' : ''}</p>
-    ${S.married ? '' : `<div class="opt-row"><button class="btn small ${D_.looking ? '' : 'warn'}" onclick="doLooking()">${D_.looking ? '💡 正在留意合适的人（点一下暂停）' : '⏸️ 暂时不想谈恋爱（点一下恢复）'}</button></div>`}
-    ${D_.rel ? relCard() : ''}
-    <h3>💌 最近认识的人 <small>最多记住 3 个；一年没联系就淡了</small></h3>
-    ${D_.pool.length ? D_.pool.map(c => candCard(c)).join('') : `<p class="hint">${S.married ? '' : D_.looking ? '还没有认识新的人。每个季度结束时，你可能在下面这些地方认识新的人。' : '你暂停了恋爱，不会认识新的人。'}</p>`}
-    <p class="hint">你这一季认识新人的速度 ×${meetPers().toFixed(2)}：每周社交 ${S.time.social} 小时（7 小时算正常，越多越快）、颜值和沟通能力、年龄（30 岁以后变慢）。</p>
-    <h3>🧭 择偶时看重什么 <small>${Y} 年</small></h3>
-    ${marketTable()}
-    <h3>📍 在哪里认识人</h3>
-    ${chanTable()}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  openWide('dating', html);
-}
-function datDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showDating(); }
+function showDating(){ if (!S || !S.unlocked.dating) return; closeModalIfPanel(); SUB.family = S.married ? 'sp' : 'love'; goTab('family'); }
+function datDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 function doAskOut(id){ datDo(askOut(id)); }
 function doDismiss(id){ datDo(dismiss(id)); }
 function doLooking(){ datDo(toggleLooking()); }
 function doToggleChannel(ch){
   const r = toggleChannel(ch); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render();
-  if (modalKind === 'family') showFamily(); else showDating();
 }
 function doPropose(){
   const r = propose();
   toast(r.ok ? r.msg : '⚠️ ' + r.msg); render();
   if (r.ok && r.yes) return showCards(() => { closeModal(); render(); });
-  showDating();
 }
 function doBreakUp(){
   if (!confirmTwice('breakup', '确定要分手吗？再点一次"分手"确认。')) return;
@@ -325,26 +304,9 @@ function divorceSec(sp){
     <p>如果你提出离婚：${di.nofault ? '1970 年加州率先实行"无过错离婚"，各州随后跟进，不用再证明对方有错。' : '1970 年以前必须证明对方有过错（通奸、虐待、遗弃等），官司又贵又难看。'}律师费约 <b>${money(di.fees)}</b>；结婚以后增加的家产约 ${money(di.marital)}，一人一半，你要分给对方约 <b>${money(di.give)}</b>。${ali}${cust}${Y < 1970 ? '那个年代离婚的人，尤其是女性，会被人指指点点（声誉下降）。' : ''}</p>
     <button class="btn small warn" onclick="doDivorce()">提出离婚 ⚡${ECOST.divorce}</button>`;
 }
-function showFamily(){
-  unlockConcept('家务分工与补偿');
-  const sp = S.married && S.spouse, Y = S.year;
-  let h = `<div class="jobs2 family"><h2>🏠 家庭 <small>${qName(Y, S.q)}</small></h2>`;
-  if (sp) h += spouseSec(sp) + spWorkSec(sp);
-  else h += `<p>${S.widowed ? `🕯️ ${esc(S.widowed.name)}在 ${S.widowed.y} 年去世了。` : S.ex ? `你和${esc(S.ex.name)}在 ${S.ex.y} 年离婚了。` : '你现在单身。'}${S.unlocked.dating ? ' 想认识新的人，去 💞 恋爱。' : ''}</p>`;
-  h += rolesSec(sp);
-  if (sp) h += paySec(sp);
-  if (sp && typeof mySatSec === 'function') h += mySatSec(sp);
-  h += moneySec(sp);
-  if (sp) h += fertSec(sp);
-  h += kidsSec();
-  if (S.job && !S.job.suspended && (canPartTime() || S.job.partTime)) h += partTimeSec();
-  if (S.ex) h += exSec();
-  if (sp) h += divorceSec(sp);
-  if (S.married) h += '<h3>⛪ 社交圈</h3><p class="hint">结婚以后不会再认识新的对象（所以表里是"—"），但教会和上流社交圈仍然能每季积累一点人脉（上流社交圈积累得更快），找工作、做生意时有用；要花每周的时间，上流社交圈还要花钱。</p>' + chanTable(['church', 'club']);
-  h += '<button class="btn primary" onclick="closeModal()">关闭</button></div>';
-  openWide('family', h);
-}
-function famDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showFamily(); }
+// 家庭的内容都直接铺在 💞 家庭页上；这里只是跳过去（sub = 子页）
+function showFamily(sub){ if (!S) return; closeModalIfPanel(); if (sub) SUB.family = sub; else if (S.married && SUB.family !== 'kids') SUB.family = 'split'; goTab('family'); }
+function famDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 function doRole(d, v){ famDo(setRole(d, v)); }
 function doSpWork(v){ famDo(setSpouseWork(v)); }
 function doPay(v){ if (v == null){ const el = $('#pay-amt'); v = el ? +el.value : 0; } famDo(setPay(v)); }
@@ -503,7 +465,7 @@ function showHandover(hd){
   const split = nk > 1 ? `<h3>遗产怎么分</h3>
     <div class="seg"><button class="chip big ${HEIR.split === 'heir' ? 'on' : ''}" data-sp="heir">继承人多分（${pc(heirInfo('heir').share)}）</button><button class="chip big ${HEIR.split === 'equal' ? 'on' : ''}" data-sp="equal">${nk} 个孩子平分（每人 ${pc(1 / nk)}）</button></div>
     <p class="hint">分给其他孩子的部分，离开这个家族的账本。</p>` : '';
-  openModal(`<div class="report">
+  const html = `<div class="report">
     <h2>🕯️ ${Y} 年：交棒</h2>
     <p>${alive ? `${esc(S.name)}（${S.age} 岁，${curTitle()}）退休了，把家业交给下一代。` : `${esc(S.name)}已经去世，信托把家业交给下一代。`}</p>
     <table class="tbl">
@@ -515,7 +477,8 @@ function showHandover(hd){
     </table>
     <p>按这份家产，下一代的出身是 <b>${BACKGROUNDS[hi.bg].icon} ${BACKGROUNDS[hi.bg].name}</b>。${S.stu ? '上一代没还完的学生贷款随上一代结清。' : ''}</p>
     ${split}${who}
-    <button class="btn primary big" id="ho-go">交给${esc(kid ? kid.name : HEIR.name)} ▶</button></div>`, 'report', 'handover');
+    <button class="btn primary big" id="ho-go">交给${esc(kid ? kid.name : HEIR.name)} ▶</button></div>`;
+  if (modalKind === 'handover') reopen(() => openModal(html, 'report', 'handover')); else openModal(html, 'report', 'handover');   // 换选项时不跳回顶部
   $$('[data-hg]').forEach(b => b.onclick = () => { HEIR.gender = b.dataset.hg; HEIR.name = null; showHandover(hd); });
   $$('[data-hn]').forEach(b => b.onclick = () => { HEIR.name = b.dataset.hn; showHandover(hd); });
   $$('[data-sp]').forEach(b => b.onclick = () => { HEIR.split = b.dataset.sp; showHandover(hd); });

@@ -119,8 +119,6 @@ footer#bottom{ position:fixed; bottom:0; left:0; right:0; display:flex; justify-
 </style>
 <style>
 /* v2（季度版）在经典版样式上的补充 */
-#brief{ grid-column:1; grid-row:1; } #life{ grid-column:1; grid-row:2; } #assets{ grid-column:2; grid-row:1 / span 2; align-self:start; }
-@media (max-width:820px){ #brief,#life,#assets{ grid-column:1; grid-row:auto; } }
 .left{ text-align:left; }
 h4.sec{ margin:14px 0 6px; font-size:15px; }
 h4.sec .btn{ margin-left:6px; }
@@ -334,19 +332,585 @@ hr.soft{ border:none; border-top:1px dashed #ccc; margin:8px 0; }
   .jf-chips .chip.map{ margin-left:0; }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   游戏外壳：状态栏 · 导航 · 场景 · 行情牌 · 任务 · 底部进度条（v2 季度版专用，不影响经典版）
+   ═══════════════════════════════════════════════════════════════ */
+body.g2{
+  --hud:#1f2235; --hud2:#2b2f4a; --hud-ink:#fff6dd; --gold:#ffd23f;
+  --sky1:#bcd7f0; --sky2:#eef4fa; --ground:#f4f9ff; --gtop:#d5e4f2;
+  margin:0; padding:0 0 82px; min-height:100vh;
+  background:linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 72%) fixed;
+}
+body.g2[data-season="1"]{ --sky1:#b9d5ef; --sky2:#f1f6fb; --ground:#f7fbff; --gtop:#cfe0f0; }
+body.g2[data-season="2"]{ --sky1:#bfe8cf; --sky2:#fff1f6; --ground:#b3e0a6; --gtop:#79c26f; }
+body.g2[data-season="3"]{ --sky1:#9ed6ff; --sky2:#fff6d6; --ground:#9bd58a; --gtop:#5daf55; }
+body.g2[data-season="4"]{ --sky1:#ffcf98; --sky2:#fff0dc; --ground:#e6b783; --gtop:#c98a4d; }
+#sky{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+#sky svg{ position:absolute; left:0; right:0; bottom:0; width:100%; height:40vh; }
+#sky .smoke{ fill:#fff; opacity:.55; }
+#sky .win{ fill:#fff6b8; opacity:.6; }
+body.g2[data-era="roar"] #sky, body.g2[data-era="newdeal"] #sky, body.g2[data-era="war"] #sky, body.g2[data-era="post"] #sky{ filter:sepia(.35); }
+body.g2[data-era="crash"] #sky, body.g2[data-era="dep"] #sky{ filter:grayscale(.6); }
+body.g2[data-era="crash"] .scene, body.g2[data-era="dep"] .scene{ filter:saturate(.6); }
+body.g2[data-era="roar"] .scene, body.g2[data-era="war"] .scene{ filter:sepia(.18); }
+
+/* —— 顶部状态栏 */
+body.g2 #top{ position:sticky; top:0; z-index:12; display:flex; align-items:center; gap:10px; flex-wrap:nowrap;
+  padding:8px 14px; background:var(--hud); color:var(--hud-ink); border-bottom:3px solid #000; box-shadow:0 3px 0 rgba(0,0,0,.22); }
+.hud-who{ display:flex; align-items:center; gap:9px; background:none; border:none; color:inherit; cursor:pointer; padding:0; font-family:inherit; text-align:left; min-width:0; flex:0 1 auto; }
+.ava{ width:46px; height:46px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:27px;
+  background:radial-gradient(circle at 35% 30%, #fffbea, #ffd23f); border:3px solid #000; box-shadow:0 0 0 2px var(--gold); }
+.who-t{ display:flex; flex-direction:column; line-height:1.2; min-width:0; }
+.who-t b{ font-size:15.5px; white-space:nowrap; }
+.who-t small{ color:#cfc8b0; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:12em; }
+.hud-bars{ display:flex; gap:8px; flex:1 1 auto; min-width:0; justify-content:center; }
+.hb{ flex:1 1 0; min-width:86px; max-width:178px; display:flex; align-items:center; gap:6px; background:var(--hud2); border:2px solid #000;
+  border-radius:12px; padding:4px 8px; color:inherit; font-family:inherit; cursor:pointer; }
+.hb:hover{ background:#363b5c; }
+.hb-i{ font-size:17px; line-height:1; }
+.hb-t{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.hb-l{ display:flex; justify-content:space-between; gap:4px; font-size:11.5px; color:#d6d0ba; }
+.hb-l b{ color:#fff; font-size:12.5px; font-variant-numeric:tabular-nums; }
+.hb-l b small{ color:#a9a6b8; font-size:10.5px; }
+.hb-bar{ height:8px; background:#11131f; border-radius:99px; overflow:hidden; border:1px solid #000; }
+.hb-bar i{ display:block; height:100%; border-radius:99px; transition:width .6s ease; }
+.hb.hp .hb-bar i{ background:linear-gradient(90deg,#ff4f6a,#ff95a5); }
+.hb.md .hb-bar i{ background:linear-gradient(90deg,#3fb6f0,#93e2ff); }
+.hb.en .hb-bar i{ background:linear-gradient(90deg,#ffb300,#ffe680); }
+.hb.low{ animation:lowpulse 1.3s ease-in-out infinite; }
+@keyframes lowpulse{ 50%{ box-shadow:0 0 0 3px rgba(255,79,106,.6); } }
+.hud-money{ display:flex; flex-direction:column; align-items:flex-end; flex:none; background:linear-gradient(180deg,#2f9a55,#21703d); border:2px solid #000;
+  border-radius:12px; padding:3px 12px; color:#fff; cursor:pointer; font-family:inherit; line-height:1.15; box-shadow:0 2px 0 #000; }
+.hud-money b{ font-size:19px; font-variant-numeric:tabular-nums; }
+.hud-money.neg{ background:linear-gradient(180deg,#c8414f,#8f2432); }
+.hud-money small{ font-size:10.5px; color:#d6f6de; white-space:nowrap; }
+.hud-date{ display:flex; align-items:center; gap:6px; flex:none; background:var(--gold); color:#1d1b16; border:2px solid #000; border-radius:12px;
+  padding:3px 10px; line-height:1.15; box-shadow:0 2px 0 #000; }
+.hd-s{ font-size:22px; }
+.hd-t{ display:flex; flex-direction:column; }
+.hd-t b{ font-size:14.5px; white-space:nowrap; }
+.hd-t small{ font-size:11px; color:#5b4a00; white-space:nowrap; font-weight:700; }
+.hud-sys{ display:flex; gap:4px; flex:none; }
+.hud-sys button{ background:var(--hud2); border:2px solid #000; border-radius:10px; color:#fff; font-size:16px; padding:5px 8px; cursor:pointer; font-family:inherit; }
+.hud-sys button:hover{ background:#363b5c; }
+.hud-sys small{ font-size:11px; margin-left:2px; color:var(--gold); font-weight:800; }
+
+/* —— 导航 + 主区域 */
+body.g2 #app{ position:relative; z-index:1; display:grid; grid-template-columns:96px minmax(0,1fr); max-width:1280px; margin:0 auto; }
+body.g2 #nav{ position:sticky; top:74px; align-self:start; display:flex; flex-direction:column; gap:9px; padding:14px 8px 14px 12px; }
+.nv{ position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 4px 7px; border:3px solid #000; border-radius:16px;
+  background:#fffdf5; box-shadow:0 3px 0 #000; cursor:pointer; font-family:inherit; color:#1d1b16; transition:transform .06s; }
+.nv:hover{ transform:translateY(-1px); }
+.nv-i{ font-size:25px; line-height:1; }
+.nv-t{ font-size:12.5px; font-weight:800; }
+.nv.on{ background:var(--gold); transform:translateY(2px); box-shadow:0 1px 0 #000; }
+.nv.lk{ background:#e8e6de; color:#8a8676; border-style:dashed; box-shadow:none; }
+.nv.lk .nv-i{ filter:grayscale(1); opacity:.75; font-size:20px; }
+.nb{ position:absolute; top:-8px; right:-8px; min-width:21px; height:21px; padding:0 5px; border-radius:99px; background:#e8455f; color:#fff;
+  font-size:11.5px; font-weight:900; display:grid; place-items:center; border:2px solid #000; }
+.nb.new{ background:#22a74b; font-size:9.5px; letter-spacing:.5px; animation:newpulse 1.4s ease-in-out infinite; }
+@keyframes newpulse{ 50%{ transform:scale(1.15); } }
+body.g2 main#screen{ display:block; padding:14px 16px 20px 6px; max-width:none; margin:0; min-width:0; }
+.scr{ animation:scrin .22s ease-out; }
+.scr[hidden]{ display:none; }
+@keyframes scrin{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+body.g2 .card{ margin-bottom:14px; border-radius:20px; }
+body.g2 .card h3{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; }
+body.g2 .card h3 .btn{ margin-left:auto; }
+.attrs.one{ grid-template-columns:1fr; margin-top:4px; max-width:50%; }
+@media (max-width:500px){ .attrs.one{ max-width:none; } }
+
+/* —— 本季：场景 */
+.scene{ position:relative; overflow:hidden; border:3px solid #000; border-radius:22px; box-shadow:0 4px 0 #000; margin-bottom:14px;
+  background:linear-gradient(180deg, var(--sky1), var(--sky2)); }
+.sc-head{ position:relative; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:12px 16px 0; }
+.sc-era{ font-size:23px; font-weight:900; letter-spacing:1px; text-shadow:0 2px 0 #fff; }
+.sc-when{ font-weight:800; background:#fff; border:2px solid #000; border-radius:99px; padding:2px 10px; font-size:14px; }
+.sc-when small{ color:#666; }
+.sc-tip{ flex-basis:100%; color:#38352c; font-size:13px; }
+.sc-stage{ position:relative; z-index:2; display:flex; align-items:flex-end; gap:18px; padding:2px 22px 0; min-height:100px; }
+.sc-house{ font-size:80px; line-height:1; filter:drop-shadow(0 3px 0 rgba(0,0,0,.22)); }
+.sc-fam{ display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; padding-bottom:2px; }
+.mem{ display:flex; flex-direction:column; align-items:center; cursor:default; }
+.mem b{ font-size:42px; line-height:1.05; }
+.mem.mk b{ font-size:31px; }
+.mem.more b{ font-size:18px; font-weight:900; background:#fff; border:2px solid #000; border-radius:50%; width:40px; height:40px; display:grid; place-items:center; margin-bottom:2px; }
+.mem small{ font-size:11px; background:#fff; border:1.5px solid #000; border-radius:99px; padding:0 7px; margin-top:2px; white-space:nowrap; color:#1d1b16; }
+.mem.me small{ background:var(--gold); font-weight:800; }
+.sc-extra{ margin-left:auto; font-size:34px; padding-bottom:4px; }
+.sc-ground{ position:relative; z-index:1; height:14px; background:var(--ground); border-top:3px solid var(--gtop); margin-top:-3px; }
+.sc-chips{ position:relative; z-index:2; display:flex; flex-wrap:wrap; gap:6px; padding:6px 14px 14px; background:var(--ground); }
+.sc-chips span{ background:#fff; border:2px solid #000; border-radius:99px; padding:2px 10px; font-size:13px; font-weight:700; }
+.sc-prog{ position:absolute; left:0; right:0; bottom:0; height:5px; background:rgba(0,0,0,.1); z-index:3; }
+.sc-prog i{ display:block; height:100%; background:#1f2235; opacity:.55; }
+.sc-deco{ position:absolute; inset:0; z-index:1; pointer-events:none; }
+.sc-deco i{ position:absolute; font-style:normal; font-size:20px; opacity:.8; animation:drift 9s ease-in-out infinite; }
+.sc-deco i:nth-child(1){ left:48%; top:10%; } .sc-deco i:nth-child(2){ left:64%; top:34%; animation-delay:-3s; }
+.sc-deco i:nth-child(3){ left:79%; top:12%; animation-delay:-6s; } .sc-deco i:nth-child(4){ left:90%; top:44%; animation-delay:-2s; }
+.sc-deco i:nth-child(5){ left:57%; top:56%; animation-delay:-5s; }
+body.g2[data-season="1"] .sc-deco i{ color:#fff; text-shadow:0 0 2px #8fb3d6; font-size:18px; }
+.sc-deco i.sun{ left:auto; right:22px; top:12px; font-size:46px; animation:spin 40s linear infinite; }
+@keyframes drift{ 0%,100%{ transform:translate(0,-6px) rotate(0); } 50%{ transform:translate(-12px,8px) rotate(25deg); } }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+/* —— 本季：任务 + 行情牌 */
+#brief{ display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:0 14px; align-items:start; }
+#brief .quests{ grid-row:span 2; }
+@media (max-width:1000px){ #brief{ grid-template-columns:minmax(0,1fr); } #brief .quests{ grid-row:auto; } }
+.btn.ghost{ background:#fffbe6; }
+body.g2 .todo li{ background:#fffdf6; border:2px solid #000; border-radius:14px; box-shadow:0 2px 0 #000; padding:8px 10px; margin:9px 0; }
+body.g2 .todo .ti{ width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#fff3c2; border:2px solid #000; flex:none; font-size:19px; }
+body.g2 .todo .btn{ flex:none; }
+.ticker{ background:#151824; color:#e9f2e9; border:3px solid #000; border-radius:20px; box-shadow:0 4px 0 #000; padding:12px; margin-bottom:14px; }
+.tk-h{ font-weight:900; font-size:15px; margin-bottom:8px; color:var(--gold); letter-spacing:.5px; }
+.tk-h small{ color:#9aa3b5; }
+.ticker .ind-grid{ grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); }
+.ticker .ind{ background:#1f2433; border:1.5px solid #39415a; color:#e9f2e9; border-radius:12px; }
+.ticker .ind-l{ color:#9aa3b5; }
+.ticker .ind-v{ font-family:"SF Mono", Menlo, Consolas, monospace; font-size:19px; color:#fff; }
+.ticker .pos{ color:#4fe07c; } .ticker .neg{ color:#ff6d80; }
+.ticker .rules{ margin-top:10px; }
+.ticker .rules span{ background:#242a3b; color:#cfd6e4; border:1px solid #3a4257; }
+.ticker .rules .off{ background:#3b2432; color:#f1c6d0; }
+.ticker .brief-inv{ background:#1f2433; color:#dfe7df; }
+
+/* —— 各页的大按钮（求职市场、教育、恋爱……） */
+.tiles{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px; margin-bottom:14px; }
+.tile{ display:flex; align-items:center; gap:11px; text-align:left; padding:12px 14px; border:3px solid #000; border-radius:18px; background:#fff;
+  box-shadow:0 4px 0 #000; cursor:pointer; font-family:inherit; color:inherit; transition:transform .08s, box-shadow .08s; }
+.tile:hover{ transform:translateY(-2px); box-shadow:0 6px 0 #000; }
+.tile:active{ transform:translateY(2px); box-shadow:0 2px 0 #000; }
+.tl-i{ font-size:29px; width:52px; height:52px; display:grid; place-items:center; background:#fff3c2; border:2px solid #000; border-radius:15px; flex:none; }
+.tl-t{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.tl-t b{ font-size:16px; }
+.tl-t small{ font-size:12.5px; color:#555; line-height:1.4; }
+.tile.hot{ background:#fff6d1; }
+.tile.hot .tl-i{ background:var(--gold); animation:newpulse 1.4s ease-in-out infinite; }
+
+/* —— 财富页 */
+.money-sum{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:8px; margin-bottom:12px; }
+.ms{ border:2px solid #000; border-radius:14px; padding:8px 10px; background:#fffdf6; display:flex; flex-direction:column; gap:2px; font-family:inherit; text-align:left; color:inherit; }
+.ms b{ font-size:18px; font-variant-numeric:tabular-nums; }
+.ms small{ font-size:11.5px; color:#555; }
+.ms.big{ background:linear-gradient(180deg,#e2f7e7,#fff); cursor:pointer; box-shadow:0 3px 0 #000; grid-column:span 2; }
+.ms.big b{ font-size:24px; color:#1a6e33; }
+.ms.neg b{ color:#d33; }
+.ms.big.neg{ background:linear-gradient(180deg,#ffe6eb,#fff); }
+@media (max-width:500px){ .money-sum{ grid-template-columns:1fr 1fr; } .ms.big{ grid-column:span 2; } .ms b{ font-size:16px; } }
+
+/* —— 家庭页 */
+.pcard{ display:flex; gap:12px; align-items:flex-start; border:2px solid #000; border-radius:16px; padding:10px 12px; background:#fff5f8; }
+.pc-ava{ font-size:46px; line-height:1; }
+.pc-t{ flex:1; min-width:0; line-height:1.5; }
+.pc-m{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; }
+.pc-m .meter{ flex:1; }
+.kids-row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.kid-b{ display:flex; flex-direction:column; align-items:center; border:2px solid #000; border-radius:14px; padding:6px 12px; background:#fbfff4; font-weight:700; font-size:13px; }
+.kid-b b{ font-size:30px; line-height:1.1; }
+.kid-b small{ font-size:11px; }
+.kid-b.away{ opacity:.6; }
+button.kid-b{ font-family:inherit; color:inherit; cursor:pointer; box-shadow:0 2px 0 #000; background:#fff5f8; }
+button.kid-b:hover{ transform:translateY(-1px); }
+
+/* —— 底部：一百年的进度 + 结束本季 */
+body.g2 footer#bottom{ position:fixed; left:0; right:0; bottom:0; z-index:11; display:flex; align-items:center; gap:16px; justify-content:space-between; flex-wrap:nowrap;
+  padding:9px 16px; background:var(--hud); border-top:3px solid #000; box-shadow:0 -3px 0 rgba(0,0,0,.18); }
+.cy{ flex:1; display:flex; align-items:center; gap:10px; color:#d6d0ba; font-size:12px; min-width:0; max-width:760px; }
+.cy-y{ font-weight:800; }
+.cy-bar{ position:relative; flex:1; height:12px; background:#11131f; border:2px solid #000; border-radius:99px; }
+.cy-bar > i{ position:absolute; left:0; top:0; bottom:0; border-radius:99px; background:linear-gradient(90deg,#ffd23f,#ff9f1c); }
+.cy-tk{ position:absolute; top:-6px; width:3px; height:20px; background:#fff; border-radius:2px; opacity:.8; }
+.cy-me{ position:absolute; top:50%; transform:translate(-50%,-55%); font-size:24px; line-height:1; filter:drop-shadow(0 2px 0 #000); }
+.acts{ display:flex; gap:10px; align-items:center; flex:none; }
+.btn.ff{ background:#353a5c; color:#fff; }
+.btn.endq{ display:flex; flex-direction:column; align-items:center; line-height:1.15; padding:7px 24px; }
+.btn.endq span{ font-size:18px; }
+.btn.endq small{ font-size:11px; font-weight:700; color:#5b4a00; }
+.btn.endq.pulse{ animation:endpulse 1.6s ease-in-out infinite; }
+@keyframes endpulse{ 50%{ box-shadow:0 3px 0 #000, 0 0 0 7px rgba(255,210,63,.55); } }
+
+/* —— 窗口、事件卡、新玩法卡 */
+body.g2 .modal{ z-index:30; background:rgba(18,20,32,.6); }
+body.g2 .modal-body{ position:relative; border-radius:24px; }
+body.g2 .modal.wide .modal-body{ max-width:980px; }
+body.g2 .modal.report .modal-body{ max-width:920px; }
+.mx{ position:sticky; top:0; float:right; margin:-10px -10px 0 10px; width:38px; height:38px; border-radius:50%; border:3px solid #000; background:#fff;
+  font-size:16px; font-weight:900; cursor:pointer; box-shadow:0 2px 0 #000; z-index:3; font-family:inherit; }
+.mx:hover{ background:#ffe0e6; }
+body.g2 .jobs2 > h2{ background:var(--gold); border:3px solid #000; border-radius:14px; padding:8px 14px; box-shadow:0 3px 0 #000; margin:0 0 12px; }
+.ev.news{ background:#fbf6e8; margin:-22px; padding:22px; border-radius:22px; }
+.np-mast{ text-align:center; border-bottom:4px double #1d1b16; padding-bottom:6px; margin-bottom:10px; }
+.np-mast b{ display:block; font-size:32px; letter-spacing:10px; font-family:"Songti SC","STSong","SimSun",serif; }
+.np-mast small{ font-size:11px; letter-spacing:1.5px; color:#555; }
+.ev.news h2{ font-size:27px; font-family:"Songti SC","STSong","SimSun",serif; font-weight:900; line-height:1.3; }
+.ev.news .ev-text{ font-family:"Songti SC","STSong","SimSun",serif; font-size:16.5px; }
+.ev.news .ev-icon{ display:inline-block; font-size:52px; border:2px solid #1d1b16; background:#efe6cc; padding:6px 18px; margin:2px 0 6px; filter:sepia(.3); }
+.ev.happen .ev-icon{ animation:pop .35s ease-out; }
+.ev-tag.tut{ background:#bfe3ff; }
+.ev.unlock .ev-icon{ animation:unlockpop .6s ease-out; }
+@keyframes unlockpop{ 0%{ transform:scale(.3) rotate(-20deg); opacity:0; } 60%{ transform:scale(1.25) rotate(8deg); opacity:1; } 100%{ transform:none; } }
+.tut-go{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; }
+.pick2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0; }
+.pick-col{ border:2px solid #000; border-radius:14px; padding:8px 12px; background:#fffdf6; }
+.pick-col h4{ margin:2px 0 4px; font-size:15px; }
+.pick-col .help{ padding-left:18px; margin:4px 0; }
+.pick-col small{ color:#555; line-height:1.5; }
+@media (max-width:640px){ .pick2{ grid-template-columns:1fr; } }
+.coach{ background:#e8f4ff; border:2px dashed #2f7de1; border-radius:12px; padding:8px 11px; margin:8px 0; line-height:1.65; font-size:14px; }
+
+/* —— 季度结算 */
+.rs-head{ display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+.rs-s{ font-size:46px; line-height:1; }
+.rs-k{ font-size:12px; font-weight:900; color:#888; letter-spacing:3px; }
+.rs-head h2{ margin:0; }
+.rs-tiles{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:8px 0 10px; }
+.rs-tile{ border:3px solid #000; border-radius:14px; padding:8px 10px; background:#fff; box-shadow:0 3px 0 #000; display:flex; flex-direction:column; gap:1px; min-width:0; animation:pop .3s ease-out both; }
+.rs-tile:nth-child(2){ animation-delay:.06s; } .rs-tile:nth-child(3){ animation-delay:.12s; } .rs-tile:nth-child(4){ animation-delay:.18s; }
+.rs-tile b{ font-size:21px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rs-tile small{ font-size:11.5px; color:#555; }
+.rs-tile.up{ background:#e3f8e8; } .rs-tile.up b{ color:#1a6e33; }
+.rs-tile.dn{ background:#ffe6eb; } .rs-tile.dn b{ color:#b3263f; }
+.rs-cols{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+.rs-year{ background:var(--soft); border-radius:14px; padding:2px 12px 8px; margin-top:12px; }
+@media (max-width:720px){ .rs-tiles{ grid-template-columns:1fr 1fr; } .rs-cols{ grid-template-columns:minmax(0,1fr); } }
+
+/* —— 开局：创建角色 */
+body.g2 .modal.start .modal-body{ max-width:1000px; background:#fffdf6; }
+.st-hero{ display:flex; align-items:center; gap:12px; justify-content:center; }
+.st-hero .logo{ font-size:54px; }
+.st-hero h1{ margin:0; font-size:34px; letter-spacing:6px; text-align:left; }
+.st-hero .sub{ margin:2px 0 0; text-align:left; }
+.st-cont{ display:block; width:100%; margin:12px 0 4px; }
+.st-grid{ display:grid; grid-template-columns:290px minmax(0,1fr); gap:18px; text-align:left; margin-top:12px; }
+.st-card{ position:sticky; top:0; align-self:start; border:3px solid #000; border-radius:22px; background:linear-gradient(180deg,#f2e2b9,#fff8e4); box-shadow:0 4px 0 #000; padding:14px; text-align:center; }
+.st-tag{ font-weight:900; font-size:12px; letter-spacing:3px; color:#7a5b16; }
+.st-ava{ position:relative; width:112px; height:112px; margin:8px auto 6px; border-radius:50%; border:4px solid #000; background:radial-gradient(circle at 35% 30%, #fff, #ffd23f); display:grid; place-items:center; font-size:66px; }
+.st-ava span{ position:absolute; right:-8px; bottom:-4px; font-size:26px; background:#fff; border:3px solid #000; border-radius:50%; width:46px; height:46px; display:grid; place-items:center; }
+.st-name{ font-size:23px; font-weight:900; }
+.st-meta{ font-size:13px; color:#555; line-height:1.6; margin-bottom:8px; }
+.st-sub{ font-weight:800; margin:8px 0 4px; text-align:left; }
+.st-opts h3{ margin:14px 0 8px; }
+.st-opts .seg{ justify-content:flex-start; }
+/* 性别说明放在男女按钮右边；两段说明叠在同一格里，切换时高度不变，下面的内容不会跳 */
+.st-gender{ display:flex; gap:14px; align-items:flex-start; }
+.st-gender .seg{ flex:none; margin:2px 0 0; }
+.st-gnote{ flex:1 1 auto; min-width:0; display:grid; }
+.st-gnote p{ grid-area:1/1; margin:0; line-height:1.55; }
+.st-gnote p.off{ visibility:hidden; }
+.start .attrs.innate .ab i{ transition:width .35s ease-out; }
+@media (max-width:520px){ .st-gender{ flex-direction:column; gap:6px; } }
+@media (max-width:780px){ .st-grid{ grid-template-columns:minmax(0,1fr); } .st-card{ position:static; } }
+
+/* —— 飘字 */
+#fx{ position:fixed; inset:0; pointer-events:none; z-index:60; }
+.flt{ position:fixed; transform:translateX(-50%); font-weight:900; font-size:15px; padding:2px 9px; border-radius:99px; border:2px solid #000; white-space:nowrap;
+  animation:floatdn 1.5s ease-out forwards; }
+.flt.up{ background:#c9f0d3; color:#145c2c; }
+.flt.dn{ background:#ffd6de; color:#8a1830; }
+@keyframes floatdn{ 0%{ opacity:0; transform:translate(-50%,-6px) scale(.8); } 15%{ opacity:1; transform:translate(-50%,4px) scale(1.08); } 100%{ opacity:0; transform:translate(-50%,34px) scale(1); } }
+body.g2 #toast{ bottom:96px; z-index:70; }
+
+/* —— 手机：状态栏两行，导航到底部 */
+@media (max-width:760px){
+  body.g2{ padding-bottom:146px; }
+  body.g2 #top{ flex-wrap:wrap; gap:5px 6px; padding:6px 8px; }
+  .hud-who{ order:1; flex:1 1 auto; gap:6px; }
+  .ava{ width:34px; height:34px; font-size:20px; border-width:2px; }
+  .who-t b{ font-size:14px; }
+  .who-t small{ font-size:10.5px; max-width:8em; }
+  .who-t small:last-child{ display:none; }
+  .hud-money{ order:2; padding:2px 8px; }
+  .hud-money b{ font-size:15px; }
+  .hud-money small:last-child{ display:none; }
+  .hud-date{ order:3; padding:2px 7px; gap:4px; }
+  .hd-s{ font-size:16px; }
+  .hd-t b{ font-size:12.5px; }
+  .hd-t small{ font-size:10px; }
+  .hud-bars{ order:4; flex:1 1 230px; gap:4px; min-width:0; }
+  .hud-sys{ order:5; gap:3px; }
+  .hud-sys button{ padding:3px 5px; font-size:13px; border-width:1.5px; }
+  .hud-sys small{ display:none; }
+  .hb{ min-width:0; padding:3px 5px; gap:3px; border-radius:10px; }
+  .hb-l{ font-size:10px; }
+  .hb-l b{ font-size:11.5px; }
+  .hb-l b small{ display:none; }
+  .hb-i{ font-size:13px; }
+  body.g2 #app{ grid-template-columns:minmax(0,1fr); }
+  body.g2 #nav{ position:fixed; left:0; right:0; top:auto; bottom:70px; z-index:11; flex-direction:row; gap:4px; padding:6px 6px 7px; background:var(--hud); border-top:2px solid #000; }
+  .nv{ flex:1 1 0; padding:4px 1px 3px; border-width:2px; border-radius:12px; box-shadow:0 2px 0 #000; min-width:0; }
+  .nv-i{ font-size:19px; } .nv-t{ font-size:10.5px; }
+  .nb{ top:-6px; right:-4px; min-width:17px; height:17px; font-size:10px; }
+  body.g2 main#screen{ padding:10px 10px 16px; }
+  .cy{ display:none; }
+  body.g2 footer#bottom{ justify-content:flex-end; padding:8px 10px; }
+  .btn.endq{ padding:6px 16px; }
+  .sc-house{ font-size:58px; }
+  .mem b{ font-size:32px; } .mem.mk b{ font-size:24px; } .mem.more b{ font-size:14px; width:30px; height:30px; }
+  .sc-era{ font-size:19px; }
+  .sc-stage{ gap:10px; padding:2px 12px 0; min-height:80px; }
+  .sc-extra{ font-size:24px; }
+  .tiles{ grid-template-columns:minmax(0,1fr); }
+  body.g2 #toast{ bottom:150px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   一屏页面：电脑上整个游戏固定在一屏里，页面不用滚动；内容多的页分成子页，
+   长列表用"左边列表 + 右边详情"，长的说明收进 ⓘ（手机上照常往下滚）
+   ═══════════════════════════════════════════════════════════════ */
+@media (min-width:761px){
+  body.g2{ height:100vh; height:100dvh; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:0; }
+  body.g2 #top{ position:relative; flex:none; padding:5px 14px; }
+  body.g2 #top .ava{ width:40px; height:40px; font-size:23px; }
+  body.g2 #app{ flex:1 1 auto; min-height:0; width:100%; grid-template-rows:minmax(0,1fr); }
+  body.g2 #nav{ position:static; top:auto; align-self:stretch; padding:10px 8px 10px 12px; gap:8px; }
+  body.g2 .nv{ padding:7px 4px 6px; }
+  body.g2 main#screen{ height:100%; min-height:0; box-sizing:border-box; padding:10px 14px 12px 6px; overflow:hidden; }
+  body.g2 .scr{ height:100%; min-height:0; overflow:auto; }
+  body.g2 footer#bottom{ position:relative; left:auto; right:auto; bottom:auto; flex:none; padding:6px 14px; }
+  body.g2 .btn.endq{ padding:5px 22px; }
+  .pg{ height:100%; }
+  body.g2 .scr > #career, body.g2 .scr > #assets, body.g2 .scr > #life, body.g2 .scr > #fam, body.g2 .scr > #net{ height:100%; min-height:0; }
+}
+.pg{ display:flex; flex-direction:column; gap:10px; min-height:0; }
+.pgb{ flex:1 1 auto; min-height:0; display:grid; gap:12px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
+.pgb.c32{ grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
+.pgb.c23{ grid-template-columns:minmax(0,2fr) minmax(0,3fr); }
+.pgb.c12{ grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+.pgb.c3{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+.pgb.c1{ grid-template-columns:minmax(0,1fr); }
+.col{ display:flex; flex-direction:column; gap:12px; min-height:0; min-width:0; }
+.pn{ position:relative; display:flex; flex-direction:column; min-height:0; min-width:0; flex:0 1 auto; background:#fffdf6; border:3px solid #000;
+  border-radius:18px; box-shadow:0 4px 0 #000; padding:9px 12px; overflow:hidden; }
+.pn.grow{ flex:1 1 auto; }
+.pn.fill{ flex:1 1 0; }
+.pn > h3, .pn .pn-h{ margin:0 0 6px; font-size:15px; display:flex; align-items:center; gap:4px 7px; flex-wrap:wrap; line-height:1.3; }
+.pn > h3 small, .pn .pn-h small{ font-weight:600; color:#666; font-size:12px; }
+.pn h3 .ib, .pn .pn-h .ib{ margin-left:auto; }
+.pn-b{ flex:1 1 auto; min-height:0; overflow:auto; }
+.pn.dark{ background:#151824; color:#e9f2e9; }
+.pn.pink{ background:#fff5f8; }
+.pn.mint{ background:#f1fbf3; }
+.pn.sky{ background:#f1f7ff; }
+.pn.sun{ background:#fff8de; }
+
+/* 子页：像文件夹的标签 */
+.subnav{ display:flex; gap:7px; flex:none; flex-wrap:wrap; align-items:flex-end; }
+.subnav button{ position:relative; font-family:inherit; font-weight:800; font-size:14px; padding:6px 14px; border:3px solid #000; border-radius:14px;
+  background:#fffdf5; box-shadow:0 3px 0 #000; cursor:pointer; color:#1d1b16; }
+.subnav button:hover{ background:#fff4c9; }
+.subnav button.on{ background:var(--gold); transform:translateY(2px); box-shadow:0 1px 0 #000; }
+.subnav .nb{ top:-9px; right:-9px; }
+.subnav .sn-x{ margin-left:auto; display:flex; gap:6px; align-items:center; font-size:12.5px; font-weight:700; color:#333; }
+
+/* ⓘ：长的说明点一下才弹出来 */
+.ib{ display:inline-grid; place-items:center; width:21px; height:21px; border-radius:50%; border:2px solid #000; background:#fff; font-size:12px; font-weight:900;
+  font-style:italic; font-family:Georgia, serif; cursor:pointer; padding:0; color:#1d1b16; line-height:1; flex:none; vertical-align:middle; }
+.ib:hover{ background:var(--gold); }
+.ib-body{ text-align:left; font-size:14px; line-height:1.7; }
+.ib-body .hint{ font-size:14px; color:#333; }
+.ib-body hr{ border:none; border-top:2px dashed #ddd; margin:10px 0; }
+
+/* 列表 + 详情 */
+.lst{ display:flex; flex-direction:column; gap:5px; }
+.lst.two{ display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.li{ display:flex; align-items:center; gap:8px; width:100%; text-align:left; font-family:inherit; color:inherit; font-size:13.5px; padding:4px 9px;
+  border:2px solid #000; border-radius:12px; background:#fff; cursor:pointer; box-shadow:0 2px 0 #000; min-height:36px; box-sizing:border-box; }
+.li:hover{ background:#fff8dc; }
+.li.on{ background:#fff0b3; box-shadow:0 0 0 2px var(--gold), 0 2px 0 #000; }
+.li.off{ opacity:.62; border-style:dashed; box-shadow:none; }
+.li.neg .li-v{ color:#c62f45; }
+.li-i{ font-size:19px; flex:none; width:24px; text-align:center; }
+.li-t{ flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.22; }
+.li-t b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.li-t small{ color:#666; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.li-v{ flex:none; font-weight:800; font-variant-numeric:tabular-nums; text-align:right; font-size:13px; line-height:1.2; }
+.li-v small{ display:block; font-weight:600; color:#666; font-size:11px; }
+.li-g{ font-size:11.5px; font-weight:900; color:#7a6a3a; letter-spacing:1px; margin:4px 2px 0; display:flex; justify-content:space-between; }
+.li-g:first-child{ margin-top:0; }
+.pg .tiles{ grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:9px; margin:0; }
+.pg .tile{ padding:7px 10px; gap:9px; border-radius:15px; box-shadow:0 3px 0 #000; }
+.pg .tl-i{ font-size:22px; width:38px; height:38px; border-radius:11px; }
+.pg .tl-t{ gap:1px; }
+.pg .tl-t b{ font-size:14.5px; }
+.pg .tl-t small{ font-size:12px; line-height:1.35; }
+.lst.one{ gap:4px; }
+.lst.one .li{ min-height:30px; padding:3px 9px; }
+.lst.one .li-i{ font-size:17px; }
+.lst.one .li-t{ flex-direction:row; align-items:baseline; gap:7px; }
+.lst.one .li-t b{ flex:none; }
+.lst.one .li-t small{ flex:1 1 auto; min-width:0; }
+@media (min-width:761px){
+  .pn-b.fx{ display:flex; flex-direction:column; }
+  .pn-b.fx > *{ flex:none; }
+  .pn-b.fx > .hc-box{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .pn-b.fx .hc-box > *{ flex:none; }
+  .pn-b.fx .hc{ flex:1 1 0; min-height:96px; max-height:380px; }
+  .pn-b.fx .hc svg{ position:absolute; inset:0; width:100%; height:100%; }
+}
+@media (max-width:760px){
+  .pn-b.fx .hc{ height:190px; }
+  .pn-b.fx .hc svg{ position:absolute; inset:0; width:100%; height:100%; }
+}
+.mini-m{ display:block; width:54px; height:6px; border-radius:99px; background:#eceee0; overflow:hidden; border:1px solid #c9cfb4; margin-top:3px; }
+.mini-m i{ display:block; height:100%; background:var(--green); }
+
+/* 页面里的东西都紧凑一点 */
+.pg p{ margin:4px 0; font-size:13px; line-height:1.5; }
+.pg h3{ font-size:15px; margin:8px 0 5px; }
+.pg h4{ font-size:13.5px; margin:8px 0 4px; }
+.pg .pn > h3:first-child, .pg .pn > .pn-h:first-child{ margin-top:0; }
+.pg .hint{ font-size:12px; margin:4px 0; line-height:1.5; }
+.pg .jr-info{ font-size:12.5px; margin:3px 0; line-height:1.45; }
+.pg .tbl{ font-size:12.5px; margin:4px 0; width:100%; }
+.pg .tbl td, .pg .tbl th{ padding:3px 6px; }
+.pg .btn.small{ padding:4px 9px; font-size:12.5px; }
+.pg .opt-row{ margin:5px 0; gap:5px; }
+.pg .stars{ font-size:12.5px; margin:4px 0; gap:1px 12px; }
+.pg .factors{ font-size:12px; margin:4px 0; gap:4px; }
+.pg .factors span{ padding:1px 7px; }
+.pg .attrs{ gap:3px 14px; }
+.pg .attr{ font-size:12.5px; }
+.pg .org-card, .pg .cand{ margin:0; border:none; padding:0; background:none; }
+.pg .org-card.on, .pg .org-card.locked{ background:none; }
+.pg .app{ margin:4px 0; padding:6px 9px; font-size:12.5px; line-height:1.55; }
+.pg .note{ font-size:12.5px; margin:4px 0; padding:6px 9px; }
+.pg .living{ margin:4px 0 0; font-size:12.5px; line-height:1.5; padding:6px 9px; }
+.pg .living > div{ margin:2px 0; }
+.pg .tbar{ margin:4px 0 3px; }
+.pg .tleg{ font-size:11.5px; }
+.pg .macro-strip{ margin:0; }
+.pg .tbl.roles td small, .pg .tbl.chan td small{ font-size:11.5px; line-height:1.35; display:inline-block; }
+.pg .tbl.roles .btn.small{ margin-top:3px; }
+.pg .cand-head{ margin-bottom:4px; }
+.pg ul.help{ margin:4px 0; padding-left:18px; font-size:12.5px; line-height:1.5; }
+.pg ul.help li{ margin:2px 0; }
+.mt{ display:flex; gap:5px; margin:0 0 6px; flex-wrap:wrap; }
+.mt button{ font-family:inherit; font-size:12px; font-weight:800; padding:3px 10px; border:2px solid #000; border-radius:99px; background:#fff; cursor:pointer; }
+.mt button.on{ background:#1d1b16; color:#fff; }
+.empty{ display:grid; place-items:center; text-align:center; color:#666; font-size:13px; padding:20px 10px; line-height:1.6; }
+.empty b{ display:block; font-size:34px; margin-bottom:4px; }
+.kv{ display:grid; grid-template-columns:auto 1fr; gap:2px 10px; font-size:12.5px; line-height:1.45; margin:4px 0; }
+.kv > b{ color:#555; font-weight:700; white-space:nowrap; }
+.sp-head{ display:flex; gap:10px; align-items:center; }
+.sp-ava{ width:54px; height:54px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:32px; border:3px solid #000;
+  background:radial-gradient(circle at 35% 30%, #fff, #ffc2d4); }
+.big-v{ font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; }
+
+/* 本季：场景在左上，任务在左下，行情和财富在右边 */
+@media (min-width:761px){
+  .scr[data-tab="home"]{ overflow:hidden; }
+  .home-g{ height:100%; display:grid; gap:12px; grid-template-columns:minmax(0,3fr) minmax(0,2fr); grid-template-rows:minmax(0,1fr); }
+  .home-g .scene{ margin:0; flex:none; }
+  .home-g #quests{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .home-g #quests .quests{ flex:1 1 auto; min-height:0; margin:0; display:flex; flex-direction:column; overflow:hidden; }
+  .home-g #quests .todo{ flex:1 1 auto; min-height:0; overflow:auto; }
+  .home-g #brief{ display:flex; flex-direction:column; gap:12px; min-height:0; }
+  .home-g #brief .ticker, .home-g #brief .card{ margin:0; }
+  .home-g #brief .card{ flex:1 1 auto; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+}
+.home-g .quests h3{ margin:0 0 4px; }
+body.g2 .home-g .todo li{ margin:6px 0; padding:5px 9px; font-size:13px; line-height:1.45; }
+body.g2 .home-g .todo .ti{ width:32px; height:32px; font-size:17px; }
+
+/* 资产页：上面一排小计，下面左边资产、右边详情 */
+.msum{ display:flex; gap:8px; flex:none; flex-wrap:wrap; }
+.msum .ms{ flex:1 1 130px; padding:4px 10px; flex-direction:row; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 8px; }
+.msum .ms b{ font-size:16px; }
+.msum .ms.big{ flex:1.6 1 190px; }
+.msum .ms.big b{ font-size:20px; }
+.ad-top{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.ad-top .big-v{ font-size:22px; }
+.ad-rate{ display:flex; flex-wrap:wrap; gap:5px; margin:5px 0; }
+.ad-rate span{ background:#f3f1e4; border:1.5px solid #d9d3b6; border-radius:10px; padding:2px 8px; font-size:12.5px; }
+.ad-rate span b{ font-variant-numeric:tabular-nums; }
+.ad-ctl{ display:flex; flex-wrap:wrap; gap:5px; align-items:center; margin:6px 0 2px; padding:7px 8px; border:2px solid #000; border-radius:12px; background:#fffbe9; }
+.ad-ctl input{ width:110px; padding:5px 8px; border:2px solid var(--ink); border-radius:10px; font-size:14px; font-family:inherit; }
+.ad-desc{ font-size:12.5px; color:#444; line-height:1.5; margin:3px 0; }
+.ad-lock{ border:2px dashed #b7b09a; border-radius:12px; padding:8px 10px; font-size:12.5px; color:#555; background:#faf8ef; margin:6px 0; line-height:1.55; }
+.ad-lock b{ color:#333; }
+.pg .asset{ margin:0; padding:0; border:none; background:none; box-shadow:none; }
+.pg .asset .a-ctl{ margin-top:6px; }
+.pg .prop{ font-size:12.5px; }
+
+/* 历史曲线 */
+.hc{ position:relative; margin:4px 0 2px; }
+.hc svg{ display:block; width:100%; height:auto; overflow:visible; }
+.hc .gl{ stroke:#e6e2d2; stroke-width:1; }
+.hc .ax{ fill:#777; font-size:10.5px; font-family:inherit; }
+.hc .s0{ fill:none; stroke:#2f6fd6; stroke-width:2; stroke-linejoin:round; }
+.hc .s1{ fill:none; stroke:#d9730d; stroke-width:2; stroke-linejoin:round; }
+.hc .z{ stroke:#999; stroke-width:1; stroke-dasharray:3 3; }
+.hc .xh{ stroke:#1d1b16; stroke-width:1; }
+.hc .dot0{ fill:#2f6fd6; stroke:#fff; stroke-width:2; } .hc .dot1{ fill:#d9730d; stroke:#fff; stroke-width:2; }
+.hc-tip{ position:absolute; pointer-events:none; background:#1d1b16; color:#fff; font-size:11.5px; line-height:1.45; padding:4px 8px; border-radius:8px;
+  white-space:nowrap; transform:translate(-50%, -110%); display:none; z-index:3; }
+.hc-leg{ display:flex; gap:12px; font-size:11.5px; color:#444; flex-wrap:wrap; }
+.hc-leg i{ display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:3px; margin-right:4px; }
+.hc-leg .l0{ background:#2f6fd6; } .hc-leg .l1{ background:#d9730d; }
+.hc-stats{ display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:#333; margin-top:3px; }
+.hc-stats b{ font-variant-numeric:tabular-nums; }
+
+/* 时间安排（直接在生活页里调） */
+.tsl{ display:grid; grid-template-columns:8.5em minmax(0,1fr) 3.4em; gap:6px 10px; align-items:center; font-size:13px; }
+.tsl input[type=range]{ width:100%; accent-color:#2f6fd6; }
+.tsl .tv{ font-weight:900; text-align:right; font-variant-numeric:tabular-nums; }
+.tsl small{ grid-column:2 / 4; color:#666; font-size:11.5px; margin-top:-4px; line-height:1.35; }
+.tsl select{ font-family:inherit; font-size:13px; padding:3px 6px; border:2px solid #000; border-radius:8px; max-width:100%; }
+
+/* 手机：照常往下滚，栏目一列排 */
+@media (max-width:760px){
+  .pgb, .pgb.c32, .pgb.c23, .pgb.c12, .pgb.c3{ grid-template-columns:minmax(0,1fr); }
+  .pn{ overflow:visible; }
+  .pn-b{ overflow:visible; }
+  .subnav button{ font-size:13px; padding:5px 10px; }
+  .lst.two{ grid-template-columns:1fr; }
+  .home-g{ display:block; }
+  .home-g .scene{ margin-bottom:12px; }
+}
+
+.lv-short > div > small{ display:none; }
+.lv-short > div{ margin:3px 0; }
+
+/* 介绍卡里的名词解释 */
+.terms{ background:#f4f8ff; border:2px solid #c5d4ee; border-radius:12px; padding:6px 11px; margin:8px 0; }
+.terms-h{ font-weight:900; font-size:13px; color:#2b4a7d; }
+.terms ul.help{ margin:3px 0 1px; }
+.terms ul.help li{ margin:3px 0; }
+
+/* 电脑上：卡片一屏放不下时（fitModal 加上 cols）做成宽的两栏 */
+@media (min-width:761px){
+  body.g2 .modal.cols .modal-body{ max-width:1060px; padding:16px 22px; }
+  body.g2 .modal.cols .ev-icon{ font-size:38px; margin:2px 0 0; }
+  body.g2 .modal.cols h2{ margin:2px 0 8px; }
+  body.g2 .modal.cols .ev-text{ column-count:2; column-gap:26px; font-size:14.5px; line-height:1.65; }
+  body.g2 .modal.cols .ev-text > *{ break-inside:avoid; }
+  body.g2 .modal.cols .ev-text > :first-child{ margin-top:0; }
+  body.g2 .modal.cols .ev-text p{ margin:0 0 9px; }
+  body.g2 .modal.cols .terms{ margin:0 0 9px; }
+  body.g2 .modal.cols .tut-go{ margin-top:8px; }
+}
+
 </style>
 </head>
-<body>
+<body class="g2" data-season="1" data-era="roar" data-tab="home">
+  <div id="sky" aria-hidden="true"></div>
   <header id="top"></header>
-  <main>
-    <section class="card" id="brief"></section>
-    <section class="card" id="assets"></section>
-    <section class="card" id="life"></section>
-  </main>
+  <div id="app">
+    <nav id="nav" aria-label="页面"></nav>
+    <main id="screen">
+      <section class="scr" data-tab="home"><div class="home-g"><div class="col"><div id="scene"></div><div id="quests"></div></div><div id="brief"></div></div></section>
+      <section class="scr" data-tab="career" hidden><div id="career"></div></section>
+      <section class="scr" data-tab="money" hidden><div id="assets"></div></section>
+      <section class="scr" data-tab="me" hidden><div id="life"></div></section>
+      <section class="scr" data-tab="family" hidden><div id="fam"></div></section>
+      <section class="scr" data-tab="net" hidden><div id="net"></div></section>
+    </main>
+  </div>
   <footer id="bottom"></footer>
 
   <div class="modal" id="modal"><div class="modal-body" id="modal-body"></div></div>
   <div id="toast"></div>
+  <div id="fx" aria-hidden="true"></div>
 
   <script>
 // 1924–1950 年度数据（教学用近似值）
@@ -2993,9 +3557,10 @@ function sellHouse(i){
 }
 
 // ═════════ 投资方式逐步解锁 ═════════
+// 节奏：第 2 季讲储蓄，第 3 季讲时间，第 4 季国债，第 5 季股票，第 6 季恋爱（财商高的人国债、股票各早一季）
 const UNLOCKS = [
-  { k:'bonds',  when:()=> qi(S.year, S.q) >= qi(1925, 3) || S.a.fin >= 40 },
-  { k:'stocks', when:()=> qi(S.year, S.q) >= qi(1926, 1) || S.a.fin >= 45 },
+  { k:'bonds',  when:()=> qi(S.year, S.q) >= qi(1925, 4) || (S.a.fin >= 40 && qi(S.year, S.q) >= 1) },
+  { k:'stocks', when:()=> qi(S.year, S.q) >= qi(1926, 1) || (S.a.fin >= 45 && qi(S.year, S.q) >= 2) },
   { k:'home',   when:()=> S.age >= 21 || S.married || S.cash + S.savings > S.housePx * 0.5 },
   { k:'rental', when:()=> S.unlocked.home && (qi(S.year, S.q) >= qi(1927, 1) || S.a.fin >= 50) },
   { k:'margin', when:()=> S.unlocked.stocks && qi(S.year, S.q) >= qi(1927, 2) },
@@ -3003,13 +3568,24 @@ const UNLOCKS = [
   { k:'gold',   when:()=> S.year >= 1975 },
   { k:'mayday', when:()=> qi(S.year, S.q) >= qi(1975, 2) && S.unlocked.stocks, info:true },
   { k:'index',  when:()=> qi(S.year, S.q) >= qi(1976, 3) && S.unlocked.stocks, info:true },
-  { k:'dating', when:()=> qi(S.year, S.q) >= qi(START_YEAR, 2) || S.gen > 0, life:true },
+  { k:'dating', when:()=> qi(S.year, S.q) >= qi(START_YEAR + 1, 2) || S.gen > 0, life:true },
   { k:'family', when:()=> S.married, life:true },
   { k:'draft',  when:()=> S.gender === 'M' && !!draftPeriod(S.year, S.q), life:true },
 ];
+// 新的投资方式：开局第一季不出现，头五年每季最多出现一种（一次只学一样）；人生阶段和市场新闻不受限制
 function checkUnlocks(){
-  const out = [];
-  for (const u of UNLOCKS) if (!S.unlocked[u.k] && u.when()){ S.unlocked[u.k] = true; out.push(u.k); }
+  const out = [], t = qi(S.year, S.q);
+  let inv = 0;
+  for (const u of UNLOCKS){
+    if (S.unlocked[u.k] || !u.when()) continue;
+    // 开局的头几年（第一代，1930 年以前）新的投资方式一季最多出一个，第一季一个都不出；之后完全按历史
+    if (!u.life && !u.info && S.gen === 0 && t < qi(START_YEAR + 5, 1)){
+      if (t === 0) continue;
+      if (inv >= 1) continue;
+      inv++;
+    }
+    S.unlocked[u.k] = true; out.push(u.k);
+  }
   return out;
 }
 // 截至目前的历史统计（不剧透未来）
@@ -3579,7 +4155,7 @@ function breakUp(){
 function meetQuarter(important, notes){
   const D_ = S.dating;
   D_.pool = D_.pool.filter(c => nowQ() - c.metQ < 4);            // 一年没联系，就淡了
-  if (S.married || S.mil || S.age < 16 || !D_.looking) return;
+  if (S.married || S.mil || S.age < 16 || !D_.looking || !S.unlocked.dating) return;   // 恋爱这一项出现以前不认识新的人
   const order = CH_ORDER.map(ch => [ch, RNG()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   let met = 0;
   for (const ch of order){
@@ -7774,7 +8350,15 @@ function toast(m){ const t = $('#toast'); t.innerHTML = m; t.classList.add('show
 let modalKind = null;
 function openModal(html, cls = '', kind = null){
   const m = $('#modal'); m.className = 'modal show ' + cls; modalKind = kind;
-  $('#modal-body').innerHTML = html; $('#modal-body').scrollTop = 0;
+  const x = kind && typeof PANEL_KINDS !== 'undefined' && PANEL_KINDS.has(kind) ? '<button class="mx" onclick="closeModal()" title="关闭（Esc）" aria-label="关闭">✕</button>' : '';
+  $('#modal-body').innerHTML = x + html; $('#modal-body').scrollTop = 0;
+  fitModal();
+}
+// 电脑上，卡片（事件、介绍）一屏放不下时改成宽的两栏，不用往下滑
+function fitModal(){
+  if (typeof window === 'undefined' || !window.matchMedia || !window.matchMedia('(min-width:761px)').matches) return;
+  const m = $('#modal'), b = $('#modal-body');
+  if (m && b && m.classList && m.classList.contains('event') && b.scrollHeight > b.clientHeight + 2) m.classList.add('cols');
 }
 function closeModal(){ $('#modal').className = 'modal'; modalKind = null; }
 // 重画同一个弹窗时保留滚动位置
@@ -7797,80 +8381,96 @@ const GENDER_NOTE = {
   M: '1920–50 年代，大多数家庭只靠丈夫一份收入。1940–1973 年有征兵：二战、朝鲜战争、越南战争期间，适龄男性随时可能接到入伍通知；读大学、结婚生子、某些职业可以缓召，规则随年代变化。',
   F: '你会经历真实的历史规则：很多学区、银行和办公室有"婚姻禁令"（结婚就得辞职）；工程、金融、法律等职业几十年里几乎不招女性；同一岗位工资也低一截；1975 年以前申请贷款时收入常被打折。二战期间工厂向女性敞开大门，1960–70 年代的几部法律逐步改变了这一切。',
 };
-function innBar(label, v, tip){ return `<div class="attr" title="${esc(tip)}"><span class="al">${label}</span><span class="ab"><i style="width:${clamp(v, 0, 100)}%"></i></span><span class="av">${Math.round(v)}</span></div>`; }
+function innBar(label, v, tip, id){ return `<div class="attr" title="${esc(tip)}"><span class="al">${label}</span><span class="ab"><i${id ? ` id="${id}-b"` : ''} style="width:${clamp(v, 0, 100)}%"></i></span><span class="av"${id ? ` id="${id}-v"` : ''}>${Math.round(v)}</span></div>`; }
+const INN_KEYS = ['math', 'looks', 'body'];
+// 重新投胎：只换三条天赋，画面其余部分原地不动（以前整页重画、跳回顶部，看起来像在抖）
+function rerollInnate(){
+  START.innate = rollInnate(null);
+  INN_KEYS.forEach(k => { const v = START.innate[k], b = document.getElementById(`inn-${k}-b`), n = document.getElementById(`inn-${k}-v`); if (b) b.style.width = clamp(v, 0, 100) + '%'; if (n) n.textContent = Math.round(v); });
+}
 function showStart(){
   const saved = load();
   const hasSave = saved && saved.v === 2 && saved.year;
   if (!START.innate) START.innate = rollInnate(null);
   const names = NAMES[1907][START.gender];
   if (!START.custom && !names.includes(START.name)) START.name = names[0];
-  const inn = START.innate;
-  openModal(`<div class="start">
-    <div class="logo">🇺🇸📈</div>
-    <h1>美国百年 · 季度版</h1>
-    <h2 class="sub">1925–2025：一个家族、四百个季度的经济史</h2>
-    <p class="left">你生于 1907 年，1925 年 1 月刚满 18 岁。每个季度（❄️冬 🌸春 ☀️夏 🍂秋）你都可以花<b>精力</b>做决定：找工作、读书、安排时间、存钱和投资。投资方式会随着历史一步步出现。你会恋爱、结婚、生孩子；你选定的孩子 18 岁那年夏天接手家业（没有孩子的话，65 岁时交给侄子或侄女）。</p>
-    ${hasSave ? `<button class="btn primary big" id="cont">▶ 继续：${esc(saved.name)}，${saved.year > END_YEAR ? '一百年已结束' : qName(saved.year, saved.q)}</button>` : ''}
-    <h3>① 性别</h3>
-    <div class="seg">${['M', 'F'].map(g => `<button class="chip big ${START.gender === g ? 'on' : ''}" data-g="${g}">${g === 'M' ? '👨 男' : '👩 女'}</button>`).join('')}</div>
-    <p class="hint left">${GENDER_NOTE[START.gender]}</p>
-    <h3>② 出身</h3>
-    <div class="bgs">${Object.entries(BACKGROUNDS).map(([k, b]) => `<button class="btn job ${START.bg === k ? 'sel' : ''}" data-bg="${k}"><span class="jicon">${b.icon}</span><b>${b.name}</b><br><small>${b.desc}</small><br>
-      <small>💵 ${money(b.cash)}${b.savings ? ' + 存款 ' + money(b.savings) : ''} · 🎓 ${EDU_NAMES[b.edu]} · 读大学时父母出 ${Math.round(b.college * 100)}% 学费</small></button>`).join('')}</div>
-    <h3>③ 名字</h3>
-    <div class="seg">${names.map(n => `<button class="chip ${START.name === n && !START.custom ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}
-      <input id="nm" class="nm" maxlength="10" placeholder="或者自己取名" value="${START.custom ? esc(START.name) : ''}"></div>
-    <h3>④ 天赋 <small>遗传而来；0–100 = 在同龄人中的百分位</small></h3>
-    <div class="attrs innate">
-      ${innBar('🧮 数理天赋', inn.math, '影响学数理、编程、金融等技能的速度，也影响起始数理能力')}
-      ${innBar('✨ 颜值', inn.looks, '外貌在前 30% 左右的人收入约高 5%，后 10% 左右约低 5–10%（Hamermesh & Biddle 1994）')}
-      ${innBar('💪 体质', inn.body, '影响健康，健康决定每季的精力上限')}
+  const inn = START.innate, B0 = BACKGROUNDS[START.bg];
+  const html = `<div class="start">
+    <div class="st-hero"><div class="logo">🇺🇸</div><div><h1>美国百年</h1><p class="sub">1925–2025 · 一个家族、四百个季度的经济史</p></div></div>
+    ${hasSave ? `<button class="btn primary big st-cont" id="cont">▶ 继续：${esc(saved.name)}，${saved.year > END_YEAR ? '一百年已结束' : qName(saved.year, saved.q)}</button>` : ''}
+    <div class="st-grid">
+      <div class="st-card">
+        <div class="st-tag">🪪 角色</div>
+        <div class="st-ava">${START.gender === 'F' ? '👩' : '👨'}<span>${B0.icon}</span></div>
+        <div class="st-name" id="st-name">${esc(START.name || names[0])}</div>
+        <div class="st-meta">生于 1907 年 · 1925 年 1 月刚满 18 岁<br>${B0.name} · 💵 ${money(B0.cash + B0.savings)} · 🎓 ${EDU_NAMES[B0.edu]}</div>
+        <div class="st-sub">天赋 <small>遗传而来；0–100 = 在同龄人中的百分位</small></div>
+        <div class="attrs innate">
+          ${innBar('🧮 数理天赋', inn.math, '影响学数理、编程、金融等技能的速度，也影响起始数理能力', 'inn-math')}
+          ${innBar('✨ 颜值', inn.looks, '外貌在前 30% 左右的人收入约高 5%，后 10% 左右约低 5–10%（Hamermesh & Biddle 1994）', 'inn-looks')}
+          ${innBar('💪 体质', inn.body, '影响健康，健康决定每季的精力上限', 'inn-body')}
+        </div>
+        <button class="btn small" id="reroll">🎲 重新投胎</button>
+        <p class="hint">下一代的天赋一半来自父母、一半随机。</p>
+      </div>
+      <div class="st-opts">
+        <p class="left">每个季度（❄️冬 🌸春 ☀️夏 🍂秋）花<b>精力</b>做决定：工作、读书、存钱、投资、恋爱、成家。你选定的孩子 18 岁那年接手家业（没有孩子的话，65 岁时交给侄子或侄女），一直玩到 2025 年。</p>
+        <h3>① 性别</h3>
+        <div class="st-gender"><div class="seg">${['M', 'F'].map(g => `<button class="chip big ${START.gender === g ? 'on' : ''}" data-g="${g}">${g === 'M' ? '👨 男' : '👩 女'}</button>`).join('')}</div>
+          <div class="st-gnote">${['M', 'F'].map(g => `<p class="hint left${START.gender === g ? '' : ' off'}">${GENDER_NOTE[g]}</p>`).join('')}</div></div>
+        <h3>② 出身</h3>
+        <div class="bgs">${Object.entries(BACKGROUNDS).map(([k, b]) => `<button class="btn job ${START.bg === k ? 'sel' : ''}" data-bg="${k}"><span class="jicon">${b.icon}</span><b>${b.name}</b><br><small>${b.desc}</small><br>
+          <small>💵 ${money(b.cash)}${b.savings ? ' + 存款 ' + money(b.savings) : ''} · 🎓 ${EDU_NAMES[b.edu]} · 读大学时父母出 ${Math.round(b.college * 100)}% 学费</small></button>`).join('')}</div>
+        <h3>③ 名字</h3>
+        <div class="seg">${names.map(n => `<button class="chip ${START.name === n && !START.custom ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}
+          <input id="nm" class="nm" maxlength="10" placeholder="或者自己取名" value="${START.custom ? esc(START.name) : ''}"></div>
+      </div>
     </div>
-    <p class="hint">下一代的天赋一半来自父母、一半随机。</p>
-    <button class="btn" id="reroll">🎲 重新投胎</button>
     <div class="startgo"><button class="btn primary big" id="go">${hasSave ? (START.confirm ? '⚠️ 再点一次：覆盖旧存档并开始' : '开始新的人生（会覆盖上面的存档）') : '开始人生 ▶'}</button></div>
     <p class="hint">经典版（按年）的存档是分开保存的，不受影响。</p>
-  </div>`, 'start', 'start');
+  </div>`;
+  // 在开局画面里换性别、出身、名字：重画后留在原来的滚动位置
+  if (modalKind === 'start') reopen(() => openModal(html, 'start', 'start')); else openModal(html, 'start', 'start');
   $$('[data-g]').forEach(b => b.onclick = () => { START.gender = b.dataset.g; if (!START.custom) START.name = null; START.confirm = false; showStart(); });
   $$('[data-bg]').forEach(b => b.onclick = () => { START.bg = b.dataset.bg; START.confirm = false; showStart(); });
   $$('[data-n]').forEach(b => b.onclick = () => { START.name = b.dataset.n; START.custom = false; showStart(); });
-  $('#nm').oninput = e => { const v = e.target.value.trim(); START.custom = !!v; START.name = v || null; };
-  $('#reroll').onclick = () => { START.innate = rollInnate(null); showStart(); };
+  $('#nm').oninput = e => { const v = e.target.value.trim(); START.custom = !!v; START.name = v || null; const n = document.getElementById('st-name'); if (n) n.textContent = v || names[0]; };
+  $('#reroll').onclick = rerollInnate;
   $('#go').onclick = () => { if (hasSave && !START.confirm){ START.confirm = true; return showStart(); } beginNew(); };
   if ($('#cont')) $('#cont').onclick = () => resume(saved);
 }
 function beginNew(){
   const name = (START.name || '').trim() || NAMES[1907][START.gender][0];
   startGame({ gender:START.gender, bg:START.bg, name, innate:START.innate });
+  S.tut = { seen:{}, fresh:{} };
   START.innate = null; START.confirm = false;
+  TAB = 'home'; hudReset();
   render();
   showWelcome(() => startQuarter());
 }
 function resume(saved){
   S = saved;
   S.flags = S.flags || {};
+  TAB = 'home'; hudReset();
+  const news = typeof tutResume === 'function' && tutResume();      // 旧存档第一次用新界面打开
   if (S.year > END_YEAR){ render(); return showEnd(); }
-  if (S.stage === 'pending') return startQuarter();
+  if (S.stage === 'pending'){ if (!news) return startQuarter(); render(); return showUiNews(() => startQuarter()); }
   closeModal(); render();
+  if (news) showUiNews(() => { closeModal(); render(); });
 }
 function showWelcome(next){
   const B = BACKGROUNDS[S.bg];
-  openModal(`<div class="ev">
+  openModal(`<div class="ev welcome">
     <div class="ev-tag">1925 年冬 · 欢迎</div>
-    <div class="ev-icon">${S.gender === 'F' ? '👩' : '👨'}</div>
+    <div class="ev-icon">${avatarOf(S.gender, S.age)}</div>
     <h2>${esc(S.name)}，18 岁</h2>
     <div class="ev-text">
       <p>${B.desc}</p>
       <ul class="help">
-        <li>🗓️ <b>每回合是一个季度</b>：❄️冬（1–3 月）、🌸春（4–6 月）、☀️夏（7–9 月）、🍂秋（10–12 月）。季度结束时，工资、开销、利息和股价涨跌一起结算。</li>
-        <li>⚡ <b>精力</b>：每季约 100 点，做事要花精力（投简历 8、面试 10、交易 5……）。加班、失业的焦虑、欠债都会提前吃掉一部分精力。精力不够也能透支，但会伤身体。</li>
-        <li>⏰ <b>时间</b>：每周清醒时间 112 小时。工作、上课、家务是固定的，剩下的分给自学、社交、运动和休息。</li>
-        <li>📊 <b>能力</b>：0–100 = 你在同龄人中的百分位。找工作时看能力、经验、学历和人脉，结果是一个概率，不是保证。</li>
-        <li>💰 现在你只有<b>现金</b>和<b>银行储蓄</b>。国债、股票、房子……会随着历史和你的财商一步步出现，每出现一种都会先给你讲清楚。</li>
-        <li>📰 每季开始先看左上角的<b>本季简报</b>：上一季的经济数据和你的待办事项。这一季股市会怎样，要等季度结束才知道。</li>
-        <li>🛒 <b>消费</b>：吃穿住行、娱乐、旅行、慈善……每一项都可以选节省、普通、讲究或奢侈，旁边写着同时代普通家庭花多少。花得多更快乐、更健康，但存下的钱就少了。</li>
-        <li>🕯️ <b>寿命</b>：按真实的历史生命表，每年都有一定的死亡风险（1925 年的 18 岁男性活到 65 岁的概率约六成）。保持健康能降低风险；早逝的话，家产由信托代管到继承人成年。</li>
-        <li>💞 <b>恋爱和家庭</b>：从第二个季度起，你会在家人介绍、朋友、同学、同事、教会、舞厅等地方认识人。结婚后，家务、带孩子和理财可以分工；你亲手养大的孩子会在 18 岁那年接班。${S.gender === 'M' ? '1940–1973 年还有征兵。' : ''}</li>
+        <li>🗓️ <b>一回合 = 一个季度</b>：❄️冬 🌸春 ☀️夏 🍂秋。做完决定，点右下角的 <b>结束本季 ▶</b>，工资、开销、利息、股价一起结算。</li>
+        <li>⚡ <b>精力</b>：每季约 100 点。投简历、面试、报名读书、买卖资产都要花精力；用完了就等下一季。</li>
+        <li>🎯 <b>目标</b>：让这个家族一百年后过得尽可能好。结局按财富（35%）、幸福（20%）、家庭（20%）、能力（15%）、声誉（10%）打分。</li>
+        <li>🌱 新的玩法会一项一项出现：储蓄、时间和能力、国债、股票、恋爱、买房……每出现一项，都会先弹一张卡讲清楚。</li>
       </ul>
     </div>
     <button class="btn primary" id="ev-next">开始第一个季度 ▶</button></div>`, 'event');
@@ -7886,10 +8486,13 @@ function afterBegin(br){
   const q = [];
   if (br.important && br.important.length) q.push(next => showNotice(br.important, next));
   (br.events || []).forEach(e => q.push(next => showEventCard(e, next)));
-  (br.unlocks || []).forEach(k => q.push(next => showUnlock(k, next)));
+  (br.unlocks || []).forEach(k => { if (typeof tutUnlocked === 'function') tutUnlocked(k); q.push(next => showUnlock(k, next)); });
   q.push(next => showCards(next));                 // 等你做决定的事：求婚、婚礼、取名、产后安排、入伍通知
+  // 新玩法的介绍卡：每季最多两张（新的投资方式也算）
+  if (typeof tutDue === 'function') tutDue((br.unlocks || []).filter(k => !isInfoUnlock(k)).length).forEach(k => q.push(next => showTut(k, next)));
+  TAB = 'home';
   render();
-  runQueue(q, render);
+  runQueue(q, () => { render(); if (typeof tutGo === 'function') tutGo(); });
 }
 const cardsThen = () => showCards(() => { closeModal(); render(); });
 function endTurn(){
@@ -7942,9 +8545,10 @@ function showNotice(list, next){
 function showEventCard(e, next){
   const effectMsg = e.effect ? e.effect(S) : '';
   const choices = (e.choices || []).filter(c => !c.cond || c.cond(S));
-  const tag = `${e.year} 年${SEASON[evQ(e)]} · ${e.phase === 'pre' ? '新闻' : '这一季发生了……'}`;
-  openModal(`<div class="ev">
-    <div class="ev-tag ${e.phase}">${tag}</div>
+  const news = e.phase === 'pre';
+  const tag = `${e.year} 年${SEASON[evQ(e)]} · ${news ? '新闻' : '这一季发生了……'}`;
+  openModal(`<div class="ev ${news ? 'news' : 'happen'}">
+    ${news ? `<div class="np-mast"><b>美国时报</b><small>THE AMERICAN TIMES · ${e.year} 年${SEASON[evQ(e)]}（${QMONTH[evQ(e)]}）</small></div>` : `<div class="ev-tag ${e.phase}">${tag}</div>`}
     <div class="ev-icon">${e.icon}</div>
     <h2>${e.title}</h2>
     <p class="ev-text">${evText(e)}</p>
@@ -7975,15 +8579,29 @@ function histLine(kind){
   if (!h || h.yrs < 1) return '';
   return `<p>📊 <b>游戏开始以来</b>（${h.yrs.toFixed(h.yrs < 3 ? 1 : 0)} 年）：年化 ${pct(h.ann)}，扣除通胀 ${pct(h.real)}；最差的一季 ${pct(h.worst)}（${h.wq}），最好的一季 ${pct(h.best)}（${h.bq}）；从高点算的最大跌幅 ${pct(h.mdd)}。</p>`;
 }
+// 介绍卡里的"名词解释"：每个新词第一次出现时就讲清楚，尽量用 $1,000 的例子
+function termsBox(items){ return `<div class="terms"><div class="terms-h">📖 这些词是什么意思</div><ul class="help">${items.map(([t, d]) => `<li><b>${t}</b>：${d}</li>`).join('')}</ul></div>`; }
+const per1k = r => '$' + fmt(Math.round(r * 10));   // r 是百分数：$1,000 放一年多出（或要付）多少
 const UNLOCK_TEXT = {
   bonds: () => ({ icon:'📜', title:'美国国债', html:`
     <p>把钱借给联邦政府，每年拿固定利息，到期还本。现在长期国债的收益率约 <b>${bondYield(S.year).toFixed(1)}%</b>，银行储蓄是 ${savingsRate(S.year).toFixed(1)}%。</p>
+    ${termsBox([
+      ['国债', '借钱给联邦政府的借条。政府每年付利息，到期（长期国债一般 20 年左右）把本金还给你；不想等到期，可以随时按市场价卖给别人。'],
+      ['收益率', `按现在的价格买进、一直拿到期，每年平均能得到的回报比例。现在约 ${bondYield(S.year).toFixed(1)}%：$1,000 一年约得 ${per1k(bondYield(S.year))} 利息。`],
+      ['价格和利率反着走', '你手里的旧国债每年付 4%，后来新发的国债付 6%：没人愿意按原价买你的旧债，它的价格要跌到"买它也能赚到约 6%"为止。利率下降时反过来，旧债涨价。'],
+      ['季度回报', '= 这一季拿到的利息 + 国债价格的涨跌。']])}
     <p>⚠️ <b>债券价格和利率反着走</b>：市场利率上升时，你手里低利率的旧债券就不值钱了；利率下降时则会涨价。所以国债也会亏钱，只是通常比股票温和得多。</p>
     ${histLine('bonds')}
     <p>🧭 <b>什么时候用它</b>：想比存款多赚一点、又不想承受股市大起大落的钱。利率处在高位时买长期国债，等于把高利率锁定很多年。</p>
     <p>⚡ 每次买卖花 ${ECOST.trade} 点精力。国债不会像 1930 年代的银行那样倒闭。</p>` }),
   stocks: () => ({ icon:'📈', title:'股票（大盘股票组合）', html:`
     <p>买入一篮子大公司的股票，相当于今天的指数基金。回报 = <b>分红</b>（现在股息率约 ${divYield(S.year).toFixed(1)}%）+ <b>股价涨跌</b>。</p>
+    ${termsBox([
+      ['股票', '公司的一小份所有权。公司赚了钱，股东能分到利润，股价也可能上涨；公司经营不好，股价就跌。'],
+      ['大盘', '所有大公司股票的平均表现（比如标准普尔 500 指数）。游戏里的"股票"就是按大盘算的。'],
+      ['股息率', `公司每年分给股东的现金（叫股息，也叫分红）÷ 现在的股价。现在约 ${divYield(S.year).toFixed(1)}%：$1,000 的股票一年约分到 ${per1k(divYield(S.year))}。股价本身的涨跌通常比这大得多。`],
+      ['年化回报', '把很多年的总回报平均成"相当于每年涨多少"。年化 7% 大约 10 年翻一倍，但中间每一年都可能大涨或大跌。'],
+      ['佣金', `每买或卖一次付给券商（替你下单的经纪公司）的手续费。现在约 ${(commission(S.year, S.q) * 100).toFixed(1)}%：买 $1,000 的股票付约 $${Math.round(commission(S.year, S.q) * 1000)}，卖的时候再付一次。`]])}
     <p>📊 1871–1925 年，美国股票含分红的年化回报约 7%（Cowles 委员会与 Shiller 整理的数据），但经常一年就跌 20% 以上。</p>
     ${histLine('stocks')}
     <p>⚠️ <b>短期涨跌没人能预测</b>。你在这个游戏里会看到季度回报从 −40% 到 +90% 都出现过。每季简报只告诉你上一季发生了什么。</p>
@@ -7991,24 +8609,43 @@ const UNLOCK_TEXT = {
     <p>💸 现在每笔交易的佣金约 <b>${(commission(S.year, S.q) * 100).toFixed(1)}%</b>（1975 年以前是固定佣金制，买卖都很贵）。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   margin: () => ({ icon:'📞', title:'借钱买股票（保证金交易）', html:`
     <p>券商允许你用股票做抵押借钱，买更多股票。现在的规则：借款最多是你自己股票权益的 <b>${maxLeverage(S.year)} 倍</b>，借款年利率约 <b>${callRate(S.year).toFixed(1)}%</b>。</p>
+    ${termsBox([
+      ['权益', '股票市值减去借款，也就是真正属于你的那部分。自己出 $1,000、再借 $2,000，买了 $3,000 的股票：权益是 $1,000。'],
+      ['杠杆（几倍）', `借款最多是权益的 ${maxLeverage(S.year)} 倍。借得越多，股价涨跌对你本金的影响放大得越厉害。`],
+      ['借款年利率', `借 $1,000 一年要付约 ${per1k(callRate(S.year))} 利息，不管股票是涨是跌。`],
+      ['维持保证金 / 爆仓', `权益占持仓市值的比例一旦跌破 ${Math.round(maintMargin(S.year) * 100)}%，券商不等你同意就强制卖掉股票还债，这叫强制平仓，俗称爆仓。`]])}
     <p>⚠️ <b>追加保证金</b>：如果季度内的某个时刻，股价跌到让你的权益低于持仓市值的 <b>${Math.round(maintMargin(S.year) * 100)}%</b>，券商会在最低点强制卖光你的股票。</p>
     <p>例子：$1,000 本金借 $2,000，持仓 $3,000。股价跌 17%，持仓只剩 $2,500，还掉 $2,000 借款后权益 $500，只占 20%，触发强制平仓。你的 $1,000 一个季度里就只剩 $500，而且错过了之后的反弹。</p>
     <p>🧭 杠杆会把涨跌都放大。1929 年的崩盘里，很多人就是这样被迫在最低点卖光的。</p>` }),
   home: () => ({ icon:'🏡', title:'买房自住', html:`
     <p>一套普通住宅现在约 <b>${money(S.housePx)}</b>，首付 <b>${Math.round(downRatio(S.year) * 100)}%</b>。今年的房贷：${mortgageTerms(S.year).label}。</p>
+    ${(() => { const t = mortgageTerms(S.year), dp = Math.round(downRatio(S.year) * 100), r = t.rate * 100; return termsBox([
+      ['首付', `买房时自己先付的那部分。首付 ${dp}%：买 $10,000 的房子，自己先拿出 $${fmt(dp * 100)}，其余向银行借，这笔借款就是房贷。`],
+      ['房贷利率', `房贷一年的利息比例。现在 ${+r.toFixed(2)}%：借 $1,000 一年约付 ${per1k(r)} 利息。`],
+      t.type === 'balloon' ? ['气球贷', `平时只付利息，${t.years} 年到期时要一次还清全部本金，还不上就得找银行续贷。`] : ['分期还款', `每个季度还一部分本金加利息，${t.years} 年还清；前几年还的大多是利息，越往后本金占得越多。`]]); })()}
     ${S.year < 1935 ? '<p>⚠️ 1930 年代以前的房贷是<b>气球贷</b>：几年里只付利息，到期必须一次还清本金或者续贷。如果到期时银行自己缺钱、不肯续贷，房子就可能被收回。</p>' : ''}
     <p>💡 住自己的房子就<b>不用再交房租</b>（租房的话每年约 ${money(livingInfo().rentEq)}），改为付房贷；每年维护费约房价的 1%。房价长期大致跟着通胀走，但也会大起大落。</p>
     <p>🏦 银行最多按你收入的 ${loanMult(S.year)} 倍放贷${S.gender === 'F' && S.year < 1975 ? '，而且 1975 年以前通常只按一半计算女性的收入' : ''}。⚡ 买卖房子都要花 ${ECOST.house} 点精力。</p>` }),
   rental: () => ({ icon:'🏘️', title:'出租房（当房东）', html:`
     <p>买房出租：毛租金回报约 <b>${rentYield(S.year).toFixed(1)}%</b>，扣掉房产税和维修（约房价的 2%）后净回报约 <b>${(rentYield(S.year) - 2).toFixed(1)}%</b>，再加上房价本身的涨跌。</p>
+    ${termsBox([
+      ['毛租金回报', `一年的房租 ÷ 房价，还没扣任何开销。现在约 ${rentYield(S.year).toFixed(1)}%：$10,000 的房子一年约收 $${fmt(Math.round(rentYield(S.year) * 100))} 房租。`],
+      ['净回报', '扣掉房产税、保险和维修以后剩下的比例，这才是你实际拿到的。'],
+      ['空置', '房子没租出去的那段时间没有房租，房产税和贷款照样要付。']])}
     <p>⚠️ 经济萧条时会空置、收不上租；贷款买的出租房首付 ${Math.round(downRatioInvest(S.year) * 100)}%，利率比自住高一点。如果净租金回报低于贷款利率，每年都要倒贴，只能赌房价上涨。</p>
     <p>⚡ 买卖要花 ${ECOST.house} 点精力，还要付约 5% 的中介费。</p>` }),
   mmf: () => ({ icon:'🫙', title:'货币市场基金', html:`
     <p>1970 年代出现的新产品：把大家的钱集中起来买短期国债和大额存单，收益约等于短期利率（现在约 <b>${D[S.year].bill.toFixed(1)}%</b>）。</p>
+    ${termsBox([
+      ['短期利率', '借钱几个月的利率（比如 3 个月期的国库券）。联储加息、减息时，它最先跟着变。'],
+      ['收益', `基金扣掉一点管理费后分给你的利息。现在约 ${D[S.year].bill.toFixed(1)}%：$1,000 一年约得 ${per1k(D[S.year].bill)}，每季随短期利率变。`]])}
     <p>💡 为什么它会火：Q 条例给银行存款利率设了上限（现在储蓄只有 ${savingsRate(S.year).toFixed(1)}%），而通胀越来越高。货币基金不受这个上限限制，1970 年代末大量存款从银行搬了过去。</p>
     <p>⚠️ 它不是银行存款，没有存款保险（不过历史上几乎没有亏过）。</p>` }),
   gold: () => ({ icon:'🪙', title:'黄金', html:`
     <p>从 1975 年 1 月 1 日起，美国人可以重新合法持有黄金了（1933 年起被禁止了四十多年）。现在金价约 <b>$${fmt(goldQ(S.year, S.q))}/盎司</b>。1971 年以前是 $35。</p>
+    ${termsBox([
+      ['盎司', '黄金的重量单位，1 盎司约 31 克。'],
+      ['差价', '金店的买进价和卖出价差约 1%：买 $1,000 的金子，马上卖回去只能拿回约 $990。']])}
     <p>⚠️ 黄金<b>没有利息、没有分红</b>，回报完全靠价格涨跌，而金价波动非常大：1974 年底到 1976 年跌了快一半，1980 年又冲到 $850。通胀失控、人们不信任纸币时，它往往表现最好。</p>
     <p>💸 买卖时金店收约 1% 的差价。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   mayday: () => ({ icon:'📉', title:'"五月节"：佣金自由化', info:true, html:`
@@ -8022,12 +8659,14 @@ const UNLOCK_TEXT = {
 };
 function showUnlock(k, next){
   const u = UNLOCK_TEXT[k] ? UNLOCK_TEXT[k]() : { icon:'🔓', title:k, html:'' };
-  openModal(`<div class="ev unlock">
+  const tab = typeof UNLOCK_TAB !== 'undefined' ? UNLOCK_TAB[k] : null, T = tab && typeof TABS !== 'undefined' ? TABS.find(t => t.k === tab) : null;
+  openModal(`<div class="ev unlock ${u.life ? 'life' : u.info ? 'info' : 'inv'}">
     <div class="ev-tag new">${u.life ? '🌱 人生的新阶段' : u.info ? '📰 市场的变化' : '🔓 新的投资方式'}</div>
     <div class="ev-icon">${u.icon}</div>
     <h2>${u.title}</h2>
     <div class="ev-text">${u.html}</div>
-    <button class="btn primary" id="ev-next">知道了 ▶</button></div>`, 'event');
+    <div class="tut-go">${T && !u.info ? `<button class="btn" id="un-go">${T.icon} 去${T.name}页看看</button>` : ''}<button class="btn primary" id="ev-next">知道了 ▶</button></div></div>`, 'event');
+  if ($('#un-go')) $('#un-go').onclick = () => { TUT_GO = () => goTab(tab); render(); next(); };
   $('#ev-next').onclick = () => { render(); next(); };
 }
 
@@ -8035,26 +8674,41 @@ function showUnlock(k, next){
 function render(){
   if (!S) return;
   renderTop();
+  renderSky();
   if (S.year > END_YEAR){
-    $('#brief').innerHTML = `<h3>🎬 一百年结束了</h3><button class="btn primary" onclick="showEnd()">看结局</button> <button class="btn" onclick="showStart()">重新开始</button>`;
-    $('#life').innerHTML = ''; $('#assets').innerHTML = ''; $('#bottom').innerHTML = '';
+    TAB = 'home'; showScreens(); renderNav();
+    $('#brief').innerHTML = `<div class="card"><h3>🎬 一百年结束了</h3><button class="btn primary" onclick="showEnd()">看结局</button> <button class="btn" onclick="showStart()">重新开始</button></div>`;
+    for (const s of ['#scene', '#career', '#life', '#assets', '#fam', '#net', '#bottom']){ const el = $(s); if (el) el.innerHTML = ''; }
     save(); return;
   }
-  renderBrief(); renderLife(); renderAssets(); renderBottom();
+  showScreens(); renderNav();
+  renderScene(); renderBrief(); renderCareer(); renderLife(); renderAssets(); renderFam(); renderNet(); renderBottom();
   save();
+}
+// —— 顶部状态栏
+function hudBar(id, cls, icon, lbl, v, max, tip, fn){
+  const r = clamp(v / Math.max(1, max), 0, 1);
+  return `<button class="hb ${cls} ${r < 0.3 ? 'low' : ''}" id="${id}" onclick="${fn}" title="${esc(tip)}"><span class="hb-i">${icon}</span>
+    <span class="hb-t"><span class="hb-l">${lbl}<b>${Math.round(v)}${max !== 100 ? `<small>/${Math.round(max)}</small>` : ''}</b></span><span class="hb-bar"><i style="width:${(r * 100).toFixed(1)}%"></i></span></span></button>`;
 }
 function renderTop(){
   const end = S.year > END_YEAR, nw = netWorth();
   const e = Math.round(S.energy), mx = Math.max(1, S.energyMax);
+  const y = Math.min(S.year, END_YEAR), era = eraOf(y, end ? 4 : S.q);
+  const title = end ? '一百年结束了' : S.dead ? '已故' : curTitle();
   $('#top').innerHTML = `
-    <div class="pill year">${end ? '🎬 2025 年终' : `${SEASON_ICON[S.q]} ${S.year} 年${SEASON[S.q]} <small>${QMONTH[S.q]}</small>`}</div>
-    <div class="pill">${genLabel(S.gen)} · ${esc(S.name)} · ${S.age} 岁</div>
-    ${end ? '' : `<button class="pill btnpill energy ${e < 15 ? 'low' : ''}" onclick="showEnergy()" title="点击查看精力怎么算">⚡ ${e}/${mx}<span class="ebar"><i style="width:${clamp(e / mx * 100, 0, 100)}%"></i></span></button>`}
-    <button class="pill btnpill money" onclick="showWealth()" title="点击查看家族财富曲线">💰 ${money(nw)}</button>
-    <div class="pill real" title="扣除通胀后，相当于 1925 年的购买力">🧺 1925$ ${money(nw / S.cpiIdx)}</div>
-    <button class="pill btnpill" onclick="showResume()">📄 简历</button>
-    <button class="pill btnpill" onclick="showGlossary()">📘 ${S.concepts.length}</button>
-    <button class="pill btnpill" onclick="showHelp()">❓</button>`;
+    <button class="hud-who" onclick="goTab('me')" title="${esc(S.name)}：${S.gender === 'F' ? '女' : '男'}，生于 ${S.born}，${BACKGROUNDS[S.bg].name}出身">
+      <span class="ava">${avatarOf(S.gender, S.age)}</span>
+      <span class="who-t"><b>${esc(S.name)}</b><small>${genLabel(S.gen)} · ${S.age} 岁</small><small>${esc(title)}</small></span></button>
+    <div class="hud-bars">
+      ${hudBar('hud-hp', 'hp', '❤️', '健康', S.a.health, 100, '健康：决定每季精力的上限。运动提高它；过劳、休息太少和年龄会降低它。', "goTab('me')")}
+      ${hudBar('hud-md', 'md', '😊', '精神', S.a.mood, 100, '精神状态：压力和幸福感。休息太少、失业、负债会让它下降；太低会降低学习效率和精力。结局的"幸福"分就是它一辈子的平均。', "goTab('me')")}
+      ${end ? '' : hudBar('hud-en', 'en', '⚡', '精力', e, mx, '这一季还剩的精力。做事要花精力；每个季度开始时恢复。点一下看怎么算。', 'showEnergy()')}
+    </div>
+    <button class="hud-money ${nw < 0 ? 'neg' : ''}" onclick="showWealth()" title="点一下看家族财富曲线"><small>💰 净资产</small><b id="hud-nw">${money(nw)}</b><small title="扣除通胀后，相当于 1925 年的购买力">1925 年美元 ${money(nw / S.cpiIdx)}</small></button>
+    <div class="hud-date" title="${esc(era.name + '：' + era.tip)}"><span class="hd-s">${end ? '🎬' : SEASON_ICON[S.q]}</span><span class="hd-t"><b>${end ? '2025 年终' : `${S.year} 年${SEASON[S.q]}`}</b><small>${era.name}</small></span></div>
+    <div class="hud-sys"><button onclick="showGlossary()" title="知识图鉴：已解锁 ${S.concepts.length} 个知识点">📘<small>${S.concepts.length}</small></button><button onclick="showHelp()" title="怎么玩">❓</button><button onclick="showMenu()" title="菜单">☰</button></div>`;
+  hudAnim(nw, end ? 0 : S.energy);
 }
 function prevMarket(){
   const [py, pq] = prevQ(S.year, S.q);
@@ -8086,16 +8740,16 @@ function renderBrief(){
     [`🎓 学生贷款${loansOpen(Y) ? '' : '（还没有）'}`, loansOpen(Y), '1958 年起联邦政府提供学生贷款'],
   ].filter(Boolean);
   const todos = todoList();
-  $('#brief').innerHTML = `
-    <h3>📰 本季简报 <small>${sub}</small></h3>
-    <div class="ind-grid">${inds}${pm && typeof invBriefInds === 'function' ? invBriefInds(py, pq, ind) : ''}</div>
-    ${typeof invBriefLine === 'function' ? invBriefLine() : ''}
-    <div class="rules">${rules.map(([t, on, tip]) => `<span class="${on ? '' : 'off'}" title="${esc(tip)}">${t}</span>`).join('')}</div>
-    <h4 class="sec">✅ 这一季可以做的事</h4>
-    <ul class="todo">${todos.map(t => `<li><span class="ti">${t.icon}</span><span class="tt">${t.text}</span>${t.btn ? `<button class="btn small" onclick="${t.fn}">${t.btn}</button>` : ''}</li>`).join('')}</ul>
-    <div class="ecosts">⚡ 精力花费：交易 ${ECOST.trade} · 调整时间 ${ECOST.time} · 投简历 ${ECOST.apply} · 面试 ${ECOST.interview} · 报名读书 ${ECOST.enroll} · 买卖房子 ${ECOST.house} · 辞职/退学 ${ECOST.quit} · 约会 ${ECOST.date} · 求婚 ${ECOST.propose} · 家庭安排 ${ECOST.family}</div>
-    ${wcMiniHTML()}`;
-  wcMini();
+  const qh = `<div class="card quests"><h3>🎯 这一季可以做的事 <button class="btn small ghost" onclick="showEnergy()" title="每件事花多少精力">⚡ 精力还剩 ${Math.round(S.energy)}</button></h3>
+      <ul class="todo">${todos.map(t => `<li><span class="ti">${t.icon}</span><span class="tt">${t.text}</span>${t.btn ? `<button class="btn small" onclick="${t.fn}">${t.btn} ▸</button>` : ''}</li>`).join('')}</ul></div>`;
+  const qEl = $('#quests'); if (qEl) qEl.innerHTML = qh;
+  $('#brief').innerHTML = `${qEl ? '' : qh}
+    <div class="ticker"><div class="tk-h">📰 上季行情 <small>${sub}</small></div>
+      <div class="ind-grid">${inds}${pm && typeof invBriefInds === 'function' && S.unlocked.stocks ? invBriefInds(py, pq, ind) : ''}</div>
+      ${typeof invBriefLine === 'function' ? invBriefLine() : ''}
+      <div class="rules">${rules.map(([t, on, tip]) => `<span class="${on ? '' : 'off'}" title="${esc(tip)}">${t}</span>`).join('')}</div></div>
+    ${qi(S.year, S.q) > 0 ? `<div class="card">${wcMiniHTML()}</div>` : ''}`;
+  if (qi(S.year, S.q) > 0) wcMini();
 }
 function todoList(){
   const t = [], Y = S.year, liv = livingAnnual();
@@ -8121,11 +8775,11 @@ function todoList(){
   }
   if (sp && sp.sat < 45) t.push({ icon:'😟', text:`${esc(sp.name)}的满意度只有 ${Math.round(sp.sat)}，离婚的风险在上升。`, btn:'家庭', fn:'showFamily()' });
   if (S.family.preg) t.push({ icon:'🤰', text:`${S.family.preg.by === 'me' ? '你' : esc(sp ? sp.name : '')}怀孕了，大约 ${Math.max(1, 3 - S.family.preg.q) * 3} 个月后出生。` });
-  if (!S.flags.timeSet) t.push({ icon:'⏰', text:'安排每周的业余时间：自学能提高能力，社交积累人脉，运动保持健康。', btn:'时间安排', fn:'showTime()' });
+  if (!S.flags.timeSet && tutSeen('t_time')) t.push({ icon:'⏰', text:'安排每周的业余时间：自学能提高能力，社交积累人脉，运动保持健康。', btn:'时间安排', fn:'showTime()' });
   const spare = S.cash - liv / 4 - 50;
-  if (spare > 100){
+  if (spare > 100 && tutSeen('t_money')){
     const opts = ['savings', 'bonds', 'stocks'].filter(k => S.unlocked[k]).map(k => k === 'savings' ? `银行储蓄 ${savingsRate(Y).toFixed(1)}%` : k === 'bonds' ? `国债约 ${bondYield(Y).toFixed(1)}%` : '股票');
-    t.push({ icon:'💵', text:`现金 ${money(S.cash)} 没有利息。留够一个季度的开销（约 ${money(liv / 4)}），其余可以放进：${opts.join('、')}。`, btn:'看资产', fn:"document.getElementById('assets').scrollIntoView({behavior:'smooth'})" });
+    t.push({ icon:'💵', text:`现金 ${money(S.cash)} 没有利息。留够一个季度的开销（约 ${money(liv / 4)}），其余可以放进：${opts.join('、')}。`, btn:'去财富页', fn:"goTab('money')" });
   }
   if (S.debt > 1) t.push({ icon:'💸', text:`你欠了 ${money(S.debt)}，年息 ${Math.round(debtRate(Y) * 100)}%。有现金时会自动先还债。` });
   if (S.loan > 0){ const dd = marginCallDrop(); t.push({ icon:'📞', text:`你借了 ${money(S.loan)} 买股票。季度内只要跌 <b>${Math.abs(dd).toFixed(0)}%</b> 就会被强制平仓。` }); }
@@ -8133,7 +8787,7 @@ function todoList(){
   if (S.energy < 15) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −20，但每透支 5 点，健康 −1。` });
   if (typeof extraTodos === 'function') t.push(...extraTodos());
   if (typeof careerTodos === 'function') t.push(...careerTodos());
-  if (!t.length) t.push({ icon:'☕', text:'没有特别要处理的事。可以直接结束本季，或者用"快进"跳到有事发生的时候。' });
+  if (!t.length) t.push({ icon:'☕', text:`没有特别要处理的事。可以直接结束本季${tutSeen('t_ff') ? '，或者用"快进"跳到有事发生的时候' : ''}。`, idle:true });
   return t;
 }
 function attrRow(k, v, desc, delta){
@@ -8187,40 +8841,27 @@ function renderLife(){
     : li.kind === 'floor' ? (li.wealthC > li.other ? '工资收入只够最低生活水平（约等于官方贫困线），但家底带来的额外消费见下面' : '收入太低，只能维持最低生活（约当年平均工资的 35% × 家庭规模系数，约等于官方贫困线）')
     : `按同等收入家庭的典型消费估算：你家的储蓄率约 ${pc(li.s)}（这一年普通家庭约 ${pc(li.sTyp)}）${li.eq > 1.05 ? `；家庭规模系数 ${li.eq.toFixed(1)}（两个大人算 1.6，每个孩子 0.3–0.5）` : ''}`;
   const W = D[S.year].wage, unit = W * (li.eq || 1);
-  $('#life').innerHTML = `
-    <h3>👤 ${esc(S.name)} <small>${S.gender === 'F' ? '女' : '男'} · ${B.name} · 生于 ${S.born}</small></h3>
-    ${statusLine()}
-    <div class="life-row small">${sp} · ${housingTxt(li)}${rentals().length ? ` · 🏘️ 房东（${rentals().length} 套出租房）` : ''}</div>
-    ${kidTxt}
-    <div class="life-row small">🎓 ${EDU_NAMES[S.edu]}${credList().length ? ' · ' + credList().join('、') : ''}</div>
-    <div class="btnrow">
-      <button class="btn small" onclick="showJobs()">🔎 求职市场</button>
-      <button class="btn small" onclick="showEdu()">🎓 教育</button>
-      <button class="btn small" onclick="showTime()">⏰ 时间</button>
-      <button class="btn small" onclick="showResume()">📄 简历</button>
-      ${typeof showOrgs === 'function' && S.age >= 18 ? `<button class="btn small" onclick="showOrgs()">🤝 圈子</button>` : ''}
-      ${typeof showCircle === 'function' && S.age >= 18 ? `<button class="btn small" onclick="showCircle()">💎 人脉与地位</button>` : ''}
-      ${S.unlocked.dating && !S.married ? `<button class="btn small" onclick="showDating()">💞 恋爱${S.dating.pool.length ? `（${S.dating.pool.length}）` : ''}</button>` : ''}
-      ${S.married || kids.length || S.ex ? `<button class="btn small" onclick="showFamily()">🏠 家庭</button>` : ''}
-      ${S.gender === 'M' && (S.mil || S.flags.vet || S.unlocked.draft) ? `<button class="btn small" onclick="showDraft()">🪖 兵役</button>` : ''}
-      ${S.job ? `<button class="btn small warn" onclick="doQuit()">辞职 ⚡${ECOST.quit}</button>` : ''}
-    </div>
-    <h4 class="sec">📊 能力 <small>0–100 = 同龄人中的百分位，点一下看说明</small></h4>
-    <div class="attrs">${Object.keys(ATTRS).map(k => attrRow(k, S.a[k], ATTRS[k].desc)).join('')}</div>
-    <h4 class="sec">🛠️ 专业技能 <small>0 外行 · 50 有几年经验的普通从业者 · 80+ 行业高手</small></h4>
-    <div class="attrs">${fields.length ? fields.map(k => attrRow(k, S.sk[k], k === 'home' ? '家务育儿：做家务、带孩子会慢慢提高；越熟练，同样的家务花的时间越少，陪孩子的质量也越高' : '专业技能：靠工作、读书和自学积累；三年不用会慢慢生疏')).join('') : '<p class="hint">还没有任何专业技能。</p>'}</div>
-    <h4 class="sec">⏰ 每周时间 <small>清醒时间共 112 小时</small> <button class="btn small" onclick="showTime()">调整 ⚡${ECOST.time}</button></h4>
-    ${timeBar(tb)}
-    <div class="living">
-      ${li.rent > 0 ? `<div>🔑 房租约 <b>${money(li.rent)}</b>/年（每月 ${money(li.rent / 12)}） <small>${S.year} 年全美租房户的房租中位数约每月 ${money(medRent(S.year))}（人口普查局，含水电）。${S.married ? '' : '单身一般租小一点的房子。'}买了自住房就不用再交房租。</small></div>` : ''}
+  const livRows = `      ${li.rent > 0 ? `<div>🔑 房租约 <b>${money(li.rent)}</b>/年（每月 ${money(li.rent / 12)}） <small>${S.year} 年全美租房户的房租中位数约每月 ${money(medRent(S.year))}（人口普查局，含水电）。${S.married ? '' : '单身一般租小一点的房子。'}买了自住房就不用再交房租。</small></div>` : ''}
       ${li.housing === 'own' ? `<div>🏡 住自己的房子：<b>不交房租</b> <small>同样的房子租的话每年约 ${money(li.rentEq)}；房贷和维修费（每年约房价的 1%）在季度结算里单独列出。</small></div>` : ''}
       ${li.housing === 'farm' ? `<div>🌾 住在农场：雇主提供住处，不交房租</div>` : ''}
       <div>🍞 日常开支约 <b>${money(li.other)}</b>/年 <small>吃穿用行${li.housing === 'own' || li.housing === 'rent' || li.housing === 'farm' ? '，不含房租' : ''}。${livTxt}。开支会随收入提高。</small></div>
-      ${typeof spendLifeHTML === 'function' ? spendLifeHTML(li) : ''}
+      ${typeof spendLifeHTML === 'function' && (tutSeen('t_spend') || !li.cats) ? '<div class="lv-keep">' + spendLifeHTML(li) + '</div>' : ''}
       ${famItems.length ? `<div>👨‍👩‍👧 家庭的固定开支约 <b>${money(4 * fp.cost)}</b>/年 <small>${famItems.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}。这些先从收入里扣掉，剩下的才按同类家庭的习惯花和存。</small></div>` : ''}
       ${famIn.length ? `<div>📥 其他收入约 <b>${money(4 * fp.inc)}</b>/年 <small>${famIn.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}</small></div>` : ''}
-      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。你现在相当于家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%。（研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。）</small></div>` : ''}
-    </div>`;
+      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。你现在相当于家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%。（研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。）</small></div>` : ''}`;
+  if (SUB.me === 'time'){ $('#life').innerHTML = `<div class="pg">${meNav()}${timePage()}</div>`; return; }
+  $('#life').innerHTML = `<div class="pg">${meNav()}<div class="pgb c2"><div class="col">
+    <section class="pn"><h3>🧍 ${esc(S.name)} <small>${S.gender === 'F' ? '女' : '男'} · ${B.name} · 生于 ${S.born} · ${S.age} 岁</small></h3>
+    <div class="life-row small">${sp} · ${housingTxt(li)}${rentals().length ? ` · 🏘️ 房东（${rentals().length} 套出租房）` : ''}</div>
+    ${kidTxt}
+    <div class="life-row small">🎓 ${EDU_NAMES[S.edu]}${credList().length ? ' · ' + credList().join('、') : ''}</div></section>
+    <section class="pn grow"><h3>📊 能力 <small>0–100 = 同龄人中的百分位，点一下看说明；专业技能在 💼 事业页</small></h3>
+    <div class="attrs">${Object.keys(ATTRS).map(k => attrRow(k, S.a[k], ATTRS[k].desc)).join('')}</div>
+    ${fields.includes('home') ? `<div class="attrs one">${attrRow('home', S.sk.home, '家务育儿：做家务、带孩子会慢慢提高；越熟练，同样的家务花的时间越少，陪孩子的质量也越高')}</div>` : ''}</section>
+    <section class="pn"><h3>⏰ 每周时间 <small>清醒时间共 112 小时</small> <button class="btn small" onclick="goSub('me','time')">调整 ▸</button></h3>
+    ${timeBar(tb)}</section></div>
+    <div class="col"><section class="pn grow"><h3>🧾 开销和生活 <small>每一项怎么算，点 ⓘ</small> ${ib('living', '开销和生活：怎么算的', `<div class="living">${livRows}</div>`)}</h3>
+    <div class="pn-b"><div class="living lv-short">${livRows}</div></div></section></div></div></div>`;
 }
 function doQuit(){
   if (!S.job) return;
@@ -8260,72 +8901,26 @@ function arow(k, val, rate, btns){
     <div class="a-ctl">${amtInput(k)}<button class="chip" onclick="fillAmt('${k}', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('${k}', ${val})">全部持有</button>${btns}</div></div>`;
 }
 const LOCK_HINT = {
-  bonds:'1925 年夏，或财商达到 40', stocks:'1926 年冬，或财商达到 45', home:'21 岁、结婚，或攒够半套房的钱',
+  bonds:'1925 年秋（财商 40 以上可以早一些）', stocks:'1926 年冬（财商 45 以上可以早一些）', home:'21 岁、结婚，或攒够半套房的钱',
   rental:'能买房之后，1927 年起或财商达到 50', margin:'股票出现后，1927 年春', mmf:'1972 年（货币市场基金诞生）', gold:'1975 年（美国人重新可以合法持有黄金）',
 };
+// 远在以后的投资方式先不剧透：离出现还有三年以上的，只说还有几种
+const LOCK_YEAR = { mmf:1972, gold:1975 };
 const LOCK_NAME = { bonds:'📜 国债', stocks:'📈 股票', home:'🏡 买房自住', rental:'🏘️ 出租房', margin:'📞 借钱买股票', mmf:'🫙 货币市场基金', gold:'🪙 黄金' };
-function renderAssets(){
-  const Y = S.year, Q = S.q, U = S.unlocked, pm = prevMarket();
-  const sr = savingsRate(Y), by = bondYield(Y), dy = divYield(Y), c = commission(Y, Q);
-  const per1000 = r => `存 $1,000 一年约得 $${Math.round(r * 10)}`;
-  const capNote = (Y > 1950 && Y < 1986 && sr < D[Y].bill + 1.0) ? '（被 Q 条例封顶）' : '';
-  let h = `<h3>💼 资产 <small>点名称看说明 · 每次买卖 ⚡${ECOST.trade}</small></h3>
-    <div class="asset cash"><div class="a-name">💵 现金</div><div class="a-val">${money(S.cash)}</div>
-      <div class="rate">没有利息 · 工资结余自动进入这里 · 现金不够付开销时会自动动用存款、变卖资产，最后才借债</div></div>`;
-  const mi = mgrInfo();
-  if (mi) h += `<div class="note">💼 投资交给了${esc(mi.name)}：每年回报 = <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b>${mi.pro ? `（一年合同，到 ${START_YEAR + Math.floor((mi.locked.until - 1) / 4)} 年第 ${(mi.locked.until - 1) % 4 + 1} 季）` : `（不是承诺${mi.panic ? '；股市大跌时可能慌了卖在低点' : ''}）`}。每季结算时把储蓄、国债和股票重新配成这个比例，你在这里的买卖会被调整回去。 <button class="btn small" onclick="showFamily()">改</button></div>`;
-  else if (U.stocks && typeof stockEdge === 'function'){ const e = stockEdge(S.a.fin); h += `<div class="note">📈 你自己管钱：理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 <b class="${e >= 0 ? 'pos' : 'neg'}">${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(1)}%</b>（选股、选基金、买卖时机和交易成本${U.index ? '；有了指数基金，吃亏的部分减半' : ''}）。80 分才和大盘持平。</div>`; }
-  h += arow('savings', S.savings, `<b>年利率 ${sr.toFixed(1)}%</b>${capNote} · ${per1000(sr)}${Y < 1934 ? ' · ⚠️ 没有存款保险，银行可能倒闭' : ' · 🛡️ 有存款保险'}`,
-    `<button class="btn small" onclick="doTrade('savings','buy')">存入</button><button class="btn small" onclick="doTrade('savings','sell')">取出</button>`);
-  if (U.mmf) h += arow('mmf', S.mmf, `<b>收益约 ${D[Y].bill.toFixed(1)}%</b>（随短期利率浮动）· ${per1000(D[Y].bill)}`,
-    `<button class="btn small" onclick="doTrade('mmf','buy')">买入</button><button class="btn small" onclick="doTrade('mmf','sell')">卖出</button>`);
-  if (U.bonds) h += arow('bonds', S.bonds, `<b>收益率约 ${by.toFixed(1)}%</b> · 利率上升时债券价格下跌，利率下降时上涨`,
-    `<button class="btn small" onclick="doTrade('bonds','buy')">买入</button><button class="btn small" onclick="doTrade('bonds','sell')">卖出</button>`);
-  if (U.stocks && typeof intelHTML === 'function') h += intelHTML();      // 🔎 市场情报：理财能力决定看得到什么（ui_intel.js）
-  if (U.stocks){
-    const dd = marginCallDrop(), ml = maxLeverage(Y), eq = S.stocks - S.loan;
-    h += `<div class="asset">
-      <div class="a-name" onclick="toast(ASSETS.stocks.desc)">📈 股票（大盘）</div>
-      <div class="a-val">${money(S.stocks)}${S.loan > 0 ? `<br><small class="neg">借款 ${money(S.loan)} · 你的权益 ${money(eq)}</small>` : ''}</div>
-      <div class="rate"><b>股息率约 ${dy.toFixed(1)}%</b>${pm ? ` · 上一季 ${pct(pm.stk)}` : ''} · 佣金 ${(c * 100).toFixed(1)}% · 这一季的涨跌要到季末才知道</div>
-      ${U.margin ? `<div class="rate">📞 借钱买股：最多借权益的 <b>${ml}×</b>（还能借 ${money(Math.max(0, ml * eq - S.loan))}）· 年利率 ${callRate(Y).toFixed(1)}% · 季度内权益跌破持仓的 ${Math.round(maintMargin(Y) * 100)}% 就会被强制平仓${dd != null ? ` · <b class="neg">按现在的借款，季度内跌 ${Math.abs(dd).toFixed(0)}% 就会爆仓</b>` : ''}</div>` : ''}
-      <div class="a-ctl">${amtInput('stocks')}<button class="chip" onclick="fillAmt('stocks', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('stocks', S.stocks)">全部持有</button>
-        <button class="btn small" onclick="doTrade('stocks','buy')">买入</button><button class="btn small" onclick="doTrade('stocks','sell')">卖出</button>
-        ${U.margin && ml > 0 ? `<button class="btn small warn" onclick="doTrade('stocks','borrow')">借钱买入</button>` : ''}
-        ${S.loan > 0 ? `<button class="btn small" onclick="doTrade('stocks','repay')">还借款</button>` : ''}</div></div>`;
-  }
-  if (U.gold) h += arow('gold', goldVal(), `${S.goldOz.toFixed(2)} 盎司 × $${fmt(goldQ(Y, Q))} · 没有利息 · 价格可能大涨大跌 · 金店差价 1%`,
-    `<button class="btn small" onclick="doTrade('gold','buy')">买入</button><button class="btn small" onclick="doTrade('gold','sell')">卖出</button>`);
-  else if (S.goldOz > 0) h += `<div class="asset"><div class="a-name">🪙 黄金</div><div class="a-val">${S.goldOz.toFixed(1)} 盎司 ≈ ${money(goldVal())}</div><div class="rate">${Y <= 1932 ? '金本位：价格固定为 $20.67' : '偷偷藏着（1933–1974 年私人持有黄金违法）'}</div></div>`;
-  if (U.home || U.rental){
-    const mt = mortgageTerms(Y), lim = mortgageLimit(), hp = S.housePx, dr = downRatio(Y), dri = downRatioInvest(Y);
-    h += `<div class="asset props">
-      <div class="a-name">🏘️ 房地产 <small>买卖 ⚡${ECOST.house}</small></div><div class="a-val">${money(houseVal() - mortBal())}${S.props.length ? `<br><small>房产 ${money(houseVal())} − 房贷 ${money(mortBal())}</small>` : ''}</div>
-      ${S.props.map((p, i) => `<div class="prop"><span>${p.kind === 'home' ? '🏡 自住房' : '🏘️ 出租房'} <small>${p.bought} 年买入</small></span>
-        <span>${money(p.value)}${p.mort ? ` <small>· 房贷 ${money(p.mort.bal)}（${p.mort.type === 'balloon' ? '气球贷' : '分期'} ${(p.mort.rate * 100).toFixed(1)}%）</small>` : ''}</span>
-        <span>${p.kind === 'rent' && !hasHome() ? `<button class="btn small" onclick="doSwitchUse(${i})" title="搬进去以后不用交房租，也不再收这套房的租金">搬进去自住 ⚡${ECOST.move}</button>` : ''}${p.kind === 'home' ? `<button class="btn small" onclick="doSwitchUse(${i})" title="搬出去以后这套房子出租收租金，你自己改成租房住">搬出去，改成出租 ⚡${ECOST.move}</button>` : ''}<button class="btn small" onclick="doSellHouse(${i})">卖出（−5% 中介费）</button></span></div>`).join('')}
-      <div class="rate">一套普通住宅现价约 <b>${money(hp)}</b> · 今年的房贷：${mt.label}</div>
-      <div class="rate">🏦 银行最多按收入的 ${loanMult(Y)} 倍放贷：你还能贷 <b>${money(Math.max(0, lim.max))}</b>${lim.pre && S.gender === 'F' ? '（1975 年以前，银行通常只按一半计算女性的收入）' : lim.pre && S.married && lim.sp > 0 ? '（1975 年以前，妻子的收入通常只算一半）' : ''}</div>
-      ${U.home && !hasHome() ? `<div class="rate">🏡 <b>自住</b>：不用再交房租（租房的话每年约 ${money(livingInfo().rentEq)}），维护费每年约房价 1%。首付 ${Math.round(dr * 100)}% = ${money(hp * dr)}</div>` : ''}
-      ${U.rental ? `<div class="rate">🏘️ <b>出租</b>：毛租金回报约 <b>${rentYield(Y).toFixed(1)}%</b>，扣掉房产税和维修约 2% 后净回报约 <b>${(rentYield(Y) - 2).toFixed(1)}%</b>；萧条时会空置。首付 ${Math.round(dri * 100)}%，贷款利率约 ${((mt.rate + 0.005) * 100).toFixed(1)}%${(rentYield(Y) - 2) < (mt.rate + 0.005) * 100 ? ' · ⚠️ 净租金回报低于贷款利率：贷款买的话每年要倒贴' : ''}</div>` : ''}
-      <div class="a-ctl">
-        ${U.home && !hasHome() ? `<button class="btn small" onclick="doBuyHouse('home','loan')">自住·贷款</button><button class="btn small" onclick="doBuyHouse('home','cash')">自住·全款 ${money(hp)}</button>` : ''}
-        ${U.rental ? `<button class="btn small" onclick="doBuyHouse('rent','loan')">出租·贷款（首付 ${money(hp * dri)}）</button><button class="btn small" onclick="doBuyHouse('rent','cash')">出租·全款</button>` : ''}
-      </div></div>`;
-  }
-  if (typeof invAssetsHTML === 'function') h += invAssetsHTML();
-  if (typeof dealAssetsHTML === 'function') h += dealAssetsHTML();
-  if (S.debt > 0.5) h += `<div class="asset"><div class="a-name neg">💸 欠债</div><div class="a-val neg">${money(S.debt)}</div><div class="rate">年息 ${Math.round(debtRate(Y) * 100)}%，有现金时自动偿还</div></div>`;
-  if (S.stu && S.stu.bal > 0.5) h += `<div class="asset"><div class="a-name neg">🎓 学生贷款</div><div class="a-val neg">${money(S.stu.bal)}</div><div class="rate">年利率 ${(S.stu.rate * 100).toFixed(1)}% · ${S.stu.repaying ? `正在还款，还剩约 ${Math.max(1, S.stu.n)} 个季度` : '毕业或退学后开始还，分 10 年还清'}</div></div>`;
-  if (S.flags.florida) h += `<div class="asset"><div class="a-name">🌴 佛罗里达地皮</div><div class="a-val">${money(S.flags.florida)}</div></div>`;
-  const locked = Object.keys(LOCK_NAME).filter(k => !U[k]);
-  if (locked.length) h += `<div class="locked"><b>🔒 以后会出现的投资方式</b>${locked.map(k => `<div>${LOCK_NAME[k]}：${LOCK_HINT[k]}</div>`).join('')}</div>`;
-  $('#assets').innerHTML = h;
-}
+function renderAssets(){ const el = $('#assets'); if (!el) return; el.innerHTML = moneyPage(); if (typeof hcFit === 'function') hcFit(); }      // 财富页（ui_money.js）
+// —— 底部：一百年的进度 + 结束本季
 function renderBottom(){
+  const t = qi(S.year, S.q), N = (END_YEAR - START_YEAR + 1) * 4, p = t / N * 100;
+  const ticks = (S.genLog || []).map(g => `<i class="cy-tk" style="left:${((g.to - START_YEAR) / (END_YEAR - START_YEAR + 1) * 100).toFixed(1)}%" title="${g.to} 年交棒：${esc(g.name)} → 下一代"></i>`).join('');
+  const idle = S.energy < 15 || todoList().every(x => x.idle);
   $('#bottom').innerHTML = `
-    <button class="btn" onclick="doFF()" title="什么都不做，直到出现新闻、重要变化或需要你做决定">⏩ 快进到有事发生</button>
-    <button class="btn primary big" onclick="endTurn()">结束 ${qName(S.year, S.q)} ▶</button>`;
+    <div class="cy" title="一百年走到了第 ${t + 1} 季（共 ${N} 季）">
+      <span class="cy-y">1925</span><div class="cy-bar"><i style="width:${p.toFixed(2)}%"></i>${ticks}<b class="cy-me" style="left:${p.toFixed(2)}%">${avatarOf(S.gender, S.age)}</b></div><span class="cy-y">2025</span>
+    </div>
+    <div class="acts">
+      ${tutSeen('t_ff') ? `<button class="btn ff" onclick="doFF()" title="什么都不做，直到出现新闻、重要变化或需要你做决定">⏩ 快进</button>` : ''}
+      <button class="btn primary big endq ${idle ? 'pulse' : ''}" onclick="endTurn()"><span>结束本季 ▶</span><small>${S.year} 年${SEASON[S.q]} · 第 ${t + 1}/${N} 季</small></button>
+    </div>`;
 }
 
 // ═════════ 精力 ═════════
@@ -8346,7 +8941,7 @@ function showEnergy(){
     <h3>做事的花费</h3>
     <p>交易 ${ECOST.trade} · 调整时间 ${ECOST.time} · 投简历 ${ECOST.apply} · 面试 ${ECOST.interview} · 报名读书 ${ECOST.enroll} · 买卖房子 ${ECOST.house} · 辞职、退学 ${ECOST.quit}<br>约会 ${ECOST.date} · 求婚 ${ECOST.propose} · 参加或退出社交圈 ${ECOST.circle} · 家庭安排 ${ECOST.family} · 生育计划、培养孩子 ${ECOST.kid} · 离婚 ${ECOST.divorce}</p>
     <p class="hint">精力不够时还能透支到 −20，但每透支 5 点，健康 −1。</p>
-    <button class="btn primary" onclick="closeModal()">关闭</button>`);
+    <button class="btn primary" onclick="closeModal()">关闭</button>`, '', 'info');
 }
 
 // ═════════ 求职市场 ═════════
@@ -8534,7 +9129,9 @@ function doEnroll(k){
 function doDrop(){ const r = dropSchool(); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showEdu(); }
 
 // ═════════ 时间安排 ═════════
-function showTime(){
+// 时间安排直接在 🧍 生活页里调；生活页还没开放时才用弹窗
+function showTime(){ const T = TABS.find(x => x.k === 'me'); if (S && T && tabOpen(T)){ closeModalIfPanel(); SUB.me = 'time'; return goTab('me'); } showTimeModal(); }
+function showTimeModal(){
   const t = { ...S.time };
   const focusKeys = [...Object.keys(ATTRS).filter(k => ['math', 'comm', 'create', 'lead', 'fin'].includes(k)), ...Object.keys(FIELDS).filter(f => !FIELDS[f].noStudy)];
   const slider = (k, label, tip, max = 30) => `<div class="slrow"><label>${label} <b id="v-${k}">${t[k] || 0}</b> 小时/周</label><input type="range" min="0" max="${max}" value="${t[k] || 0}" data-k="${k}"><small>${tip}</small></div>`;
@@ -8598,7 +9195,7 @@ function showResume(){
     <h3>🧠 最突出的能力</h3>
     <div class="cv">${top.map(([k, v]) => `<div>${labelOf(k)} ${Math.round(v)} <small>（${ATTRS[k] ? '同龄人中' : '专业技能'}${ATTRS[k] ? pctTxt(v) : ''}）</small></div>`).join('')}</div>
     <p class="hint">雇主看不到你真实的能力，只能看简历上能证明的东西：学历、证书、经历、推荐人。经济学家 Spence 把这叫做"信号"。所以同样的能力，有没有那张"纸"，求职结果可能完全不同。</p>
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`);
+    <button class="btn primary" onclick="closeModal()">关闭</button></div>`, '', 'info');
 }
 
 // ═════════ 季度报告 ═════════
@@ -8624,30 +9221,44 @@ function showReport(rep, next){
   const dA = rep.dA.filter(([k, d]) => Math.abs(d) >= 0.5);
   const lessons = rep.lessons.map(l => CONCEPTS[l] ? `<div class="lesson">📘 相关知识点：<b>${l}</b> <button class="btn small" onclick="readConcept('${esc(l)}', this)">读一读</button></div>` : `<div class="lesson">💡 ${l}</div>`).join('');
   const [ny, nq] = rep.Q === 4 ? [rep.Y + 1, 1] : [rep.Y, rep.Q + 1];
+  const dNW = rep.nw - rep.nwBefore, pNW = rep.nwBefore > 0 ? dNW / rep.nwBefore * 100 : null;
+  const firstRep = !tutSeen('t_report'), firstYear = !!a && !tutSeen('t_infl');
+  if (firstRep) tutMark('t_report');
+  if (firstYear) tutMark('t_infl');
+  const big = (icon, lbl, v, cls, sub) => `<div class="rs-tile ${cls}"><small>${icon} ${lbl}</small><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const mgrNote = rep.mgr && rep.mgr.a != null ? `<div class="note">💼 ${esc(rep.mgr.name)}管的投资：这一季回报 = ${Math.round(rep.mgr.a * 100)}% × 大盘（${pct(rep.mgr.stk).replace('-', '−')}）${rep.mgr.b >= 0 ? '+' : '−'} ${Math.abs(rep.mgr.b / 4).toFixed(2)}%${Math.abs(rep.mgr.adj) >= 0.5 ? (rep.mgr.adj >= 0 ? `（实际利息不够的部分，按合同补给你 ${money(rep.mgr.adj)}）` : `（${rep.mgr.pro ? '管理费' : '理财能力的差距'}扣掉 ${money(-rep.mgr.adj)}）`) : ''}。</div>`
+    : rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}。</div>`
+    : rep.edge && Math.abs(rep.edge) >= 0.5 ? `<div class="note">📈 理财能力：你的股票这一季比大盘${rep.edge >= 0 ? '多赚' : '少赚'}约 ${money(Math.abs(rep.edge))}。</div>` : '';
   openModal(`<div class="report">
-    <h2>${SEASON_ICON[rep.Q]} ${rep.Y} 年${SEASON[rep.Q]}（${QMONTH[rep.Q]}）结算</h2>
-    <div class="macro-strip">
-      <span>📈 股市 <b class="${M.stk >= 0 ? 'pos' : 'neg'}">${pct(M.stk)}</b>${M.dd < Math.min(0, M.stk) - 2 ? ` <small>季度内最低 ${pct(M.dd)}</small>` : ''}${M.estStk ? ' <small>（年度数据拆分的近似值）</small>' : ''}</span>
-      <span>🛒 物价 ${pct(M.cpi)}</span><span>👷 失业率 ${M.un.toFixed(1)}%</span><span>💲 短期国债 ${pct(M.rf, false)}/季</span>${S.unlocked.gold ? `<span>🪙 金价 $${fmt(M.gold0)} → $${fmt(M.gold1)} <b class="${M.gold1 >= M.gold0 ? 'pos' : 'neg'}">${pct((M.gold1 / M.gold0 - 1) * 100)}</b></span>` : ''}${typeof invMacro === 'function' ? invMacro(rep) : ''}
-    </div>${S.unlocked.gold && M.goldNote ? `<div class="note">🪙 ${M.goldNote}</div>` : ''}
+    <div class="rs-head"><span class="rs-s">${SEASON_ICON[rep.Q]}</span><div><div class="rs-k">季度结算</div><h2>${rep.Y} 年${SEASON[rep.Q]} <small>${QMONTH[rep.Q]}</small></h2></div></div>
+    <div class="rs-tiles">
+      ${big('💰', '净资产', money(rep.nw), dNW >= 0 ? 'up' : 'dn', `${sgn(dNW)}${pNW != null && Math.abs(pNW) >= 0.05 ? `（${pNW >= 0 ? '+' : '−'}${Math.abs(pNW).toFixed(1)}%）` : ''}`)}
+      ${big('💵', '本季结余', sgn(rep.net), rep.net >= 0 ? 'up' : 'dn', '收入 − 税 − 开支')}
+      ${big('📈', '股市', pct(M.stk), M.stk >= 0 ? 'up' : 'dn', M.dd < Math.min(0, M.stk) - 2 ? `季度内最低 ${pct(M.dd)}` : M.estStk ? '年度数据拆分的近似值' : '大盘总回报，含分红')}
+      ${big('🛒', '物价', pct(M.cpi), '', `失业率 ${M.un.toFixed(1)}%`)}
+    </div>
+    <div class="macro-strip"><span>💲 短期国债 ${pct(M.rf, false)}/季</span>${S.unlocked.gold ? `<span>🪙 金价 $${fmt(M.gold0)} → $${fmt(M.gold1)} <b class="${M.gold1 >= M.gold0 ? 'pos' : 'neg'}">${pct((M.gold1 / M.gold0 - 1) * 100)}</b></span>` : ''}${typeof invMacro === 'function' ? invMacro(rep) : ''}<span>🧺 扣除通胀（1925 年美元）：${money(rep.realBefore)} → <b>${money(rep.real)}</b></span></div>
+    ${S.unlocked.gold && M.goldNote ? `<div class="note">🪙 ${M.goldNote}</div>` : ''}
+    ${firstRep ? `<div class="coach">🧭 <b>第一次结算</b>：<b>本季结余</b> = 工资等收入 − 税 − 各种开支，结余进入现金。<b>净资产</b> = 你拥有的一切（现金、存款、投资、房子）减去欠的债。以后每个季度都这样结算一次，下面是明细。</div>` : ''}
+    ${firstYear ? `<div class="coach">🧭 <b>第一个年终</b>：最下面多了一张"全年"的表。<b>1925 年美元</b>是扣除物价变化以后的净资产：物价涨了，同样的钱能买的东西就少了；物价跌了，现金反而更值钱（比如 1921 年，物价跌了一成多）。</div>` : ''}
     ${rep.important.map(m => `<div class="note imp">${m}</div>`).join('')}
-    <h3>💵 这一季的现金流</h3>
-    <table class="tbl">${rows}<tr class="sum"><td>净现金流</td><td class="${rep.net < 0 ? 'neg' : 'pos'}">${sgn(rep.net)}</td></tr></table>
-    <h3>📊 资产变化</h3>
-    <table class="tbl"><tr><th></th><th>季初</th><th>季末</th></tr>${arows}</table>
-    ${typeof invReportHTML === 'function' ? invReportHTML(rep) : ''}
-    ${typeof dealReportHTML === 'function' ? dealReportHTML(rep) : ''}
-    <div class="nw-line">💰 净资产 ${money(rep.nwBefore)} → <b>${money(rep.nw)}</b> <span class="${rep.nw >= rep.nwBefore ? 'pos' : 'neg'}">(${sgn(rep.nw - rep.nwBefore)})</span><br>
-      <small>扣除通胀（1925 年美元）：${money(rep.realBefore)} → ${money(rep.real)}</small></div>
-    ${(rep.oneoff || []).length ? `<h3>🧾 一次性的开支和收入</h3><table class="tbl">${rep.oneoff.map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}</table><p class="hint">这些当时就直接从现金或存款里付了，不计入上面的净现金流。</p>` : ''}
-    ${rep.mgr && rep.mgr.a != null ? `<div class="note">💼 ${esc(rep.mgr.name)}管的投资：这一季回报 = ${Math.round(rep.mgr.a * 100)}% × 大盘（${pct(rep.mgr.stk).replace('-', '−')}）${rep.mgr.b >= 0 ? '+' : '−'} ${Math.abs(rep.mgr.b / 4).toFixed(2)}%${Math.abs(rep.mgr.adj) >= 0.5 ? (rep.mgr.adj >= 0 ? `（实际利息不够的部分，按合同补给你 ${money(rep.mgr.adj)}）` : `（${rep.mgr.pro ? '管理费' : '理财能力的差距'}扣掉 ${money(-rep.mgr.adj)}）`) : ''}。</div>` : rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}。</div>` : rep.edge && Math.abs(rep.edge) >= 0.5 ? `<div class="note">📈 理财能力：你的股票这一季比大盘${rep.edge >= 0 ? '多赚' : '少赚'}约 ${money(Math.abs(rep.edge))}。</div>` : ''}
-    ${dA.length ? `<h3>📈 能力变化</h3><div class="dA">${dA.map(([k, d]) => `<span class="${d > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>`).join('')}</div>` : ''}
+    <div class="rs-cols">
+      <div><h3>💵 这一季的现金流</h3>
+        <table class="tbl">${rows}<tr class="sum"><td>净现金流</td><td class="${rep.net < 0 ? 'neg' : 'pos'}">${sgn(rep.net)}</td></tr></table>
+        ${(rep.oneoff || []).length ? `<h3>🧾 一次性的开支和收入</h3><table class="tbl">${rep.oneoff.map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}</table><p class="hint">这些当时就直接从现金或存款里付了，不计入上面的净现金流。</p>` : ''}</div>
+      <div><h3>📊 资产变化</h3>
+        <table class="tbl"><tr><th></th><th>季初</th><th>季末</th></tr>${arows}<tr class="sum"><td>净资产</td><td>${money(rep.nwBefore)}</td><td>${money(rep.nw)}</td></tr></table>
+        ${typeof invReportHTML === 'function' ? invReportHTML(rep) : ''}
+        ${typeof dealReportHTML === 'function' ? dealReportHTML(rep) : ''}
+        ${mgrNote}
+        ${dA.length ? `<h3>📈 能力变化</h3><div class="dA">${dA.map(([k, d]) => `<span class="${d > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>`).join('')}</div>` : ''}</div>
+    </div>
     ${rep.notes.map(n => `<div class="note">${n}</div>`).join('')}
     ${lessons}
-    ${a ? `<h3>📅 ${rep.Y} 年全年</h3>
+    ${a ? `<div class="rs-year"><h3>📅 ${rep.Y} 年全年</h3>
       <div class="macro-strip"><span>📈 股市全年 <b class="${a.stk >= 0 ? 'pos' : 'neg'}">${pct(a.stk)}</b></span><span>🛒 通胀 ${pct(a.cpi)}</span><span>👷 平均失业率 ${a.un.toFixed(1)}%</span></div>
       <table class="tbl">${[['工资', a.wage], ['配偶收入', a.spouse], ['失业救济', a.relief], ['军饷、赡养费等其他收入', a.famInc], ['税', -a.tax], ['房租', -(a.rentPay || 0)], ['日常开支', -a.living], ['家底带来的额外消费', -(a.wealthC || 0)], ['人寿保险保费', -(a.insPay || 0)], ['家庭的固定开支（托育、补偿、培养孩子……）', -(a.famCost || 0)], [a.school < 0 ? '博士津贴' : '学费', -a.school], ['净现金流', a.net], ['一次性开支（另外付的）', a.oneoff], ['理财的行为损耗（不在现金流里）', -(a.mgrLoss || 0)]].filter(([, v]) => Math.abs(v || 0) >= 0.5).map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}
-        <tr class="sum"><td>净资产（年初 → 年末）</td><td>${money(a.nwStart)} → ${money(a.nwEnd)}</td></tr></table>` : ''}
+        <tr class="sum"><td>净资产（年初 → 年末）</td><td>${money(a.nwStart)} → ${money(a.nwEnd)}</td></tr></table></div>` : ''}
     <button class="btn primary big" id="rep-next">${ny > END_YEAR ? '看看这一百年 ▶' : `进入 ${qName(ny, nq)} ▶`}</button></div>`, 'report');
   $('#rep-next').onclick = next;
 }
@@ -8719,12 +9330,14 @@ function showGlossary(){
     ${all.map(k => S && S.concepts.includes(k)
       ? `<details class="gl"><summary>${k} <small>${CONCEPTS[k].year}</small></summary><p>${CONCEPTS[k].why}</p></details>`
       : `<div class="gl locked">🔒 ？？？ <small>${CONCEPTS[k].year}</small></div>`).join('')}
-    <button class="btn primary" onclick="closeModal()">关闭</button>`);
+    <button class="btn primary" onclick="closeModal()">关闭</button>`, '', 'info');
 }
 function showHelp(){
   openModal(`<h2>❓ 怎么玩</h2>
   <ul class="help">
-    <li>每回合是<b>一个季度</b>：❄️冬（1–3 月）、🌸春（4–6 月）、☀️夏（7–9 月）、🍂秋（10–12 月）。季初看简报、做决定，点"结束本季"后结算。</li>
+    <li><b>界面</b>：顶部是状态栏（头像、健康、精神状态、精力、净资产、季节和年代）；导航里有 🏠 本季 · 💼 事业 · 💰 财富 · 🧍 生活 · 💞 家庭 · 🤝 人脉；右下角是"结束本季"和"快进"。窗口右上角的 ✕ 或 Esc 关闭窗口。</li>
+    <li><b>新玩法逐步开放</b>：第 1 季找工作或读书；第 2 季财富页（储蓄）；第 3 季生活页（时间和能力）；1925 年秋国债、1926 年冬股票（财商高的人早一些）；1926 年春家庭页（恋爱）；21 岁以后有了工作或结婚，人脉页开放。每出现一项都会先弹一张卡讲清楚，新开放的页面挂 NEW。</li>
+    <li>每回合是<b>一个季度</b>：❄️冬（1–3 月）、🌸春（4–6 月）、☀️夏（7–9 月）、🍂秋（10–12 月）。季初在"本季"页看上一季的行情和这一季可以做的事，点"结束本季"后结算。</li>
     <li><b>精力</b>（⚡）每季恢复。做事要花精力：交易 5、调整时间 5、投简历 8、面试 10、报名读书 10、买卖房子 20、约会 8、求婚 10、家庭安排 5、离婚 20。</li>
     <li><b>能力</b>是同龄人中的百分位（0–100）。自学、读书、工作都会提高能力；三年不用的专业技能会慢慢生疏。</li>
     <li><b>找工作</b>是概率：先看岗位当时的"求职指数"（失业率、行业景气、对你性别的接纳程度），再看你的竞争力在应聘者中排第几。录用通知只在本季有效。</li>
@@ -8786,7 +9399,7 @@ Object.assign(UNLOCK_TEXT, {
         <li>💗 ${oldF ? '1970 年以前，通常由男方主动约会和求婚：只有对你有好感的人才会来约你，你决定答不答应。' : `约会花 ⚡${ECOST.date}。`}交往时每周社交时间越多，亲密度涨得越快；亲密度到 70、交往满半年才能谈婚论嫁。</li>
         <li>📅 ${marryAgeNote()}。</li>
       </ul>
-      <p>点"人生"里的 <b>💞 恋爱</b> 看看。</p>` };
+      <p>导航里的 <b>💞 家庭</b>页开放了：最近认识的人、在哪里认识人，都直接列在 <b>💞 恋爱</b> 子页上。</p>` };
   },
   family: () => ({ icon:'🏠', title:'婚后的家庭分工', life:true, html:`
     <p>结婚以后，家里有三件事要分工：</p>
@@ -8796,7 +9409,7 @@ Object.assign(UNLOCK_TEXT, {
       <li>💹 <b>理财</b>：自己管，交给伴侣（按对方的能力和风格），或者请理财顾问。</li>
     </ul>
     <p>每件事都可以自己做、交给伴侣、两人分担，或者花钱请人。什么叫公平，看两人每周的<b>总劳动时间</b>（上班、通勤 + 家务、带孩子）：一方全职上班、另一方全职在家，家务全归在家的一方本来就是公平的，不用另外给钱；只有伴侣做得比公平份额（再按对方的观念调整）还多，多出来的部分才按市场价算"公平价"，你可以每季付给对方补偿。伴侣的满意度太低，可能会提出离婚。</p>
-    <p>生育计划、孩子的培养和继承人，都在"人生"里的 <b>🏠 家庭</b>。</p>` }),
+    <p>分工和补偿、生育计划、孩子的培养和继承人，都直接铺在 <b>💞 家庭</b>页的几个子页上；家里的钱谁来管，在 <b>💰 财富</b>页的 <b>🧑‍💼 谁来管钱</b>。</p>` }),
   draft: () => {
     const P = draftPeriod(S.year, S.q);
     return { icon:'🪖', title:'征兵', life:true, html:`
@@ -8806,7 +9419,7 @@ Object.assign(UNLOCK_TEXT, {
         <li>接到通知后可以：应召入伍、主动报名海军或空军（服役更久，但危险小得多）、越战时设法进国民警卫队，或者申请"良心拒服兵役"。</li>
         <li>服役期间原来的工作岗位按法律保留，有军饷和家属津贴；战时有阵亡的危险。退伍后有读书补助（GI Bill）和 VA 房贷（不用首付）。</li>
       </ul>
-      <p>点"人生"里的 <b>🪖 兵役</b> 看你现在被征召的概率。</p>` };
+      <p>在 <b>💼 事业</b>页点 <b>🪖 兵役</b>，看你现在被征召的概率。</p>` };
   },
 });
 
@@ -8875,39 +9488,18 @@ function chanTable(only){
   return `<table class="tbl chan"><tr><th>渠道</th><th>这一年新婚夫妻里这样认识的</th><th>你这一季在这里认识新人的概率</th><th></th></tr>${rows}</table>
     <p class="hint">比例：1995、2017 年来自 Rosenfeld、Thomas、Hausen 2019 年在《美国国家科学院院刊》（PNAS）发表的调查，1940 年来自 Rosenfeld & Thomas 2012，其他年份是插值；"上流社交圈"是游戏加的小渠道。一对夫妻可能同时算几个渠道，所以加起来超过 100%。</p>`;
 }
-function showDating(){
-  if (!S.unlocked.dating) return;
-  unlockConcept('同类匹配');
-  const D_ = S.dating, Y = S.year, oldF = S.gender === 'F' && Y < 1970;
-  const html = `<div class="jobs2 dating">
-    <h2>💞 恋爱 <small>${qName(Y, S.q)}</small></h2>
-    ${S.married ? `<div class="note imp">你已经和${esc(S.spouse.name)}结婚了，不会再认识新的对象。教会和上流社交圈仍然可以参加（积累人脉），在 🏠 家庭里调整。</div>` : ''}
-    <p class="hint">${marryAgeNote()}。${oldF ? '1970 年以前，通常由男方主动约会和求婚：只有对你有好感的人才会来约你，你决定答不答应。' : ''}</p>
-    ${S.married ? '' : `<div class="opt-row"><button class="btn small ${D_.looking ? '' : 'warn'}" onclick="doLooking()">${D_.looking ? '💡 正在留意合适的人（点一下暂停）' : '⏸️ 暂时不想谈恋爱（点一下恢复）'}</button></div>`}
-    ${D_.rel ? relCard() : ''}
-    <h3>💌 最近认识的人 <small>最多记住 3 个；一年没联系就淡了</small></h3>
-    ${D_.pool.length ? D_.pool.map(c => candCard(c)).join('') : `<p class="hint">${S.married ? '' : D_.looking ? '还没有认识新的人。每个季度结束时，你可能在下面这些地方认识新的人。' : '你暂停了恋爱，不会认识新的人。'}</p>`}
-    <p class="hint">你这一季认识新人的速度 ×${meetPers().toFixed(2)}：每周社交 ${S.time.social} 小时（7 小时算正常，越多越快）、颜值和沟通能力、年龄（30 岁以后变慢）。</p>
-    <h3>🧭 择偶时看重什么 <small>${Y} 年</small></h3>
-    ${marketTable()}
-    <h3>📍 在哪里认识人</h3>
-    ${chanTable()}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  openWide('dating', html);
-}
-function datDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showDating(); }
+function showDating(){ if (!S || !S.unlocked.dating) return; closeModalIfPanel(); SUB.family = S.married ? 'sp' : 'love'; goTab('family'); }
+function datDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 function doAskOut(id){ datDo(askOut(id)); }
 function doDismiss(id){ datDo(dismiss(id)); }
 function doLooking(){ datDo(toggleLooking()); }
 function doToggleChannel(ch){
   const r = toggleChannel(ch); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render();
-  if (modalKind === 'family') showFamily(); else showDating();
 }
 function doPropose(){
   const r = propose();
   toast(r.ok ? r.msg : '⚠️ ' + r.msg); render();
   if (r.ok && r.yes) return showCards(() => { closeModal(); render(); });
-  showDating();
 }
 function doBreakUp(){
   if (!confirmTwice('breakup', '确定要分手吗？再点一次"分手"确认。')) return;
@@ -9075,26 +9667,9 @@ function divorceSec(sp){
     <p>如果你提出离婚：${di.nofault ? '1970 年加州率先实行"无过错离婚"，各州随后跟进，不用再证明对方有错。' : '1970 年以前必须证明对方有过错（通奸、虐待、遗弃等），官司又贵又难看。'}律师费约 <b>${money(di.fees)}</b>；结婚以后增加的家产约 ${money(di.marital)}，一人一半，你要分给对方约 <b>${money(di.give)}</b>。${ali}${cust}${Y < 1970 ? '那个年代离婚的人，尤其是女性，会被人指指点点（声誉下降）。' : ''}</p>
     <button class="btn small warn" onclick="doDivorce()">提出离婚 ⚡${ECOST.divorce}</button>`;
 }
-function showFamily(){
-  unlockConcept('家务分工与补偿');
-  const sp = S.married && S.spouse, Y = S.year;
-  let h = `<div class="jobs2 family"><h2>🏠 家庭 <small>${qName(Y, S.q)}</small></h2>`;
-  if (sp) h += spouseSec(sp) + spWorkSec(sp);
-  else h += `<p>${S.widowed ? `🕯️ ${esc(S.widowed.name)}在 ${S.widowed.y} 年去世了。` : S.ex ? `你和${esc(S.ex.name)}在 ${S.ex.y} 年离婚了。` : '你现在单身。'}${S.unlocked.dating ? ' 想认识新的人，去 💞 恋爱。' : ''}</p>`;
-  h += rolesSec(sp);
-  if (sp) h += paySec(sp);
-  if (sp && typeof mySatSec === 'function') h += mySatSec(sp);
-  h += moneySec(sp);
-  if (sp) h += fertSec(sp);
-  h += kidsSec();
-  if (S.job && !S.job.suspended && (canPartTime() || S.job.partTime)) h += partTimeSec();
-  if (S.ex) h += exSec();
-  if (sp) h += divorceSec(sp);
-  if (S.married) h += '<h3>⛪ 社交圈</h3><p class="hint">结婚以后不会再认识新的对象（所以表里是"—"），但教会和上流社交圈仍然能每季积累一点人脉（上流社交圈积累得更快），找工作、做生意时有用；要花每周的时间，上流社交圈还要花钱。</p>' + chanTable(['church', 'club']);
-  h += '<button class="btn primary" onclick="closeModal()">关闭</button></div>';
-  openWide('family', h);
-}
-function famDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showFamily(); }
+// 家庭的内容都直接铺在 💞 家庭页上；这里只是跳过去（sub = 子页）
+function showFamily(sub){ if (!S) return; closeModalIfPanel(); if (sub) SUB.family = sub; else if (S.married && SUB.family !== 'kids') SUB.family = 'split'; goTab('family'); }
+function famDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 function doRole(d, v){ famDo(setRole(d, v)); }
 function doSpWork(v){ famDo(setSpouseWork(v)); }
 function doPay(v){ if (v == null){ const el = $('#pay-amt'); v = el ? +el.value : 0; } famDo(setPay(v)); }
@@ -9253,7 +9828,7 @@ function showHandover(hd){
   const split = nk > 1 ? `<h3>遗产怎么分</h3>
     <div class="seg"><button class="chip big ${HEIR.split === 'heir' ? 'on' : ''}" data-sp="heir">继承人多分（${pc(heirInfo('heir').share)}）</button><button class="chip big ${HEIR.split === 'equal' ? 'on' : ''}" data-sp="equal">${nk} 个孩子平分（每人 ${pc(1 / nk)}）</button></div>
     <p class="hint">分给其他孩子的部分，离开这个家族的账本。</p>` : '';
-  openModal(`<div class="report">
+  const html = `<div class="report">
     <h2>🕯️ ${Y} 年：交棒</h2>
     <p>${alive ? `${esc(S.name)}（${S.age} 岁，${curTitle()}）退休了，把家业交给下一代。` : `${esc(S.name)}已经去世，信托把家业交给下一代。`}</p>
     <table class="tbl">
@@ -9265,7 +9840,8 @@ function showHandover(hd){
     </table>
     <p>按这份家产，下一代的出身是 <b>${BACKGROUNDS[hi.bg].icon} ${BACKGROUNDS[hi.bg].name}</b>。${S.stu ? '上一代没还完的学生贷款随上一代结清。' : ''}</p>
     ${split}${who}
-    <button class="btn primary big" id="ho-go">交给${esc(kid ? kid.name : HEIR.name)} ▶</button></div>`, 'report', 'handover');
+    <button class="btn primary big" id="ho-go">交给${esc(kid ? kid.name : HEIR.name)} ▶</button></div>`;
+  if (modalKind === 'handover') reopen(() => openModal(html, 'report', 'handover')); else openModal(html, 'report', 'handover');   // 换选项时不跳回顶部
   $$('[data-hg]').forEach(b => b.onclick = () => { HEIR.gender = b.dataset.hg; HEIR.name = null; showHandover(hd); });
   $$('[data-hn]').forEach(b => b.onclick = () => { HEIR.name = b.dataset.hn; showHandover(hd); });
   $$('[data-sp]').forEach(b => b.onclick = () => { HEIR.split = b.dataset.sp; showHandover(hd); });
@@ -9418,6 +9994,7 @@ function scoreHTML(){
 // ═══════════════════════════════════════════════════════════════
 // v2 第四阶段的页面：个股 · REITs · 比特币 · 季度简报的投资部分
 // ═══════════════════════════════════════════════════════════════
+Object.assign(LOCK_YEAR, { picks:1970, reit:1972, btc:2010 });
 Object.assign(LOCK_NAME, { picks:'📊 个股', reit:'🏢 REITs（房地产信托）', btc:'₿ 比特币' });
 Object.assign(LOCK_HINT, { picks:'1970 年（游戏里有逐年数据的公司）', reit:'1972 年（REIT 指数从这一年开始）',
   btc:'2013 年；会编程（编程技能 30+）或财商 75+ 的人，2010 年就能接触到' });
@@ -9431,12 +10008,17 @@ const pkBench = () => Object.values(S.pk || {}).reduce((a, x) => a + x.b, 0);
 Object.assign(UNLOCK_TEXT, {
   picks: () => ({ icon:'📊', title:'个股：挑选单只公司的股票', html:`
     <p>游戏里的"股票"一直是一篮子大公司（相当于指数基金）。从现在起，你也可以挑<b>单只公司</b>的股票。1970 年代初，华尔街最流行的说法是"<b>漂亮 50</b>"：IBM、施乐、可口可乐、柯达、宝丽来这些高速成长的好公司，"买了就永远不用卖"，市盈率高达 40–90 倍。</p>
+    ${termsBox([
+      ['市盈率', '股价 ÷ 公司每股一年的利润。40 倍表示：利润不变的话，要 40 年才能把买入的价钱赚回来；大家愿意出这么高的价，是押注利润会快速增长。'],
+      ['国库券', '美国政府几个月就到期的短期借条，几乎没有风险，常被当作"把钱放着不冒险"能得到的回报。']])}
     <p>⚠️ <b>单只股票的风险比大盘大得多</b>：一家公司可能因为一项新技术、一次丑闻、一个错误的决定而一蹶不振，甚至破产归零。</p>
     <p>📊 研究者 Bessembinder（2018）统计了 1926–2016 年约 2.6 万只美国股票：<b>一半以上</b>整个上市期间的回报还不如国库券，全部的财富增长几乎都来自表现最好的约 <b>4%</b>。</p>
     <p>🧭 游戏里的名单是一些有名的公司，后来的命运各不相同。每只股票都附有"现在大家知道的情况"和<b>截至现在</b>的历史数据，不剧透未来。现实中你能挑的有几千只。</p>
     <p>💸 佣金和大盘股票一样（现在约 ${(commission(S.year, S.q) * 100).toFixed(1)}%）。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   reit: () => ({ icon:'🏢', title:'REITs：房地产投资信托', html:`
     <p>1960 年国会立法设立了 REIT：公司只要把至少 90% 的应税利润分给股东，就不用交公司所得税。你可以像买股票一样，买下一篮子写字楼、商场、公寓、仓库的一小部分。现在的股息率约 <b>${reitDY().toFixed(1)}%</b>（普通股票约 ${divYield(S.year).toFixed(1)}%）。</p>
+    ${termsBox([
+      ['REIT 的股息率', `每年分给你的现金 ÷ 现在的价格。现在约 ${reitDY().toFixed(1)}%：$1,000 的 REIT 一年约分到 ${per1k(reitDY())}。法律要求它把大部分利润分掉，所以股息率比普通股票高。`]])}
     <p>💡 和自己买出租房比：不用当房东、找租客、修水管；随时可以卖；一点钱就能分散到几百栋楼。代价是它的价格每天在交易所里波动，经济不好时会和股票一起大跌。</p>
     <p>⚠️ 1970 年代初还有很多专做建筑贷款的 REIT，1973–74 年大量违约。游戏里用的是只持有物业的"权益型 REIT"指数（FTSE Nareit，1972 年起）。</p>
     <p>💸 佣金和股票一样。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
@@ -9449,6 +10031,9 @@ Object.assign(UNLOCK_TEXT, {
     <p>现在一个比特币约 <b>${btcPxTxt(btcPx())}</b>。${qi(S.year, S.q) < qi(2013, 1) ? '你因为懂编程（或者对金融特别敏感），比大多数人更早听说了它。' : ''}</p>
     <p>⚠️ 比特币<b>没有利息、没有分红、没有利润</b>，价格完全取决于有多少人愿意买。它的波动比股票大得多：一个季度涨几倍、跌一大半都很常见。</p>
     <p>🔐 <b>放在哪里</b>是个大问题：放在交易所最方便，但交易所可能被盗或倒闭；自己保管不怕交易所出事，但私钥丢了就永远拿不回来。</p>
+    ${termsBox([
+      ['私钥', '一长串只有你知道的密码，谁拿到它谁就能动这些比特币；丢了就再也找不回来。'],
+      ['交易所', '替你买卖、保管比特币的公司，像券商，但没有存款保险，被盗或倒闭时钱可能拿不回来。']])}
     <p>💸 现在买卖的手续费约 ${(btcFee() * 100).toFixed(1)}%。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   zerocomm: () => ({ icon:'0️⃣', title:'零佣金时代', info:true, html:`
     <p>2019 年 10 月，嘉信理财、德美利、亿创理财等大券商在几天之内相继把网上买卖股票的佣金降到了 <b>0</b>（2013 年成立的罗宾汉 Robinhood 最早主打零佣金）。</p>
@@ -9460,14 +10045,15 @@ Object.assign(UNLOCK_TEXT, {
 });
 
 // ═════════ 资产面板里的三行 ═════════
-function invAssetsHTML(){
-  if (typeof ensureInv !== 'function') return '';
+function invAssetsHTML(){ return Object.values(invAssetBlocks()).join(''); }
+function invAssetBlocks(){
+  const B = {};
+  if (typeof ensureInv !== 'function') return B;
   ensureInv(S);
   const U = S.unlocked, Y = S.year, Q = S.q, c = commission(Y, Q), [py, pq] = prevQ(Y, Q);
-  let h = '';
   if (U.picks){
     const tot = pickTotal(), cost = pkCost(), bench = pkBench(), n = Object.keys(S.pk).length, avail = pkList().length;
-    h += `<div class="asset">
+    B.picks = `<div class="asset">
       <div class="a-name" onclick="showPicks()">📊 个股 ${n ? `<small>${n} 只</small>` : ''}</div><div class="a-val">${money(tot)}</div>
       <div class="rate">${n ? `投入 ${money(cost)} · ${tot >= cost ? '赚了' : '亏了'} ${money(Math.abs(tot - cost))}（${pct(cost > 0 ? (tot / cost - 1) * 100 : 0)}）· 同样的钱买大盘现在约 ${money(bench)}`
         : `现在可以挑 ${avail} 家公司的股票。单只股票的涨跌比大盘大得多：可能翻几十倍，也可能归零。`}</div>
@@ -9475,7 +10061,7 @@ function invAssetsHTML(){
   }
   if (U.reit){
     const st = reitStats(), lr = reitQ(py, pq);
-    h += `<div class="asset">
+    B.reit = `<div class="asset">
       <div class="a-name" onclick="toast(CONCEPTS['房地产信托（REITs）'].why)">🏢 REITs</div><div class="a-val">${money(S.reit)}</div>
       <div class="rate"><b>股息率约 ${reitDY().toFixed(1)}%</b>${lr != null ? ` · 上一季 ${pct(lr)}` : ''} · 一篮子写字楼、商场、公寓、仓库 · 佣金 ${(c * 100).toFixed(1)}%${st && st.yrs >= 1 ? ` · ${REIT_Y0} 年以来年化 ${pct(st.ann)}，最差的一季 ${pct(st.worst)}（${st.wq}）` : ''}</div>
       <div class="a-ctl">${amtInput('reit')}<button class="chip" onclick="fillAmt('reit', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('reit', ${S.reit})">全部持有</button>
@@ -9483,7 +10069,7 @@ function invAssetsHTML(){
   }
   if (U.btc){
     const px = btcPx(), u = S.btc / px, lr = btcQ(py, pq), fee = btcFee(), etfOK = qi(Y, Q) >= qi(2024, 1);
-    h += `<div class="asset">
+    B.btc = `<div class="asset">
       <div class="a-name" onclick="showBtcInfo()">₿ 比特币</div><div class="a-val">${money(S.btc)}${S.btc > 0 ? `<br><small>${btcUnits(u)} 个</small>` : ''}</div>
       <div class="rate">现价约 <b>${btcPxTxt(px)}</b>/个${lr != null ? ` · 上一季 ${pct(lr)}` : ''} · 没有利息和分红，涨跌极大 · ${S.btcCust === 'etf' ? '现货 ETF：买卖免手续费，每年管理费 0.25%' : `买卖手续费约 ${(fee * 100).toFixed(1)}%`}</div>
       <div class="rate">🔐 保管：${Object.keys(BTC_CUST).filter(k => k !== 'etf' || etfOK).map(k => `<button class="chip ${S.btcCust === k ? 'on' : ''}" onclick="doBtcCust('${k}')" title="${esc(BTC_CUST[k].desc)}">${BTC_CUST[k].icon} ${BTC_CUST[k].name}</button>`).join(' ')} <small>${BTC_CUST[S.btcCust].desc} 换方式 ⚡${ECOST.trade}</small></div>
@@ -9492,7 +10078,7 @@ function invAssetsHTML(){
         <button class="btn small" onclick="doInvTrade('btc','buy')">买入</button><button class="btn small" onclick="doInvTrade('btc','sell')">卖出</button>
         <button class="btn small" onclick="showBtcInfo()">历史</button></div></div>`;
   }
-  return h;
+  return B;
 }
 function doInvTrade(asset, action){
   const el = document.getElementById('amt-' + asset), amt = el ? +el.value : 0;
@@ -9603,7 +10189,7 @@ Object.assign(UNLOCK_TEXT, {
     <p>认识谁，常常和你会什么一样重要。1973 年劳工统计局的调查发现，约 <b>26%</b> 的人是靠亲友介绍找到工作的；社会学家 Granovetter 发现，很多好机会来自"不太熟的熟人"。</p>
     <p>你现在可以加入各种组织：<b>扶轮社、兄弟会、妇女俱乐部、家长会、投资俱乐部</b>……每个都要花时间和会费，能涨人脉、声誉，求职时有人推荐，有的还会带来<b>投资机会</b>（入股小生意、天使投资）。教会和乡村俱乐部也算在里面。</p>
     <p>📉 Putnam 在《独自打保龄》里发现：1960 年代以后，美国人参加这类组织的比例普遍下降。</p>
-    <p>点"人生"里的 <b>🤝 圈子</b> 看看。</p>` }),
+    <p>导航里的 <b>🤝 人脉</b>页开放了：<b>🎖️ 组织</b>、<b>👥 熟人</b>、<b>💎 地位</b>三个子页，都直接铺在页面上。</p>` }),
   union: () => { const j = S.job; return { icon:'✊', title:'你的岗位有工会', life:true, html:`
     <p>你现在是<b>工会会员</b>。${S.year} 年，${OCC[j.key].name}这一行约 <b>${pc(unionDensity(j.key))}</b> 的岗位有工会；全国约 ${pc(tbl(UNION_ALL, S.year))} 的非农劳动者是工会会员。</p>
     <ul class="help">
@@ -9667,23 +10253,9 @@ function accredHTML(){
       : `1982 年以前没有明确的门槛，私募投资只卖给"能承担风险的有钱人"。游戏里按净资产约 ${money(a.needNW)}（平均年薪的 40 倍）或年收入约 ${money(a.needInc)} 算。你的净资产约 <b>${money(a.nw)}</b>，工资约 <b>${money(a.inc)}</b>。`}</div>
     <div class="jr-info small">📚 对冲基金、创业公司股份这类投资不用在证交会注册、信息很少，所以只卖给合格投资人。这条门槛 40 多年没有随通胀调整：1983 年约 2% 的家庭够格，2022 年约 18%（证交会 2023 年的报告）。</div></div>`;
 }
-function showOrgs(){
-  ensureDeals(S);
-  unlockConcept('社会资本');
-  const keys = ['church', 'club', ...ORG_ORDER].filter(k => k === 'church' || k === 'club' || S.year >= ORG[k].from - 5);
-  const tb = timeBudget();
-  const html = `<div class="jobs2">
-    <h2>🤝 圈子与组织 <small>${qName(S.year, S.q)}</small></h2>
-    <div class="macro-strip"><span>🤝 人脉 <b>${Math.round(S.a.net)}</b></span><span>⭐ 声誉 <b>${Math.round(S.a.rep)}</b></span><span>⏱️ 社交圈和组织每周 <b>${tb.circle}</b> 小时</span><span>💵 会费每年约 <b>${money(circleFees())}</b></span><span>⚡ 剩余 ${Math.round(S.energy)}</span></div>
-    <p class="hint">加入一个组织 ⚡${ECOST.circle}，之后每季自动产生效果（人脉、声誉等慢慢上涨），时间和会费也每季扣。求职时，同一个岗位只算最好的一个推荐。1973 年劳工统计局的调查：约 26% 的人靠亲友介绍找到工作，约三分之一是直接上门应聘。</p>
-    ${unionHTML()}
-    ${keys.map(orgCard).join('')}
-    ${S.year >= 1966 ? accredHTML() : ''}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  if (modalKind === 'orgs') reopen(() => openModal(html, 'wide', 'orgs')); else openModal(html, 'wide', 'orgs');
-}
-function doOrg(k){ const r = toggleOrg(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showOrgs(); }
-function doOrgChan(k){ const r = toggleChannel(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showOrgs(); }
+function showOrgs(){ if (!S) return; ensureDeals(S); closeModalIfPanel(); SUB.net = 'orgs'; goTab('net'); }
+function doOrg(k){ const r = toggleOrg(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
+function doOrgChan(k){ const r = toggleChannel(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 
 // ═════════ 💼 私人投资 ═════════
 function baseRates(o){
@@ -9996,34 +10568,8 @@ function standingHTML(){
   return li.length ? `<ul class="help">${li.join('')}</ul>` : '<p class="hint">还没有。当董事、做理事、设基金会、做遗产规划……都会列在这里。</p>';
 }
 
-function showCircle(){
-  ensureElite(S);
-  if (typeof unlockConcept === 'function') unlockConcept('弱关系的力量');
-  const E = S.elite, Y = S.year, nw = netWorth(), t = eliteTier(nw), W = D[Y].wage;
-  const cur = i => i === t ? ' class="cur"' : '';
-  const ladder = WTIER.map((w, i) => `<tr><td${cur(i)}>${w.icon} ${w.name}${i === t ? ' ← 你家' : ''}</td><td${cur(i)}>${i ? `${money(tierLine(i))} 以上` : `${money(tierLine(1))} 以下`}</td><td${cur(i)}>${w.pct || '其余约 75%'}</td><td${cur(i)} style="text-align:left">${TIER_FX[i]}</td></tr>`).join('');
-  const tax = estateTaxV2(Y, Math.max(0, nw)), taxR = estateTaxDue(nw);
-  const cs = E.contacts.slice().sort((a, b) => b.close - a.close);
-  const log = E.log.slice(0, 8).map(l => `<li>${qName(...qOf(l.q))} ${l.icon} ${l.title}：${l.msg}</li>`).join('');
-  const html = `<div class="jobs2">
-    <h2>💎 人脉与地位 <small>${qName(Y, S.q)}</small></h2>
-    <div class="macro-strip"><span>${WTIER[t].icon} <b>${WTIER[t].name}</b></span><span>💰 净资产 <b>${money(nw)}</b></span><span>🤝 人脉 <b>${Math.round(S.a.net)}</b></span><span>⭐ 声誉 <b>${Math.round(S.a.rep)}</b></span><span>⚡ 剩余 ${Math.round(S.energy)}</span></div>
-    <h3>财富阶层</h3>
-    <table class="tbl"><tr><th>阶层</th><th>${Y} 年的家庭净资产</th><th>大约在全国</th><th>会碰到的事</th></tr>${ladder}</table>
-    <p class="hint">门槛来自美联储 2022 年《消费者金融调查》：家庭净资产前 25% 约 $658,000，前 10% 约 $194 万，前 1% 约 $1,367 万，前 0.1% 约 $6,180 万；游戏按"相当于多少年的平均工资"换算到 ${Y} 年（${Y} 年平均年薪 ${money(W)}）。阶层越高，每季碰到一件"有钱人才会碰到的事"的机会越大（你家现在每季约 ${pc(EV_P[t])}，人脉高还会多一点）。</p>
-    <h3>熟人（${cs.length} 位）</h3>
-    <p class="hint">请人帮忙要关系 50 以上，每人两年最多帮一次，会用掉一些情分（关系 −20）；平时不联系，关系每季会淡一点（每周社交时间 8 小时以上、或者同在乡村俱乐部，淡得慢）。关系低于 8 就断了联系。最多记 12 位。</p>
-    ${cs.length ? cs.map(contactCard).join('') : '<p class="hint">你还没有记下来的熟人。老同学聚会、乡村俱乐部、慈善晚宴、董事会……都会认识人。</p>'}
-    <h3>家族的地位和安排</h3>
-    ${standingHTML()}
-    <h3>如果现在交班</h3>
-    <p>按 ${Y} 年的税法（起征点 ${money(estEx(Y))}，最高税率 ${pc(estTop(Y))}），家产 ${money(nw)} 要交联邦遗产税约 <b>${money(taxR)}</b>${taxR < tax - 1 ? `（原本约 ${money(tax)}${E.trust ? '；做过遗产规划' : ''}${E.swiss ? `；瑞士账户里的 ${money(E.swiss.bal)} 不在账上` : ''}）` : ''}。</p>
-    <p class="hint">${estWhy()}</p>
-    ${log ? `<h3>最近的事</h3><ul class="help">${log}</ul>` : ''}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  if (modalKind === 'circle') reopen(() => openModal(html, 'wide', 'circle')); else openModal(html, 'wide', 'circle');
-}
-function circleDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showCircle(); }
+function showCircle(){ if (!S) return; ensureElite(S); closeModalIfPanel(); SUB.net = 'people'; goTab('net'); }
+function circleDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 function doTreat(id){ circleDo(treatContact(id)); }
 function doFavor(id, f){ circleDo(askFavor(id, f)); }
 function doSellYacht(){ circleDo(sellYacht()); }
@@ -10462,6 +11008,916 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
   clearTimeout(WC_RT);
   WC_RT = setTimeout(() => { for (const id in WCS) if (document.getElementById(id)) WCS[id].redraw(); }, 150);
 });
+
+</script>
+  <script>
+// ═══════════════════════════════════════════════════════════════
+// 新概念的出场节奏：什么时候介绍什么（只管界面，不改结算）
+//   第 1 季：欢迎（精力、回合、目标）→ 人生第一个选择：工作还是读书
+//   第 2 季：钱放在哪里（财富页开放）
+//   第 3 季：时间与能力（生活页开放）
+//   第 4 季：国债，有工作的话讲年终考评怎么升职；第 5 季：股票，快进按钮出现；第 6 季：恋爱（家庭页开放）；第 7 季起：自己当家以后的消费档次
+//   每季最多两张"新概念"卡（新的投资方式也算在里面）；新开放的页面在导航上挂 NEW
+// ═══════════════════════════════════════════════════════════════
+const TUT_MAX = 2;
+let TUT_GO = null;                         // 卡片上的"去看看"：这一季的卡片都看完以后再跳过去
+
+function tutState(){ if (!S.tut) S.tut = { seen:{}, fresh:{} }; if (!S.tut.fresh) S.tut.fresh = {}; return S.tut; }
+const tutSeen = k => !!(S && S.tut && S.tut.seen && S.tut.seen[k]);
+function tutMark(k){ tutState().seen[k] = 1; }
+function tutFresh(tab){ if (tab && tab !== TAB) tutState().fresh[tab] = 1; }
+const tq = () => qi(S.year, S.q);
+// 新的投资方式、人生阶段解锁以后，对应的页面挂 NEW
+const UNLOCK_TAB = { bonds:'money', stocks:'money', home:'money', rental:'money', margin:'money', mmf:'money', gold:'money', picks:'money', reit:'money', btc:'money',
+  dating:'family', family:'family', draft:'career', orgs:'net', union:'career' };
+function tutUnlocked(k){ tutFresh(UNLOCK_TAB[k]); }
+const isInfoUnlock = k => { const u = UNLOCKS.find(x => x.k === k); return !!(u && u.info); };
+
+// —— 卡片
+function goJobs(){ goTab('career'); showJobs(); }
+function goEdu(){ goTab('career'); showEdu(); }
+function tutFirst(){
+  const Y = S.year, Q = S.q, B = BACKGROUNDS[S.bg], j = S.job;
+  // 和求职市场里的算法一样：按你的竞争力估计起薪
+  const all = Object.keys(OCC).filter(k => occOpen(k, Y) && !occCheck(S, k) && !(j && j.key === k))
+    .map(k => { const od = jobOdds(S, k, Y, Q), lv = od.level; return { k, lv, p: od.p, w: occWage(S, k, lv, Y, clamp(Math.exp(0.012 * (od.sc.s - od.mu)), 0.75, 1.55)) }; });
+  const good = all.filter(t => t.p >= 0.5).sort((a, b) => b.w - a.w);
+  const top = (good.length ? good : all.sort((a, b) => b.p - a.p)).slice(0, 3);
+  const jobs = top.map(t => `<li>${OCC[t.k].icon} ${OCC[t.k].titles[t.lv]}：录取约 <b>${pc(t.p)}</b>，年薪约 ${money(t.w)}</li>`).join('');
+  const st = PROGRAMS.state, sel = eduSel('state'), bad = programCheck('state', sel), od = admitOdds('state', sel);
+  const cost = st.cost(Y) * D[Y].wage, share = S.gen === 0 ? B.college : 0, [sy, sq] = qOf(nextStart('state'));
+  const uni = bad ? `<p class="hint">🎓 读大学：${bad}。${hasCred(S, 'hs') ? '' : '可以先上夜校补读高中（不用辞职）。'}</p>`
+    : `<div class="pick-col"><h4>🎓 先读大学</h4><ul class="help">
+        <li>州立大学 4 年，每年约 <b>${money(cost)}</b>（含食宿）${share ? `，父母出 ${pc(share)}` : '，要自己出'}</li>
+        <li>录取概率约 <b>${pc(od.p)}</b>；${qName(sy, sq)}开学，现在就可以报名（⚡${ECOST.enroll}）</li>
+        <li>代价：四年少赚的工资；回报：工程师、教师、会计、律师这些岗位要文凭</li></ul></div>`;
+  return { icon: j ? OCC[j.key].icon : '🧭', title: j ? '这一季做什么？' : '人生第一个选择：工作，还是读书？', html:`
+    ${j ? `<p>你已经是${OCC[j.key].titles[j.level]}，年薪约 <b>${money(jobWageAnnual())}</b>。可以照常上班攒钱，也可以看看别的路：</p>` : `<p>${B.desc}</p>`}
+    <div class="pick2">
+      <div class="pick-col"><h4>💼 ${j ? '换一份工作' : '现在去工作'}</h4>${good.length ? '<small>录取概率过半的岗位里，工资最高的几个：</small>' : ''}<ul class="help">${jobs || '<li>现在没有你能应聘的岗位</li>'}</ul>
+        <small>概率来自你的能力、学历、经验和这一季的失业率。投简历 ⚡${ECOST.apply}，面试 ⚡${ECOST.interview}。</small></div>
+      ${uni}
+    </div>
+    <p class="hint">⚡ 这一季你有 ${Math.round(S.energy)} 点精力。做完决定，点右下角的 <b>结束本季 ▶</b>。</p>`,
+    go: [{ label:'🔎 去求职市场', fn: goJobs }, ...(bad ? (hasCred(S, 'hs') ? [] : [{ label:'🌙 看看夜校', fn: goEdu }]) : [{ label:'🎓 看看读书', fn: goEdu }])], ok:'我先想想' };
+}
+function tutMoney(){
+  const Y = S.year, sr = savingsRate(Y), lr = S.lastReport, net = lr ? lr.net : 0;
+  return { icon:'🏦', title:'钱放在哪里？', html:`
+    <p>${lr ? (net >= 0 ? `上一季你攒下了 <b>${money(net)}</b>。` : `上一季入不敷出，少了 <b>${money(-net)}</b>。`) : ''}现在手头有现金 <b>${money(S.cash)}</b>${S.savings > 0.5 ? `，银行里存着 ${money(S.savings)}` : ''}。</p>
+    <ul class="help">
+      <li>💵 <b>现金</b>：没有利息；物价上涨的时候还会悄悄缩水。</li>
+      <li>🏦 <b>银行储蓄</b>：年利率约 <b>${sr.toFixed(1)}%</b>，存 $1,000 一年约得 $${Math.round(sr * 10)}。</li>
+      <li>${Y < 1934 ? '⚠️ 现在还<b>没有存款保险</b>：银行倒闭，存款可能拿不回来。1921–1929 年一共倒闭了五千多家银行，大多是农村的小银行。' : '🛡️ 存款有联邦存款保险（FDIC）保护。'}</li>
+      <li>🧭 留够一个季度的开销（约 ${money(livingAnnual() / 4)}）放在手边，其余可以存起来。现金不够付开销时，会自动先动用存款。</li>
+    </ul>
+    ${typeof termsBox === 'function' ? termsBox([
+      ['年利率', `银行按一年算给你的利息比例。现在约 ${sr.toFixed(1)}%：存 $1,000 整整一年，多出 ${per1k(sr)}。游戏里每个季度给四分之一，利息自动加进存款，下一季连利息一起生利息（这叫<b>复利</b>，也叫利滚利）。`],
+      ['通胀', '物价一年涨了多少。物价涨 3%，同样的 $1,000 能买的东西就少了约 3%。'],
+      ['实际利率', '年利率减去通胀，才是存款真正多出来的购买力。利率 2%、通胀 5% 的年份，存款其实在"变少"。']]) : ''}
+    <p>国债、股票、房子……会随着历史一样一样出现，每出现一种都会先讲清楚。</p>`,
+    go: [{ label:'💰 去财富页', fn: () => goTab('money') }] };
+}
+function tutTime(){
+  const tb = timeBudget(), fixed = ['work', 'mil', 'school', 'house', 'care', 'circle', 'commute'].reduce((s, k) => s + (tb[k] || 0), 0), m = Math.round(S.a.math);
+  return { icon:'⏰', title:'时间和能力', html:`
+    <p>每周清醒的时间约 <b>112 小时</b>。工作、上课、通勤、家务是固定的（你现在约 <b>${fixed} 小时</b>），剩下的由你分配：</p>
+    <ul class="help">
+      <li>📚 <b>自学</b>：提高一项能力或技能。越高越难再涨，25 岁以前学得最快。</li>
+      <li>🤝 <b>社交</b>：积累人脉（人脉 60 以上，找工作时会有熟人推荐），也更容易认识人。</li>
+      <li>🏃 <b>运动</b>：提高健康；健康决定每季精力的上限。</li>
+      <li>😴 <b>休息</b>：每周不到 20 小时会伤身体、拖累精神状态。</li>
+    </ul>
+    <p>📊 <b>能力</b>都是 0–100 的<b>百分位</b>：你的数理 ${m}，表示比约 ${m}% 的同龄人强。找工作、升职看的就是这些能力，再加上学历、经验和人脉。</p>`,
+    go: [{ label:'⏰ 安排时间', fn: () => { goTab('me'); showTime(); } }, { label:'🧍 去生活页', fn: () => goTab('me') }] };
+}
+function tutSpend(){
+  return { icon:'🛒', title:'自己当家：钱怎么花', html:`
+    <p>你现在自己过日子了。吃、住、穿、行、医疗、读书看报、娱乐、旅行、捐赠，每一项都可以选<b>节省、普通、讲究、奢侈</b>，旁边按当年的物价标价。</p>
+    <ul class="help">
+      <li>💡 "普通"就是和同等收入、同样人口的家庭差不多（劳工统计局的家庭开支调查）。</li>
+      <li>😊 花得多更开心、更健康，但快乐大约随消费的<b>对数</b>增长：从 $1 万到 $2 万，和从 $10 万到 $20 万，带来的快乐差不多。</li>
+      <li>💰 省下来的钱就是储蓄，投资以后复利会让它越滚越大。</li>
+    </ul>`,
+    go: [{ label:'🛒 调整消费', fn: () => { goTab('me'); showSpend(); } }] };
+}
+function tutPromo(){
+  const j = S.job, o = OCC[j.key], p = promoOdds();
+  const ws = Object.entries(o.w || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => `${labelOf(k)} ${Math.round(av(S, k))}`);
+  const nw = j.level < 2 ? occWage(S, j.key, j.level + 1, S.year, j.pf || 1) : 0;
+  return { icon:'🪜', title:'年终考评：怎么升职', html:`
+    <p>每年<b>秋季结束时</b>考评一次。你现在是<b>${o.titles[j.level]}</b>，年薪约 ${money(jobWageAnnual())}。</p>
+    <div class="coach">${typeof ladderStatus === 'function' ? ladderStatus(p) : ''}</div>
+    <ul class="help">
+      <li>📊 考评是和同样资历的同事比<b>竞争力</b>：这一行最看重 ${ws.join('、')}，再加上这一行的经验和学历。</li>
+      ${nw ? `<li>⬆️ 升到${o.titles[j.level + 1]}，年薪约 <b>${money(nw)}</b>，声誉也会提高。</li>` : ''}
+      <li>⏱️ 在<b>时间安排</b>里勾选"主动加班"：考评 +4 分、技能涨得快、裁员时更安全，但每周少 10 小时休息。</li>
+      <li>📚 自学这一行看重的能力，或者读夜校拿文凭，见效慢但更持久。</li>
+    </ul>`,
+    go: [{ label:'⏰ 安排时间', fn: () => { goTab('me'); showTime(); } }, ...(typeof showCareerMap === 'function' ? [{ label:'🗺️ 职业路线图', fn: () => { goTab('career'); showCareerMap(); } }] : [])] };
+}
+// 按顺序出现；quiet 的不弹卡，只在界面上出现（快进按钮）；opt 的要满足条件才出，不挡后面的
+const TUT = [
+  { k:'t_first', when: () => true, card: tutFirst, tab:'career' },
+  { k:'t_money', when: () => tq() >= 1, card: tutMoney, tab:'money' },
+  { k:'t_time',  when: () => tq() >= 2, card: tutTime, tab:'me' },
+  { k:'t_promo', when: () => tq() >= 3 && S.q === 4 && !!S.job && !S.job.suspended && !S.job.partTime && S.job.level < 2 && !!promoOdds(), card: tutPromo, tab:'career', opt:true },
+  { k:'t_ff',    when: () => tq() >= 4, quiet:true, toast:'⏩ 右下角多了一个「快进」：什么都不做，一直到有新闻、有变化或者要你做决定的时候' },
+  { k:'t_spend', when: () => tq() >= 6 && !!livingInfo().cats && typeof showSpend === 'function', card: tutSpend, tab:'me', opt:true },
+];
+function tutDue(nCards){
+  const st = tutState(), out = [];
+  let room = Math.max(0, TUT_MAX - nCards);
+  for (const T of TUT){
+    if (st.seen[T.k]) continue;
+    if (!T.when()){ if (T.opt) continue; break; }     // 按顺序：前一个还没到，后面的也不出（opt 的除外）
+    if (T.quiet){ st.seen[T.k] = 1; if (T.toast) setTimeout(() => toast(T.toast), 900); continue; }
+    if (room <= 0) break;
+    out.push(T.k); room--;
+  }
+  return out;
+}
+function showTut(k, next){
+  const T = TUT.find(x => x.k === k), c = T.card();
+  tutMark(k); tutFresh(T.tab);
+  openModal(`<div class="ev tut">
+    <div class="ev-tag tut">🧭 新玩法</div>
+    <div class="ev-icon">${c.icon}</div>
+    <h2>${c.title}</h2>
+    <div class="ev-text">${c.html}</div>
+    <div class="tut-go">${(c.go || []).map((g, i) => `<button class="btn" data-go="${i}">${g.label}</button>`).join('')}
+      <button class="btn primary" id="ev-next">${c.ok || '知道了 ▶'}</button></div></div>`, 'event tutc');
+  $$('[data-go]').forEach(b => b.onclick = () => { TUT_GO = c.go[+b.dataset.go].fn; render(); next(); });
+  $('#ev-next').onclick = () => { render(); next(); };
+}
+function tutGo(){ const f = TUT_GO; TUT_GO = null; if (f) f(); }
+
+// —— 旧存档：已经出现过的介绍都算看过；第一次打开时说明一下新界面
+function tutResume(){
+  if (S.tut) return false;
+  tutState();
+  for (const T of TUT){ if (T.opt){ if (tq() >= 4) S.tut.seen[T.k] = 1; continue; } if (!T.when()) break; S.tut.seen[T.k] = 1; }
+  if (tq() >= 1) S.tut.seen.t_report = 1;              // 结算画面已经见过了
+  if (tq() >= 4) S.tut.seen.t_infl = 1;
+  return true;
+}
+function showUiNews(next){
+  openModal(`<div class="ev tut">
+    <div class="ev-tag tut">🎮 界面更新了</div>
+    <div class="ev-icon">🗺️</div>
+    <h2>欢迎回来，${esc(S.name)}</h2>
+    <div class="ev-text"><ul class="help">
+      <li>⬆️ <b>顶部</b>：头像、健康、精神状态、精力、净资产、季节和年代。点它们能看详细说明。</li>
+      <li>⬅️ <b>导航</b>（手机上在底部）：🏠 本季 · 💼 事业 · 💰 财富 · 🧍 生活 · 💞 家庭 · 🤝 人脉，一页一页看，不用来回翻。</li>
+      <li>🏠 <b>本季</b>页：你家的样子、上一季的行情和这一季要做的事。</li>
+      <li>↘️ <b>右下角</b>：结束本季、快进。窗口右上角有 ✕，按 Esc 也能关。</li>
+      <li>🧭 以后出现新玩法时，会先弹一张卡讲清楚；新开放的页面会挂 <b>NEW</b>。</li>
+    </ul></div>
+    <button class="btn primary" id="ev-next">开始玩 ▶</button></div>`, 'event tutc');
+  $('#ev-next').onclick = next;
+}
+
+</script>
+  <script>
+// ═══════════════════════════════════════════════════════════════
+// 游戏外壳：顶部状态栏 · 导航 · 各页 · 背景（季节和年代）· 数字动画
+// 各页的内容：本季（场景 + 简报 + 任务）· 事业 · 生活 · 财富 · 家庭 · 人脉
+// ═══════════════════════════════════════════════════════════════
+let TAB = 'home';
+
+// —— 年代：只在定义它的事件发生之后才换名字，不剧透未来
+const ERA_LIST = [
+  [1925, 1, 'roar',     '咆哮的二十年代', '汽车、收音机、分期付款走进普通家庭，股市越来越热'],
+  [1930, 1, 'crash',    '大崩盘之后',     '1929 年 10 月股市崩盘，经济开始下滑'],
+  [1931, 1, 'dep',      '大萧条',         '银行接连倒闭，失业的人越来越多'],
+  [1933, 2, 'newdeal',  '新政',           '罗斯福上台：银行休假、存款保险、公共工程'],
+  [1942, 1, 'war',      '二战',           '珍珠港事件之后美国参战：配给制、战争债券，工厂全力生产军需'],
+  [1945, 4, 'post',     '战后',           '战争结束，士兵回家，GI Bill 帮他们读书、买房'],
+  [1950, 1, 'fifties',  '五十年代',       '郊区、汽车、电视，婴儿潮'],
+  [1960, 1, 'sixties',  '六十年代',       '经济在增长，越来越多的年轻人读大学'],
+  [1965, 2, 'vietnam',  '越战年代',       '越南战争升级，民权运动'],
+  [1974, 1, 'stag',     '滞胀',           '石油禁运之后油价翻了几倍，物价飞涨'],
+  [1983, 1, 'eighties', '八十年代',       '通胀降下来了，但利率仍然很高；个人电脑出现'],
+  [1990, 1, 'nineties', '九十年代',       '柏林墙倒了，冷战走向结束；个人电脑越来越普及'],
+  [2000, 1, 'y2k',      '新千年',         '互联网公司正火，全球化'],
+  [2008, 4, 'gfc',      '金融危机',       '雷曼兄弟破产，信贷冻结'],
+  [2010, 1, 'tens',     '一〇年代',       '危机之后的缓慢复苏，智能手机'],
+  [2020, 2, 'covid',    '新冠疫情',       '封城，很多店铺关门'],
+  [2022, 1, 'now',      '疫情之后',       '物价涨得很快，美联储开始加息'],
+];
+function eraOf(y, q){
+  let e = ERA_LIST[0];
+  for (const x of ERA_LIST) if (y > x[0] || (y === x[0] && q >= x[1])) e = x;
+  return { key:e[2], name:e[3], tip:e[4] };
+}
+// 每个年代天际线的样子：楼有多高、有没有烟囱、颜色
+const ERA_LOOK = {
+  roar:{ c:'#6b4f2a', h:0.34, chim:1 }, crash:{ c:'#5d5548', h:0.34, chim:1 }, dep:{ c:'#575049', h:0.35, chim:1 }, newdeal:{ c:'#5b5a4c', h:0.36, chim:1 },
+  war:{ c:'#4d5636', h:0.38, chim:1 }, post:{ c:'#4f6150', h:0.4, chim:1 }, fifties:{ c:'#3f6a62', h:0.44, chim:0.6 }, sixties:{ c:'#3d6271', h:0.5, chim:0.4 },
+  vietnam:{ c:'#5a5a3c', h:0.52, chim:0.4 }, stag:{ c:'#6e4a2c', h:0.56, chim:0.3 }, eighties:{ c:'#5a3f6e', h:0.62, chim:0.1 }, nineties:{ c:'#33557a', h:0.68, chim:0 },
+  y2k:{ c:'#3c5a80', h:0.74, chim:0 }, gfc:{ c:'#4a4a55', h:0.76, chim:0 }, tens:{ c:'#2f5f8a', h:0.8, chim:0 }, covid:{ c:'#3d5d66', h:0.82, chim:0 }, now:{ c:'#2e5c86', h:0.84, chim:0 },
+};
+
+// —— 头像：按性别和年龄
+function avatarOf(g, age){
+  if (age < 3) return '👶';
+  if (age < 13) return g === 'F' ? '👧' : '👦';
+  if (age < 18) return '🧑';
+  if (age >= 62) return g === 'F' ? '👵' : '👴';
+  return g === 'F' ? '👩' : '👨';
+}
+
+// —— 导航
+const TABS = [
+  { k:'home',   icon:'🏠', name:'本季' },
+  { k:'career', icon:'💼', name:'事业' },
+  { k:'money',  icon:'💰', name:'财富', open: () => tutSeen('t_money'), lock: () => '第 2 个季度开放：钱放在哪里' },
+  { k:'me',     icon:'🧍', name:'生活', open: () => tutSeen('t_time'), lock: () => '第 3 个季度开放：时间、能力、开销' },
+  { k:'family', icon:'💞', name:'家庭', open: () => !!(S.unlocked.dating || S.married || liveKids().length || S.ex || S.widowed),
+    lock: () => S.gen === 0 && S.year <= START_YEAR + 1 ? '1926 年春开放：恋爱、结婚、孩子' : '开始谈恋爱以后开放' },
+  { k:'net',    icon:'🤝', name:'人脉', open: () => !!(S.unlocked.orgs || (S.elite && ((S.elite.contacts || []).length || (S.elite.boards || []).length || (S.elite.log || []).length)) || Object.values(S.orgs || {}).some(Boolean)),
+    lock: () => '21 岁以后，有了工作或结婚就开放：社团、工会、人脉' },
+];
+const tabOpen = t => !t.open || !!t.open();
+function goTab(k){
+  const t = TABS.find(x => x.k === k); if (!t || !S) return;
+  if (!tabOpen(t)){ toast(`🔒 ${t.name}：${t.lock()}`); return; }
+  closeModalIfPanel();
+  TAB = k;
+  if (S.tut && S.tut.fresh) delete S.tut.fresh[k];
+  render();
+  const sc = document.getElementById('screen'); if (sc) sc.scrollTop = 0;
+  if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+}
+// 打开的是"窗口"（求职市场之类）就先关掉；事件卡、结算之类不能这样关
+function closeModalIfPanel(){ if (modalKind && PANEL_KINDS.has(modalKind)) closeModal(); }
+const PANEL_KINDS = new Set(['jobs', 'edu', 'time', 'family', 'dating', 'draft', 'orgs', 'circle', 'deals', 'picks', 'wealth', 'spend', 'cmap', 'info']);
+function tabBadge(k){
+  if (!S) return '';
+  if (S.tut && S.tut.fresh && S.tut.fresh[k]) return '<span class="nb new">NEW</span>';
+  let n = 0;
+  if (k === 'home') n = S.pending.length;
+  else if (k === 'career') n = S.apps.filter(a => a.stage === 'offer' || a.stage === 'interview').length;
+  else if (k === 'family') n = !S.married && S.unlocked.dating && S.dating && !S.dating.rel ? S.dating.pool.length : 0;
+  else if (k === 'money') n = S.dealOffer ? 1 : 0;
+  return n ? `<span class="nb">${n}</span>` : '';
+}
+function renderNav(){
+  const el = $('#nav'); if (!el) return;
+  el.innerHTML = TABS.map(t => {
+    const open = tabOpen(t), on = TAB === t.k;
+    return `<button class="nv ${on ? 'on' : ''} ${open ? '' : 'lk'}" onclick="goTab('${t.k}')" ${on ? 'aria-current="page"' : ''} title="${esc(open ? t.name : '🔒 ' + t.lock())}">
+      <span class="nv-i">${open ? t.icon : '🔒'}</span><span class="nv-t">${t.name}</span>${open ? tabBadge(t.k) : ''}</button>`;
+  }).join('');
+}
+function showScreens(){
+  if (!TABS.some(t => t.k === TAB && tabOpen(t))) TAB = 'home';
+  $$('.scr').forEach(s => { s.hidden = s.dataset.tab !== TAB; });
+  const B = typeof document !== 'undefined' ? document.body : null;
+  if (B && B.dataset) B.dataset.tab = TAB;
+}
+
+// —— 背景：季节的天空 + 年代的天际线
+let SKY_KEY = '';
+function renderSky(){
+  const B = typeof document !== 'undefined' ? document.body : null;
+  const y = Math.min(S.year, END_YEAR), q = S.year > END_YEAR ? 4 : S.q, era = eraOf(y, q);
+  if (B && B.dataset){ B.dataset.season = q; B.dataset.era = era.key; }
+  const key = era.key + ':' + Math.floor(y / 5);
+  if (key === SKY_KEY) return;
+  SKY_KEY = key;
+  const el = $('#sky'); if (el) el.innerHTML = skylineSVG(era.key, y);
+}
+function skylineSVG(ek, y){
+  const L = ERA_LOOK[ek] || ERA_LOOK.roar, W = 1600, H = 420;
+  let s = 0;
+  for (const ch of ek + y) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const layer = (n, hMax, op, win) => {
+    let x = -20, out = '';
+    while (x < W){
+      const w = 40 + r() * 80, h = H * (0.12 + r() * hMax), top = H - h;
+      out += `<rect x="${x.toFixed(0)}" y="${top.toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}"/>`;
+      if (L.chim && r() < 0.35 * L.chim){                                   // 工厂烟囱和烟
+        const cx = x + w * 0.7;
+        out += `<rect x="${cx.toFixed(0)}" y="${(top - 50).toFixed(0)}" width="9" height="50"/>`;
+        if (op > 0.2) out += `<circle cx="${(cx + 8).toFixed(0)}" cy="${(top - 62).toFixed(0)}" r="9" class="smoke"/><circle cx="${(cx + 20).toFixed(0)}" cy="${(top - 78).toFixed(0)}" r="12" class="smoke"/>`;
+      } else if (h > H * 0.5 && r() < 0.5) out += `<rect x="${(x + w / 2 - 1.5).toFixed(0)}" y="${(top - 34).toFixed(0)}" width="3" height="34"/>`;   // 天线
+      else if (r() < 0.25 && h < H * 0.3) out += `<polygon points="${x.toFixed(0)},${top.toFixed(0)} ${(x + w / 2).toFixed(0)},${(top - 26).toFixed(0)} ${(x + w).toFixed(0)},${top.toFixed(0)}"/>`;   // 坡屋顶
+      if (win) for (let wy = top + 12; wy < H - 14; wy += 22) for (let wx = x + 8; wx < x + w - 10; wx += 16) if (r() < 0.32) out += `<rect class="win" x="${wx.toFixed(0)}" y="${wy.toFixed(0)}" width="6" height="9"/>`;
+      x += w + 4 + r() * 18;
+    }
+    return `<g opacity="${op}">${out}</g>`;
+  };
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" fill="${L.c}">${layer(0, L.h * 0.75, 0.16, false)}${layer(1, L.h, 0.3, true)}</svg>`;
+}
+
+// —— 数字动画：净资产滚动 + 飘字
+const HUD = { nw:null, e:null, raf:0 };
+function hudReset(){ HUD.nw = null; HUD.e = null; }
+function hudAnim(nw, e){
+  const el = document.getElementById('hud-nw');
+  const from = HUD.nw, e0 = HUD.e;
+  HUD.nw = nw; HUD.e = e;
+  if (!el) return;
+  if (from != null && Math.abs(nw - from) >= 1){
+    floatTxt('hud-nw', (nw >= from ? '+' : '−') + money(Math.abs(nw - from)).replace('-', ''), nw >= from ? 'up' : 'dn');
+    if (typeof requestAnimationFrame === 'function' && typeof performance !== 'undefined'){
+      el.textContent = money(from);
+      const t0 = performance.now(), dur = 800;
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(HUD.raf);
+      const step = now => { const k = Math.min(1, (now - t0) / dur), f = 1 - Math.pow(1 - k, 3); el.textContent = money(from + (nw - from) * f); if (k < 1) HUD.raf = requestAnimationFrame(step); };
+      HUD.raf = requestAnimationFrame(step);
+    }
+  }
+  if (e0 != null && e < e0 - 0.5) floatTxt('hud-en', `−${Math.round(e0 - e)} ⚡`, 'dn');
+}
+function floatTxt(id, txt, cls){
+  if (typeof document === 'undefined' || !document.createElement) return;
+  const src = document.getElementById(id), fx = document.getElementById('fx');
+  if (!src || !fx || !src.getBoundingClientRect) return;
+  const b = src.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'flt ' + cls; d.textContent = txt;
+  d.style.left = (b.left + b.width / 2) + 'px'; d.style.top = (b.top + b.height) + 'px';
+  fx.appendChild(d);
+  setTimeout(() => d.remove(), 1600);
+}
+
+// ═════════ 本季：场景 ═════════
+function homeOf(){
+  const li = livingInfo(), real = netWorth() / S.cpiIdx;
+  switch (li.housing){
+    case 'board': return ['🏫', '住校'];
+    case 'parents': return ['🏠', '父母家'];
+    case 'mil': return ['⛺', '军营'];
+    case 'farm': return ['🛖', '农场的住处'];
+    case 'own': return real > 250000 ? ['🏰', '自己的大宅'] : ['🏡', '自己的房子'];
+  }
+  return real > 250000 ? ['🏙️', '租的高级公寓'] : ['🏢', '租的房子'];
+}
+function familyMembers(){
+  const m = [{ a: avatarOf(S.gender, S.age), n: esc(S.name), t:`${esc(S.name)}（你），${S.age} 岁`, me:1 }];
+  const sp = S.married && S.spouse;
+  if (sp){ const ag = S.year - (sp.born || S.born); m.push({ a: avatarOf(sp.gender || (S.gender === 'F' ? 'M' : 'F'), ag), n: esc(sp.name), t:`${esc(sp.name)}，${ag} 岁，满意度 ${Math.round(sp.sat)}` }); }
+  else if (S.dating && S.dating.rel){ const c = S.dating.rel.c; m.push({ a:'💗', n: esc(c.name), t:`在和${esc(c.name)}交往` }); }
+  liveKids().filter(k => !k.left && k.custody !== 'ex').forEach(k => { const ag = Math.floor(kidAge(k)); m.push({ a: avatarOf(k.gender, ag), n: esc(k.name), t:`${esc(k.name)}，${ag} 岁`, kid:1 }); });
+  return m;
+}
+// 场景里的一家人：孩子太多时只画前 8 个，其余显示 +N
+function famRow(){
+  const ms = familyMembers(), adults = ms.filter(m => !m.kid), kids = ms.filter(m => m.kid), shown = kids.slice(0, 8);
+  const one = m => `<span class="mem ${m.me ? 'me' : ''} ${m.kid ? 'mk' : ''}" title="${m.t}"><b>${m.a}</b><small>${m.n}</small></span>`;
+  return adults.map(one).join('') + shown.map(one).join('') + (kids.length > shown.length ? `<span class="mem mk more" title="${kids.slice(8).map(m => m.t).join('；')}"><b>+${kids.length - shown.length}</b><small>还有</small></span>` : '');
+}
+function renderScene(){
+  const el = $('#scene'); if (!el) return;
+  const y = S.year, q = S.q, era = eraOf(y, q), [hi, hn] = homeOf();
+  const N = (END_YEAR - START_YEAR + 1) * 4, t = qi(y, q);
+  const deco = { 1:'<i>❄</i><i>❄</i><i>❄</i><i>❄</i><i>❄</i>', 2:'<i>🌸</i><i>🌸</i><i>🌱</i>', 3:'<i class="sun">☀️</i>', 4:'<i>🍂</i><i>🍁</i><i>🍂</i>' }[q];
+  const E = S.elite || {}, extra = [];
+  if (E.yacht) extra.push('🛥️'); if (E.jet) extra.push('🛩️');
+  const nr = rentals().length; if (nr) extra.push(`🏘️${nr > 1 ? '×' + nr : ''}`);
+  if ((S.spend || {}).car === 'lux' || (S.spend || {}).car === 'high') extra.push('🚗');
+  const j = S.job, sc = S.school;
+  const chips = [];
+  if (S.mil) chips.push(`🪖 ${S.mil.branch === 'co' ? '替代服务' : BRANCH[S.mil.branch].name + '服役'}`);
+  if (j) chips.push(`${OCC[j.key].icon} ${OCC[j.key].titles[j.level]}${j.suspended ? '（保留职位）' : ` · 年薪 ${money(jobWageAnnual())}`}`);
+  if (sc) chips.push(`${PROGRAMS[sc.key].icon} ${sc.active ? (sc.key === 'elite' ? eliteName(S) : PROGRAMS[sc.key].name) + ` 第 ${sc.done + 1}/${PROGRAMS[sc.key].n} 季` : '已被录取，等开学'}`);
+  if (!j && !(sc && sc.active) && !S.mil) chips.push(isHomemaker() ? `🏠 ${S.married ? (S.gender === 'F' ? '家庭主妇' : '家庭主夫') : '在家带孩子'}` : S.age >= 65 ? '🌅 退休' : `🪑 没有工作${S.unempQ > 0 ? `（${S.unempQ} 季）` : ''}`);
+  chips.push(`${hi} ${hn}`);
+  if (S.married && S.spouse) chips.push(`💑 已婚 · 满意度 ${Math.round(S.spouse.sat)}`);
+  el.innerHTML = `<div class="scene">
+    <div class="sc-deco">${deco}</div>
+    <div class="sc-head"><span class="sc-era">${era.name}</span><span class="sc-when">${SEASON_ICON[q]} ${y} 年${SEASON[q]} <small>${QMONTH[q]}</small></span><small class="sc-tip">${era.tip}</small></div>
+    <div class="sc-stage">
+      <div class="sc-house" title="${hn}">${hi}</div>
+      <div class="sc-fam">${famRow()}</div>
+      ${extra.length ? `<div class="sc-extra">${extra.join(' ')}</div>` : ''}
+    </div>
+    <div class="sc-ground"></div>
+    <div class="sc-chips">${chips.map(c => `<span>${c}</span>`).join('')}</div>
+    <div class="sc-prog" title="一百年走到了第 ${t + 1} 季（共 ${N} 季）"><i style="width:${(t / N * 100).toFixed(1)}%"></i></div>
+  </div>`;
+}
+
+// ═════════ 事业 ═════════
+function tile(icon, title, sub, fn, cls = ''){ return `<button class="tile ${cls}" onclick="${fn}"><span class="tl-i">${icon}</span><span class="tl-t"><b>${title}</b><small>${sub}</small></span></button>`; }
+function renderCareer(){
+  const el = $('#career'); if (!el) return;
+  const Y = S.year, j = S.job, sc = S.school;
+  const u = unempQ(Y, S.q);
+  const best = !S.mil ? Object.keys(OCC).filter(k => occOpen(k, Y) && !occCheck(S, k)).map(k => ({ k, p: jobOdds(S, k, Y, S.q).p })).sort((a, b) => b.p - a.p)[0] : null;
+  const offers = S.apps.filter(a => a.stage === 'offer').length, ivs = S.apps.filter(a => a.stage === 'interview').length;
+  const jobSub = offers ? `<b class="pos">${offers} 个录用通知等你回复</b>` : ivs ? `<b>${ivs} 个面试邀请</b>` : best ? `失业率 ${u.toFixed(1)}% · 最有把握：${OCC[best.k].icon}${OCC[best.k].titles[targetLevel(S, best.k)]} 约 ${pc(best.p)}` : `失业率 ${u.toFixed(1)}%`;
+  const [sy, sq] = qOf(nextStart('state'));
+  const eduSub = sc ? (sc.active ? `正在读 · 第 ${sc.done + 1}/${PROGRAMS[sc.key].n} 季` : `已录取 · ${qName(...qOf(sc.startAt))}开学`) : hasCred(S, 'hs') ? `大学在夏季开学：下一次 ${qName(sy, sq)}` : '没有高中文凭：夜校可以补读，不用辞职';
+  const fields = Object.keys(S.sk).filter(k => S.sk[k] >= 1 && k !== 'home').sort((a, b) => S.sk[b] - S.sk[a]);
+  const st = `<section class="pn sun"><h3>💼 现在 <small>工作、读书、兵役</small>${j && !j.suspended ? `<button class="btn small warn" onclick="doQuit()" style="margin-left:auto">辞职 ⚡${ECOST.quit}</button>` : ''}</h3>${statusLine()}</section>`;
+  const tiles = `<div class="tiles">
+    ${tile('🔎', '求职市场', jobSub, 'showJobs()', offers || ivs ? 'hot' : '')}
+    ${tile('🎓', '教育与培训', eduSub, 'showEdu()')}
+    ${typeof showCareerMap === 'function' ? tile('🗺️', '职业路线图', '每一行怎么入行、怎么往上走', 'showCareerMap()') : ''}
+    ${tile('📄', '简历', `${credList().length ? credList().slice(0, 2).join('、') : EDU_NAMES[S.edu]} · ${(S.cv || []).filter(c => c.t === 'job').length} 段工作经历`, 'showResume()')}
+    ${S.gender === 'M' && (S.mil || S.flags.vet || S.unlocked.draft) ? tile('🪖', '兵役', S.mil ? `服役中，还有约 ${Math.max(0, S.mil.until - nowQ())} 季` : S.flags.vet ? '退伍军人：GI Bill、VA 房贷' : '看看现在被征召的概率', 'showDraft()') : ''}
+  </div>`;
+  const apps = S.apps.length ? `<section class="pn"><h3>📮 本季的申请</h3><div class="pn-b">${S.apps.map(appRow).join('')}</div></section>` : '';
+  const skills = `<section class="pn grow"><h3>🛠️ 专业技能 <small>0 外行 · 50 有几年经验的普通从业者 · 80+ 行业高手</small></h3>
+    <div class="pn-b"><div class="attrs">${fields.length ? fields.map(k => attrRow(k, S.sk[k], '专业技能：靠工作、读书和自学积累；三年不用会慢慢生疏')).join('') : '<p class="hint">还没有任何专业技能。工作、读书、自学都会积累。</p>'}</div></div></section>`;
+  el.innerHTML = `<div class="pg"><div class="pgb c2"><div class="col">${st}${tiles}</div><div class="col">${apps}${skills}</div></div></div>`;
+}
+
+// ═════════ 家庭、人脉：直接铺在页面上（ui_pages.js） ═════════
+function renderFam(){ const el = $('#fam'); if (el) el.innerHTML = famPage(); }
+function renderNet(){ const el = $('#net'); if (el) el.innerHTML = netPage(); }
+
+// ═════════ 菜单 ═════════
+function showMenu(){
+  openModal(`<h2>☰ 菜单</h2>
+    <div class="tiles">
+      ${tile('❓', '怎么玩', '规则说明', 'showHelp()')}
+      ${tile('📘', '知识图鉴', `已解锁 ${S ? S.concepts.length : 0}/${Object.keys(CONCEPTS).length}`, 'showGlossary()')}
+      ${S ? tile('📈', '家族财富曲线', '一百年的净资产和资产构成', 'showWealth()') : ''}
+      ${S ? tile('📄', '简历', '学历、工作经历、能力', 'showResume()') : ''}
+      ${tile('🔄', '开始新的人生', '回到开局画面（现在的存档还在，开新局时才会覆盖）', 'showStart()')}
+    </div>
+    <button class="btn primary" onclick="closeModal()">关闭</button>`, '', 'info');
+}
+// 窗口的右上角 ✕ 和 Esc
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && modalKind && PANEL_KINDS.has(modalKind)) closeModal();
+});
+
+</script>
+  <script>
+// ═══════════════════════════════════════════════════════════════
+// 一屏页面：家庭、人脉直接铺在页面上，不再藏在按钮后面的弹窗里。
+// 内容多的页分成几个子页（页面顶上那排标签），每个子页一屏放得下；
+// 孩子、组织、熟人这种长列表用"左边列表 + 右边详情"；长的说明收进 ⓘ。
+// ═══════════════════════════════════════════════════════════════
+const SUB = {};      // 每个标签页现在显示哪个子页
+const PICK = {};     // 列表里选中的那一项
+function goSub(tab, k){ SUB[tab] = k; render(); }
+function pickIt(kind, id){ PICK[kind] = id; render(); }
+function subnav(tab, items, extra = ''){
+  if (!items.some(it => it[0] === SUB[tab])) SUB[tab] = items[0][0];
+  return `<div class="subnav" role="tablist">${items.map(([k, l, b]) => `<button role="tab" class="${SUB[tab] === k ? 'on' : ''}" aria-selected="${SUB[tab] === k}" onclick="goSub('${tab}','${k}')">${l}${b ? `<span class="nb">${b}</span>` : ''}</button>`).join('')}${extra ? `<span class="sn-x">${extra}</span>` : ''}</div>`;
+}
+// —— ⓘ：长的说明不占页面，点一下弹出来
+const IBM = {};
+function ib(key, title, html){ IBM[key] = [title, html]; return `<button class="ib" onclick="showIB('${key}')" title="说明：${esc(title)}" aria-label="说明：${esc(title)}">i</button>`; }
+function showIB(key){ const x = IBM[key]; if (!x) return; openModal(`<h2>${x[0]}</h2><div class="ib-body">${x[1]}</div><button class="btn primary" onclick="closeModal()">知道了</button>`, '', 'info'); }
+// 把一段现成的 HTML 放进面板：里面的说明段落（class="hint"）收进标题旁边的 ⓘ；keep = 留在页面上的前几段
+function takeHints(html, keep = 0){
+  const hs = []; let n = 0;
+  const body = html.replace(/<p class="hint(?: left)?">([\s\S]*?)<\/p>/g, (m, inner) => (n++ < keep ? m : (hs.push(inner), '')));
+  return [body, hs];
+}
+function panel(html, key, title, cls = '', keep = 0){
+  const [body, hs] = takeHints(html, keep);
+  let b = body;
+  if (hs.length){
+    const btn = ib(key, title, hs.map(x => `<p class="hint">${x}</p>`).join('<hr>'));
+    b = b.includes('</h3>') ? b.replace('</h3>', ` ${btn}</h3>`) : `<div class="pn-h">${title} ${btn}</div>` + b;
+  }
+  return `<section class="pn ${cls}">${b}</section>`;
+}
+const liRow = (on, fn, icon, title, sub, val, cls = '') =>
+  `<button class="li ${on ? 'on' : ''} ${cls}" onclick="${fn}"><span class="li-i">${icon}</span><span class="li-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>${val ? `<span class="li-v">${val}</span>` : ''}</button>`;
+
+// ═════════ 💞 家庭 ═════════
+function famPage(){
+  const sp = S.married && S.spouse, nk = (S.kids || []).length;
+  const items = [];
+  if (sp) items.push(['sp', `💑 ${esc(sp.name)}`]);
+  else if (S.unlocked.dating) items.push(['love', '💞 恋爱', !S.dating.rel && S.dating.pool.length ? S.dating.pool.length : 0]);
+  items.push(['split', sp ? '🧺 分工与补偿' : '🧺 家务']);
+  if (sp || nk) items.push(['kids', `🧒 孩子${nk ? ' ' + liveKids().length : ''}`]);
+  const nav = subnav('family', items, `⚡ 精力还剩 ${Math.round(S.energy)}`);
+  const k = SUB.family;
+  const body = k === 'sp' ? famSpouse(sp) : k === 'love' ? famLove() : k === 'kids' ? famKids(sp) : famSplit(sp);
+  return `<div class="pg">${nav}${body}</div>`;
+}
+function famSpouse(sp){
+  const st = satTarget(), h = divorceHazard(), Y = S.year, inc = spouseIncomeAnnual(), yrs = Math.floor((nowQ() - sp.sinceQi) / 4), ta = taOf(sp.gender), ag = spAge();
+  const prof = `<section class="pn pink"><h3>💑 ${esc(sp.name)} <small>${ag} 岁 · 结婚 ${yrs} 年</small></h3>
+    <div class="sp-head"><span class="sp-ava">${avatarOf(sp.gender, ag)}</span><div>
+      <div class="jr-info">💼 ${spJobTxt(sp)}${inc > 0 ? ` · 年收入约 <b>${money(inc)}</b>` : ''}</div>
+      <div class="jr-info">🎓 ${EDU_NAMES[sp.edu]} · 🏠 ${sp.family.text}</div></div></div>
+    ${starsHTML(spouseStars(sp))}
+    <div class="jr-info small">理财能力 ${Math.round(sp.fin)} · 持家 ${Math.round(sp.home)} · 沟通 ${Math.round(sp.comm)} · 健康 ${Math.round(sp.health)}</div>
+    <div class="jr-info">🧭 家庭观念${ATT_NAME[sp.att]} · 想要 ${sp.wantKids} 个孩子 · 花钱${SPEND_NAME[sp.spend]} · 投资风格${RISK_NAME[sp.risk]}</div>
+    ${sp.savings > 0.5 ? `<div class="jr-info">👛 ${ta}自己的存款 ${money(sp.savings)}（你付的补偿，不算家庭资产）</div>` : ''}</section>`;
+  const sat = `<section class="pn"><h3>😊 ${ta}对你的满意度 <b class="${sp.sat >= 60 ? 'pos' : sp.sat < 40 ? 'neg' : ''}">${Math.round(sp.sat)}</b> <small>正往 ${Math.round(st.v)} 变（每季走三成）</small>
+      ${ib('sat', `${esc(sp.name)}的满意度`, `<p>满意度高，你的心情也会好；低于 35 会经常吵架、消耗你的精力。</p><p>离婚风险：${Y} 年全国每年约有 ${(tbl(DIV_RATE, Y) / 10).toFixed(1)}% 的已婚女性离婚；满意度每低 9 分，风险约乘 2.7；结婚头 5 年风险更高。</p><p>满意度由下面这些项目加起来：基础 62，再加减分工、补偿、收入、观念、孩子等。每季向目标走三成。</p>`)}</h3>
+    ${meterHTML(sp.sat, 'sat')}
+    <div class="factors"><span>基础 62</span>${st.parts.map(([n, x]) => `<span class="${x >= 0 ? 'pos' : 'neg'}">${n} ${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x))}</span>`).join('')}</div>
+    <div class="jr-info">⚠️ 这一季${ta}提出离婚的风险约 <b>${pc(h, 1)}</b>，一年约 ${pc(perYear(h), 1)}</div></section>`;
+  const my = typeof mySatSec === 'function' ? panel(mySatSec(sp), 'mysat', '你对伴侣的满意度', 'grow') : '';
+  return `<div class="pgb c2"><div class="col">${prof}${panel(divorceSec(sp), 'div', '离婚')}</div><div class="col">${sat}${my}</div></div>`;
+}
+function famSplit(sp){
+  if (TAB === 'family') unlockConcept('家务分工与补偿');
+  const pt = S.job && !S.job.suspended && (canPartTime() || S.job.partTime) ? panel(partTimeSec(), 'pt', '兼职') : '';
+  const roles = panel(rolesSec(sp), 'roles', '家务和带孩子');
+  if (!sp){
+    const side = S.ex ? panel(exSec(), 'ex', '前任') : `<section class="pn"><h3>👪 一个人过</h3><p>家务每周约 ${Math.round(houseNeed())} 小时。${liveKids().length ? '孩子也要人照顾。' : ''}自己做省钱但占时间，请人做花钱但能把时间用在工作、学习和社交上。</p><p class="hint">结婚以后这里会出现伴侣的工作、两个人怎么分工和补偿。</p></section>`;
+    return `<div class="pgb c2"><div class="col">${roles}${pt}</div><div class="col">${side}</div></div>`;
+  }
+  return `<div class="pgb c32"><div class="col">${roles}${panel(spWorkSec(sp), 'spw', '伴侣的工作')}</div><div class="col">${panel(paySec(sp), 'pay', '补偿怎么算')}${pt}</div></div>`;
+}
+function famKids(sp){
+  const ks = S.kids || [], heir = heirKid();
+  const sel = ks.find(k => k.id === PICK.kid) || heir || ks.find(k => k.alive) || ks[0];
+  const list = ks.map(k => {
+    const a = Math.floor(kidAge(k)), live = k.alive && !k.left && k.custody !== 'ex';
+    const sub = !k.alive ? `${k.born} 年出生，已去世` : k.left ? `${a} 岁 · 已离家` : k.custody === 'ex' ? `${a} 岁 · 跟前任生活` : `${a} 岁 · ${INV[k.inv] ? INV[k.inv].name : ''}`;
+    const env = live && a < 18 ? `环境 ${Math.round(kidEnv(k))}<span class="mini-m"><i style="width:${clamp(kidEnv(k), 0, 100)}%"></i></span>` : '';
+    return liRow(sel && k.id === sel.id, `pickIt('kid',${k.id})`, k.alive ? avatarOf(k.gender, a) : '🕯️', `${esc(k.name)}${heir && heir.id === k.id ? ' ⭐' : ''}`, sub, env, live ? '' : 'off');
+  }).join('');
+  const [, kh] = takeHints(kidsSec());
+  const left = `<section class="pn grow"><h3>🧒 孩子 <small>${ks.length ? `${liveKids().length} 个 · ⭐ 是继承人` : ''}</small>${kh.length ? ib('kids', '孩子的成长环境', kh.map(x => `<p>${x}</p>`).join('')) : ''}</h3>
+    <div class="pn-b"><div class="lst ${ks.length > 9 ? 'two' : ''}">${list || '<div class="empty"><b>👶</b>还没有孩子</div>'}</div></div></section>`;
+  const fert = sp ? panel(fertSec(sp), 'fert', '生孩子', 'sun', 1) : '';
+  const det = sel ? `<section class="pn grow">${kidCard(sel, heir)}</section>` : '';
+  return `<div class="pgb c23"><div class="col">${left}</div><div class="col">${fert}${det}</div></div>`;
+}
+function famLove(){
+  if (TAB === 'family') unlockConcept('同类匹配');
+  const D_ = S.dating, oldF = S.gender === 'F' && S.year < 1970, r = D_.rel;
+  const top = `<section class="pn pink"><h3>💞 恋爱 <small>${marryAgeNote()}</small>
+      ${ib('love', '恋爱怎么进行', `<p>${oldF ? '1970 年以前，通常由男方主动约会和求婚：只有对你有好感的人才会来约你，你决定答不答应。' : `约会花 ⚡${ECOST.date}。`}交往时每周社交时间越多，亲密度涨得越快；亲密度到 70、交往满半年才能谈婚论嫁。</p><p>你这一季认识新人的速度 ×${meetPers().toFixed(2)}：每周社交 ${S.time.social} 小时（7 小时算正常，越多越快）、颜值和沟通能力、年龄（30 岁以后变慢）。</p><p>最近认识的人最多记住 3 个；一年没联系就淡了。</p>`)}</h3>
+    <div class="opt-row"><button class="btn small ${D_.looking ? '' : 'warn'}" onclick="doLooking()">${D_.looking ? '💡 正在留意合适的人（点一下暂停）' : '⏸️ 暂时不想谈恋爱（点一下恢复）'}</button>
+      <small>认识新人的速度 ×${meetPers().toFixed(2)}（每周社交 ${S.time.social} 小时）</small></div>
+    ${S.widowed ? `<div class="jr-info">🕯️ ${esc(S.widowed.name)}在 ${S.widowed.y} 年去世了。</div>` : ''}${S.ex ? `<div class="jr-info">📜 和${esc(S.ex.name)}在 ${S.ex.y} 年离婚（赡养费、抚养费在 🧺 家务页）。</div>` : ''}</section>`;
+  let main;
+  if (r) main = panel(relCard(), 'rel', '交往', 'grow');
+  else {
+    const pool = D_.pool, sel = pool.find(c => c.id === PICK.cand) || pool[0];
+    const list = pool.map(c => liRow(sel && c.id === sel.id, `pickIt('cand',${c.id})`, avatarOf(c.gender, c.age), esc(c.name), `${c.age} 岁 · ${CH[c.ch] ? CH[c.ch].icon + ' ' + chName(c.ch) : ''}`, oldF ? '💌' : `${pc(dateOdds(c))}<small>约会成功率</small>`)).join('');
+    main = `<section class="pn grow"><h3>💌 最近认识的人 <small>${pool.length ? `${pool.length} 位` : ''}</small></h3>
+      ${pool.length ? `<div class="lst">${list}</div><div class="pn-b" style="margin-top:6px">${candCard(sel)}</div>`
+        : `<div class="empty"><b>🫥</b>${D_.looking ? '还没有认识新的人。每个季度结束时，你可能在右边这些地方认识新的人。' : '你暂停了恋爱，不会认识新的人。'}</div>`}</section>`;
+  }
+  const rt = PICK.loveR === 'mkt' ? 'mkt' : 'chan';
+  const chDesc = CH_ORDER.filter(ch => CH[ch] && (ch !== 'online' || S.year >= 1995)).map(ch => `<p>${CH[ch].icon} <b>${chName(ch)}</b>：${CH[ch].desc}</p>`).join('');
+  const right = `<section class="pn grow"><div class="mt"><button class="${rt === 'chan' ? 'on' : ''}" onclick="pickIt('loveR','chan')">📍 在哪里认识人</button><button class="${rt === 'mkt' ? 'on' : ''}" onclick="pickIt('loveR','mkt')">🧭 择偶时看重什么</button>
+      ${rt === 'chan' ? ib('chan', '各个渠道', chDesc + '<hr>' + takeHints(chanTable())[1].map(x => `<p>${x}</p>`).join('')) : ib('mkt', '择偶偏好', takeHints(marketTable())[1].map(x => `<p>${x}</p>`).join(''))}</div>
+    <div class="pn-b">${takeHints(rt === 'chan' ? chanTable() : marketTable())[0]}</div></section>`;
+  return `<div class="pgb c2"><div class="col">${top}${main}</div><div class="col">${right}</div></div>`;
+}
+
+// ═════════ 🤝 人脉 ═════════
+function netPage(){
+  const E = S.elite || {}, nc = (E.contacts || []).length;
+  const items = [['orgs', '🎖️ 组织'], ['people', `👥 熟人${nc ? ' ' + nc : ''}`], ['status', '💎 地位']];
+  const nav = subnav('net', items, `🤝 人脉 <b>${Math.round(S.a.net)}</b> · ⭐ 声誉 <b>${Math.round(S.a.rep)}</b> · ⚡ ${Math.round(S.energy)}`);
+  const k = SUB.net;
+  return `<div class="pg">${nav}${k === 'people' ? netPeople() : k === 'status' ? netStatus() : netOrgs()}</div>`;
+}
+function netOrgs(){
+  if (typeof ensureDeals === 'function') ensureDeals(S);
+  if (TAB === 'net') unlockConcept('社会资本');
+  const Y = S.year, j = S.job, tb = timeBudget();
+  const keys = ['union', 'church', 'club', ...ORG_ORDER.filter(k => Y >= ORG[k].from - 5)];
+  if (Y >= 1966 && typeof accredHTML === 'function') keys.push('accred');
+  const on = k => k === 'union' ? !!(j && j.union) : k === 'accred' ? accredInfo().ok : orgOn(k);
+  const sel = keys.includes(PICK.org) ? PICK.org : keys.find(k => k !== 'union' && k !== 'accred' && on(k)) || 'church';
+  const row = k => {
+    if (k === 'union') return liRow(sel === k, "pickIt('org','union')", '✊', '工会', j && j.union ? '你是会员' : '跟着岗位走，不能自己报名', on(k) ? '✔' : '');
+    if (k === 'accred') return liRow(sel === k, "pickIt('org','accred')", '🎫', '合格投资人', '能不能买私募、对冲基金', on(k) ? '✔ 够格' : '还不够');
+    const isCh = k === 'church' || k === 'club', W = D[Y].wage;
+    const name = isCh ? chName(k) : ORG[k].name, icon = isCh ? CH[k].icon : ORG[k].icon;
+    const bad = isCh ? chanAvail(k) : Y < ORG[k].from ? `${ORG[k].from} 年才有` : orgElig(k);
+    const cost = isCh ? (k === 'club' ? `每周 3 小时 · 年费约 ${money(chanFee('club') * W)}` : '每周 3 小时 · 不花钱') : `每周 ${ORG[k].hours} 小时 · 年费约 ${money(orgFee(k))}`;
+    return liRow(sel === k, `pickIt('org','${k}')`, icon, name, bad && !on(k) ? '🔒 ' + bad : cost, on(k) ? '✔ 已加入' : '', bad && !on(k) ? 'off' : '');
+  };
+  const det = sel === 'union' ? unionHTML() : sel === 'accred' ? accredHTML() : orgCard(sel);
+  const hint = `<p>加入一个组织 ⚡${ECOST.circle}，之后每季自动产生效果（人脉、声誉等慢慢上涨），时间和会费也每季扣。求职时，同一个岗位只算最好的一个推荐。</p><p>1973 年劳工统计局的调查：约 26% 的人靠亲友介绍找到工作，约三分之一是直接上门应聘。Putnam 在《独自打保龄》里发现：1960 年代以后，美国人参加这类组织的比例普遍下降。</p>`;
+  return `<div class="pgb c23"><section class="pn grow"><h3>🎖️ 社团、教会与工会 <small>每周 ${tb.circle} 小时 · 会费每年约 ${money(circleFees())}</small> ${ib('orgs', '组织怎么起作用', hint)}</h3>
+      <div class="pn-b"><div class="lst one">${keys.map(row).join('')}</div></div></section>
+    <section class="pn grow sky"><div class="pn-b">${det}</div></section></div>`;
+}
+function netPeople(){
+  ensureElite(S);
+  if (TAB === 'net') unlockConcept('弱关系的力量');
+  const cs = S.elite.contacts.slice().sort((a, b) => b.close - a.close), sel = cs.find(c => c.id === PICK.contact) || cs[0];
+  const list = cs.map(c => { const R = CROLE[c.role]; return liRow(sel && c.id === sel.id, `pickIt('contact',${c.id})`, R.icon, esc(c.name), `${cTitle(c)} · ${esc(c.from)}认识的`, `关系 ${Math.round(c.close)}<span class="mini-m"><i style="width:${clamp(c.close, 0, 100)}%"></i></span>`); }).join('');
+  const hint = '<p>请人帮忙要关系 50 以上，每人两年最多帮一次，会用掉一些情分（关系 −20）；平时不联系，关系每季会淡一点（每周社交时间 8 小时以上、或者同在乡村俱乐部，淡得慢）。关系低于 8 就断了联系。最多记 12 位。</p>';
+  return `<div class="pgb c23"><section class="pn grow"><h3>👥 熟人 <small>${cs.length} 位</small> ${ib('people', '熟人怎么帮忙', hint)}</h3>
+      <div class="pn-b">${cs.length ? `<div class="lst ${cs.length > 8 ? 'two' : ''}">${list}</div>` : '<div class="empty"><b>🤝</b>还没有记下来的熟人。<br>老同学聚会、乡村俱乐部、慈善晚宴、董事会……都会认识人。</div>'}</div></section>
+    <section class="pn grow sky"><div class="pn-b">${sel ? contactCard(sel) : '<div class="empty">认识的人会出现在这里：能帮你推荐工作、介绍生意，也会找你借钱、拉你捐款。</div>'}</div></section></div>`;
+}
+function netStatus(){
+  ensureElite(S);
+  const E = S.elite, Y = S.year, nw = netWorth(), t = eliteTier(nw), W = D[Y].wage;
+  const cur = i => i === t ? ' class="cur"' : '';
+  const ladder = WTIER.map((w, i) => `<tr><td${cur(i)}>${w.icon} ${w.name}${i === t ? ' ←' : ''}</td><td${cur(i)}>${i ? `${money(tierLine(i))} 以上` : `${money(tierLine(1))} 以下`}</td><td${cur(i)}>${w.pct || '其余约 75%'}</td></tr>`).join('');
+  const fx = WTIER.map((w, i) => `<p>${w.icon} <b>${w.name}</b>：${TIER_FX[i]}</p>`).join('');
+  const tax = estateTaxV2(Y, Math.max(0, nw)), taxR = estateTaxDue(nw);
+  const log = E.log.slice(0, 6).map(l => `<li>${qName(...qOf(l.q))} ${l.icon} ${l.title}：${l.msg}</li>`).join('');
+  const lhint = `<p>门槛来自美联储 2022 年《消费者金融调查》：家庭净资产前 25% 约 $658,000，前 10% 约 $194 万，前 1% 约 $1,367 万，前 0.1% 约 $6,180 万；游戏按"相当于多少年的平均工资"换算到 ${Y} 年（${Y} 年平均年薪 ${money(W)}）。</p><p>阶层越高，每季碰到一件"有钱人才会碰到的事"的机会越大（你家现在每季约 ${pc(EV_P[t])}，人脉高还会多一点）。</p><hr>${fx}`;
+  return `<div class="pgb c2"><div class="col">
+      <section class="pn"><h3>${WTIER[t].icon} 财富阶层：${WTIER[t].name} <small>净资产 ${money(nw)}</small> ${ib('tier', '财富阶层', lhint)}</h3>
+        <table class="tbl"><tr><th>阶层</th><th>${Y} 年的家庭净资产</th><th>大约在全国</th></tr>${ladder}</table>
+        <div class="jr-info small">这一层会碰到的事：${TIER_FX[t]}</div></section>
+      <section class="pn sun"><h3>🕯️ 如果现在交班 ${ib('tax', '遗产税', `<p>${estWhy()}</p>`)}</h3>
+        <p>按 ${Y} 年的税法（起征点 ${money(estEx(Y))}，最高税率 ${pc(estTop(Y))}），家产 ${money(nw)} 要交联邦遗产税约 <b>${money(taxR)}</b>${taxR < tax - 1 ? `（原本约 ${money(tax)}${E.trust ? '；做过遗产规划' : ''}${E.swiss ? `；瑞士账户里的 ${money(E.swiss.bal)} 不在账上` : ''}）` : ''}。</p></section></div>
+    <div class="col"><section class="pn grow"><h3>🏛️ 家族的地位和安排</h3><div class="pn-b">${standingHTML()}</div></section>
+      ${log ? `<section class="pn grow"><h3>🗞️ 最近的事</h3><div class="pn-b"><ul class="help">${log}</ul></div></section>` : ''}</div></div>`;
+}
+
+// ═════════ ⏰ 时间安排：直接在 🧍 生活页里调（先拖，再保存） ═════════
+let TD = null;      // 还没保存的草稿
+function meNav(){ return subnav('me', [['me', '🧍 我'], ['time', `⏰ 时间安排${S.flags.timeSet ? '' : ' ❗'}`]], `⚡ 精力还剩 ${Math.round(S.energy)}`); }
+function timePage(){
+  const t = TD || (TD = { ...S.time });
+  const focusKeys = [...Object.keys(ATTRS).filter(k => ['math', 'comm', 'create', 'lead', 'fin'].includes(k)), ...Object.keys(FIELDS).filter(f => !FIELDS[f].noStudy)];
+  const sl = (k, label, tip, max = 30) => `<label>${label}</label><input type="range" min="0" max="${max}" value="${t[k] || 0}" oninput="tdSet('${k}', this.value)" aria-label="${label}"><span class="tv" id="tv-${k}">${t[k] || 0} 时</span><small>${tip}</small>`;
+  return `<div class="pgb c2"><div class="col"><section class="pn grow"><h3>⏰ 每周的业余时间 <small>保存一次 ⚡${ECOST.time}，之后每季都按这个安排</small>
+      ${ib('time', '时间怎么算', '<p>每周清醒时间 112 小时。工作、上课、家务、带孩子、社交圈和通勤是固定的（家务和带孩子的分工在 💞 家庭页改），剩下的由你分配。</p><p>能力越高越难再涨；25 岁以前学得快，45 岁以后慢；精神状态太差时学习效率下降。完全不社交，人脉会慢慢流失。</p>')}</h3>
+    <div class="tsl">
+      ${sl('study', '📚 自学', '提高你选的一项能力或技能')}
+      <label>自学方向</label><select onchange="tdFocus(this.value)" style="grid-column:2 / 4">${focusKeys.map(k => `<option value="${k}" ${t.focus === k ? 'selected' : ''}>${labelOf(k)}（现在 ${Math.round(av(S, k))}）</option>`).join('')}</select>
+      ${sl('social', '🤝 社交', '人脉、沟通和心情；恋爱时社交越多，亲密度涨得越快')}
+      ${sl('exercise', '🏃 运动', '提高健康，健康决定精力上限')}
+      ${kidsHome().length ? sl('tutor', '📖 陪孩子学习', '孩子的成长环境更好（每小时的效果约是日常照顾的 1.5 倍）', 20) : ''}
+    </div>
+    ${S.job ? `<label class="jr-info" style="display:block;margin-top:8px"><input type="checkbox" ${t.overtime ? 'checked' : ''} onchange="tdOT(this.checked)"> 主动加班（每周 +10 小时）：技能涨得更快、晋升评分 +4、裁员时更安全，但更累</label>` : ''}
+    <div class="opt-row" style="margin-top:auto"><button class="btn primary" id="td-save" onclick="tdSave()">保存 ⚡${ECOST.time}</button><button class="btn" onclick="tdReset()">还原</button></div></section></div>
+    <div class="col"><section class="pn grow"><h3>📊 这样安排的话</h3><div id="td-fixed">${timeBar(timeBudget(t))}</div><div id="td-prev">${tdPrevHTML(t)}</div></section></div></div>`;
+}
+function tdPrevHTML(t){
+  const tb = timeBudget(t), f = t.focus, aging = S.age < 30 ? 0 : S.age < 50 ? 0.15 : S.age < 65 ? 0.35 : 0.6;
+  const studyG = 0.25 * t.study * room(av(S, f)) * learnRate(f);
+  const netG = 0.25 * t.social * room(S.a.net) - 0.4 + ((S.job || (S.school && S.school.active)) ? 0.3 * room(S.a.net) : 0);
+  const rp = restPen(tb.rest), hG = 0.3 * t.exercise * room(S.a.health) - aging + (S.innate.body - 50) / 500 + rp.health;
+  const restTxt = tb.rest < 8 ? '<b class="neg">休息不到 8 小时，不能这样安排</b>' : tb.rest < 20 ? `<b class="neg">休息太少（不到 20 小时）：每季健康 −${(-rp.health).toFixed(2)}、精神 −${(-rp.mood).toFixed(1)}，精力上限 ${rp.cap}</b>` : tb.rest >= 35 ? '<b class="pos">休息充足：精力上限 +5</b>' : '休息正常';
+  const sg = v => (v >= 0 ? '+' : '') + v.toFixed(1);
+  return `<div class="living"><div>😴 每周休息 <b>${tb.rest}</b> 小时：${restTxt}</div>
+    <div>每季预计：${labelOf(f)} <b>${sg(studyG)}</b> · 人脉 <b>${sg(netG)}</b> · 健康 <b>${sg(hG)}</b></div></div>`;
+}
+function tdUpd(){
+  const tb = timeBudget(TD), a = document.getElementById('td-fixed'), b = document.getElementById('td-prev'), s = document.getElementById('td-save');
+  if (a) a.innerHTML = timeBar(tb); if (b) b.innerHTML = tdPrevHTML(TD); if (s) s.disabled = tb.rest < 8;
+}
+function tdSet(k, v){ if (!TD) TD = { ...S.time }; TD[k] = +v; const e = document.getElementById('tv-' + k); if (e) e.textContent = v + ' 时'; tdUpd(); }
+function tdFocus(v){ if (!TD) TD = { ...S.time }; TD.focus = v; tdUpd(); }
+function tdOT(v){ if (!TD) TD = { ...S.time }; TD.overtime = v; tdUpd(); }
+function tdReset(){ TD = null; render(); }
+function tdSave(){
+  const r = setTime(TD || S.time);
+  if (!r.ok) return toast('⚠️ ' + r.msg);
+  S.flags.timeSet = true; TD = null; toast(`✅ 时间安排好了 · ⚡ −${ECOST.time}`); render();
+}
+
+</script>
+  <script>
+// ═══════════════════════════════════════════════════════════════
+// 💰 财富页：上面一排小计；左边资产列表，右边是选中那一项的说明、历史曲线和买卖。
+// 历史曲线只画到上一季（今年的利率除外：那是现在就公布了的），财商 40 以上才看得懂、查得到；
+// 财商 60 以上再给年化回报、最好和最差的年份、最大跌幅这些统计。
+// ═══════════════════════════════════════════════════════════════
+const HIST_FIN = 40, HIST_FIN2 = 60;
+function moneyPage(){
+  const U = S.unlocked, items = [['assets', '💼 资产']];
+  if (U.stocks && typeof intelHTML === 'function') items.push(['intel', '🔎 市场情报']);
+  items.push(['mgr', '🧑‍💼 谁来管钱']);
+  const nav = subnav('money', items, `⚡ 精力还剩 ${Math.round(S.energy)} · 每次买卖 ⚡${ECOST.trade}`);
+  const k = SUB.money;
+  return `<div class="pg">${nav}${k === 'intel' ? moneyIntel() : k === 'mgr' ? moneyMgr() : moneyAssets()}</div>`;
+}
+function moneySumHTML(){
+  const nw = netWorth(), liq = S.cash + S.savings + S.mmf, invd = S.bonds + S.stocks - S.loan + goldVal() + pickVal() + otherInvVal() + (S.flags.florida || 0);
+  const debt = S.debt + mortBal() + stuBal();
+  return `<div class="msum">
+    <button class="ms big ${nw < 0 ? 'neg' : ''}" onclick="showWealth()" title="点一下看家族财富曲线"><small>💰 净资产 · 📈 看曲线</small><b>${money(nw)}</b></button>
+    <div class="ms"><small>💵 现金和存款</small><b>${money(liq)}</b></div>
+    <div class="ms"><small>📈 投资</small><b>${money(invd)}</b></div>
+    ${S.props.length ? `<div class="ms"><small>🏘️ 房产（扣掉房贷）</small><b>${money(houseVal() - mortBal())}</b></div>` : ''}
+    ${debt > 0.5 ? `<div class="ms neg"><small>💸 负债</small><b>${money(debt)}</b></div>` : ''}</div>`;
+}
+function assetList(){
+  const U = S.unlocked, L = [];
+  L.push(['g', '💵 现金和存款'], 'cash', 'savings'); if (U.mmf || S.mmf > 0.5) L.push('mmf');
+  const inv = [];
+  if (U.bonds || S.bonds > 0.5) inv.push('bonds'); if (U.stocks || S.stocks > 0.5) inv.push('stocks'); if (U.gold || S.goldOz > 0) inv.push('gold');
+  if (U.reit) inv.push('reit'); if (U.picks) inv.push('picks'); if (U.btc) inv.push('btc');
+  if (typeof ensureDeals === 'function'){ ensureDeals(S); if (S.deals.length || S.dealOffer || S.dealLog.length) inv.push('deals'); }
+  if (S.flags.florida) inv.push('florida');
+  if (inv.length) L.push(['g', '📈 投资'], ...inv);
+  if (U.home || U.rental || S.props.length) L.push(['g', '🏘️ 房子'], 'house');
+  const dbt = []; if (S.debt > 0.5) dbt.push('debt'); if (S.stu && S.stu.bal > 0.5) dbt.push('stu');
+  if (dbt.length) L.push(['g', '💸 欠的钱'], ...dbt);
+  if (Object.keys(LOCK_NAME).some(k => !U[k])) L.push('locked');
+  return L;
+}
+function assetInfo(k){
+  const Y = S.year, pm = prevMarket();
+  switch (k){
+    case 'cash': return ['💵', '现金', S.cash, '没有利息'];
+    case 'savings': return ['🏦', '银行储蓄', S.savings, `年利率 ${savingsRate(Y).toFixed(1)}%`];
+    case 'mmf': return ['🫙', '货币市场基金', S.mmf, `收益约 ${D[Y].bill.toFixed(1)}%`];
+    case 'bonds': return ['📜', '国债', S.bonds, `收益率约 ${bondYield(Y).toFixed(1)}%`];
+    case 'stocks': return ['📈', '股票（大盘）', S.stocks, S.loan > 0 ? `借款 ${money(S.loan)}` : pm ? `上一季 ${pct(pm.stk)}` : `股息率约 ${divYield(Y).toFixed(1)}%`];
+    case 'gold': return ['🪙', '黄金', goldVal(), `${S.goldOz.toFixed(2)} 盎司`];
+    case 'reit': return ['🏢', 'REITs', S.reit, typeof reitDY === 'function' ? `股息率约 ${reitDY().toFixed(1)}%` : ''];
+    case 'picks': return ['📊', '个股', pickTotal(), `${Object.keys(S.pk || {}).length} 只`];
+    case 'btc': return ['₿', '比特币', S.btc, ''];
+    case 'deals': return ['💼', '私人投资', dealVal(), `${S.deals.length} 笔${S.dealOffer ? ' · 有新机会' : ''}`];
+    case 'florida': return ['🌴', '佛罗里达地皮', S.flags.florida, ''];
+    case 'house': return ['🏘️', '房地产', houseVal() - mortBal(), S.props.length ? `${S.props.length} 套 · 已扣房贷` : `一套约 ${money(S.housePx)}`];
+    case 'debt': return ['💸', '欠债', -S.debt, `年息 ${Math.round(debtRate(Y) * 100)}%`];
+    case 'stu': return ['🎓', '学生贷款', -S.stu.bal, `年利率 ${(S.stu.rate * 100).toFixed(1)}%`];
+    case 'locked': return ['🔒', '以后会出现的', null, ''];
+  }
+  return ['❔', k, 0, ''];
+}
+function moneyAssets(){
+  const L = assetList(), keys = L.filter(x => typeof x === 'string');
+  const sel = keys.includes(PICK.asset) ? PICK.asset : 'savings';
+  const rows = L.map(x => {
+    if (typeof x !== 'string') return `<div class="li-g">${x[1]}</div>`;
+    const [i, n, v, sub] = assetInfo(x);
+    return liRow(sel === x, `pickIt('asset','${x}')`, i, n, sub, v == null ? '' : money(v), (v != null && v < 0 ? 'neg' : '') + (x === 'locked' ? ' off' : ''));
+  }).join('');
+  return `${moneySumHTML()}<div class="pgb c12"><section class="pn grow"><div class="pn-b"><div class="lst one">${rows}</div></div></section>
+    <section class="pn grow"><div class="pn-b fx">${assetDetail(sel)}</div></section></div>`;
+}
+// —— 右边：选中的那一项
+const adCtl = (k, val, btns) => `<div class="ad-ctl">${amtInput(k)}<button class="chip" onclick="fillAmt('${k}', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('${k}', ${Math.max(0, Math.floor(val))})">全部持有</button>${btns}</div>`;
+const adBtn = (k, a, l, cls = '') => `<button class="btn small ${cls}" onclick="doTrade('${k}','${a}')">${l}</button>`;
+function adHead(icon, name, val, sub = ''){ return `<div class="ad-top"><h3 style="margin:0">${icon} ${name}</h3><span class="big-v ${val < 0 ? 'neg' : ''}">${money(val)}</span>${sub ? `<small>${sub}</small>` : ''}</div>`; }
+function mgrNote(){
+  const mi = mgrInfo(); if (!mi) return '';
+  return `<div class="note">💼 投资交给了${esc(mi.name)}：每年回报 = <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b>。每季结算时把储蓄、国债和股票重新配成这个比例，你在这里的买卖会被调整回去。 <button class="btn small" onclick="goSub('money','mgr')">改</button></div>`;
+}
+function assetDetail(k){
+  const Y = S.year, Q = S.q, U = S.unlocked, pm = prevMarket();
+  const A = ASSETS[k], desc = A && A.desc ? `<div class="ad-desc">${A.desc}</div>` : '';
+  switch (k){
+    case 'cash': return `${adHead('💵', '现金', S.cash)}<div class="ad-desc">放在手边的钱：<b>没有利息</b>。工资扣掉开销以后的结余自动进这里；现金不够付开销时，会自动动用存款、变卖资产，最后才借债。</div>
+      <div class="ad-desc">现金放着不动，物价一涨就"变少"了：${pm ? `上一季物价 ${pct(pm.cpi)}。` : ''}一般留够一个季度的开销（约 ${money(livingAnnual() / 4)}）就够了，其余可以存银行或者投资。</div>`;
+    case 'savings': { const r = savingsRate(Y), cap = (Y > 1950 && Y < 1986 && r < D[Y].bill + 1.0) ? '（被 Q 条例封顶）' : '';
+      return `${adHead('🏦', '银行储蓄', S.savings)}${desc}
+      <div class="ad-rate"><span>📆 <b>年利率 ${r.toFixed(1)}%</b>${cap}</span><span>存 $1,000，一年后多 <b>$${Math.round(r * 10)}</b></span><span>${Y < 1934 ? '⚠️ 没有存款保险，银行可能倒闭' : '🛡️ 有存款保险'}</span></div>
+      <div class="ad-desc"><b>年利率</b>就是存一年银行多给你的百分比；每个季度给四分之一，利息自动加进存款里（利滚利）。利率每年随市场变化，存进去的钱随时可以取。</div>
+      ${mgrNote()}${histBox('savings')}${adCtl('savings', S.savings, adBtn('savings', 'buy', '存入') + adBtn('savings', 'sell', '取出'))}`; }
+    case 'mmf': return `${adHead('🫙', '货币市场基金', S.mmf)}${desc}
+      <div class="ad-rate"><span>📆 <b>收益约 ${D[Y].bill.toFixed(1)}%</b>/年</span><span>$1,000 一年约得 <b>$${Math.round(D[Y].bill * 10)}</b></span></div>
+      <div class="ad-desc">基金把大家的钱借给政府和大公司几个月（短期国库券、商业票据），收益跟着短期利率每季变；不保本，但几乎不亏。</div>
+      ${mgrNote()}${histBox('mmf')}${adCtl('mmf', S.mmf, adBtn('mmf', 'buy', '买入') + adBtn('mmf', 'sell', '卖出'))}`;
+    case 'bonds': { const by = bondYield(Y);
+      return `${adHead('📜', '美国国债', S.bonds)}${desc}
+      <div class="ad-rate"><span>📆 <b>收益率约 ${by.toFixed(1)}%</b>/年</span><span>$1,000 一年约得 <b>$${Math.round(by * 10)}</b> 利息</span></div>
+      <div class="ad-desc"><b>收益率</b>：按现在的价格买进、一直拿着，每年大约能得到的利息比例。<b>利率上升时，手里的旧国债价格会下跌</b>（新发的利息更高，旧的就不值钱了）；利率下降时反过来。所以国债的季度回报 = 利息 + 价格涨跌。</div>
+      ${mgrNote()}${histBox('bonds')}${adCtl('bonds', S.bonds, adBtn('bonds', 'buy', '买入') + adBtn('bonds', 'sell', '卖出'))}`; }
+    case 'stocks': { const dd = marginCallDrop(), ml = maxLeverage(Y), eq = S.stocks - S.loan, dy = divYield(Y), c = commission(Y, Q);
+      const e = !mgrInfo() && typeof stockEdge === 'function' ? stockEdge(S.a.fin) : null;
+      return `${adHead('📈', '股票（大盘）', S.stocks, S.loan > 0 ? `借款 ${money(S.loan)} · 你的权益 ${money(eq)}` : '')}${desc}
+      <div class="ad-rate"><span>💵 <b>股息率约 ${dy.toFixed(1)}%</b></span>${pm ? `<span>上一季 <b class="${pm.stk >= 0 ? 'pos' : 'neg'}">${pct(pm.stk)}</b></span>` : ''}<span>佣金 ${(c * 100).toFixed(1)}%</span></div>
+      <div class="ad-desc"><b>股息率</b>：公司每年把一部分利润分给股东，按现在的股价算是 ${dy.toFixed(1)}%——$1,000 的股票一年约分到 $${Math.round(dy * 10)}。股票的回报 = 股息 + 股价涨跌；涨跌每季都不一样，<b>要到季末才知道</b>。<b>佣金</b>：每买或卖 $1,000，付 $${Math.round(c * 1000)} 给券商。</div>
+      ${e != null ? `<div class="ad-desc">📈 你自己管：理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 <b class="${e >= 0 ? 'pos' : 'neg'}">${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(1)}%</b>（选股、买卖时机和交易成本${U.index ? '；有了指数基金，吃亏的部分减半' : ''}）。80 分才和大盘持平。</div>` : mgrNote()}
+      ${U.margin ? `<div class="ad-desc">📞 <b>借钱买股</b>：最多借你自己那部分（权益）的 <b>${ml}</b> 倍，还能借 ${money(Math.max(0, ml * eq - S.loan))}，年利率 ${callRate(Y).toFixed(1)}%。季度内权益跌破持仓的 ${Math.round(maintMargin(Y) * 100)}%，券商会强制卖掉你的股票还债（爆仓）${dd != null ? `：<b class="neg">按现在的借款，季度内跌 ${Math.abs(dd).toFixed(0)}% 就会爆仓</b>` : ''}。</div>` : ''}
+      ${histBox('stocks')}
+      ${adCtl('stocks', S.stocks, adBtn('stocks', 'buy', '买入') + adBtn('stocks', 'sell', '卖出') + (U.margin && ml > 0 ? adBtn('stocks', 'borrow', '借钱买入', 'warn') : '') + (S.loan > 0 ? adBtn('stocks', 'repay', '还借款') : ''))}`; }
+    case 'gold': return `${adHead('🪙', '黄金', goldVal(), `${S.goldOz.toFixed(2)} 盎司`)}${desc}
+      ${U.gold ? `<div class="ad-rate"><span>现价 <b>$${fmt(goldQ(Y, Q))}</b>/盎司</span><span>没有利息</span><span>金店差价 1%</span></div>
+      <div class="ad-desc">黄金不生利息，赚的全是价格变化：通胀高、人心慌的时候往往涨，平时可能十几年不动甚至下跌。</div>${histBox('gold')}
+      ${adCtl('gold', goldVal(), adBtn('gold', 'buy', '买入') + adBtn('gold', 'sell', '卖出'))}` : `<div class="ad-desc">${Y <= 1932 ? '金本位：价格固定为 $20.67。' : '偷偷藏着（1933–1974 年私人持有黄金违法）。'}</div>`}`;
+    case 'reit': case 'picks': case 'btc': { const B = typeof invAssetBlocks === 'function' ? invAssetBlocks() : {}; return B[k] || ''; }
+    case 'deals': return typeof dealAssetsHTML === 'function' ? dealAssetsHTML() : '';
+    case 'florida': return `${adHead('🌴', '佛罗里达地皮', S.flags.florida)}<div class="ad-desc">1920 年代佛罗里达地产热的时候买的地。</div>`;
+    case 'house': return houseDetail();
+    case 'debt': return `${adHead('💸', '欠债', -S.debt)}<div class="ad-desc">年息 <b>${Math.round(debtRate(Y) * 100)}%</b>：欠 $1,000，一年要多还 $${Math.round(debtRate(Y) * 1000)}。手里一有现金就会自动先还债。</div>`;
+    case 'stu': return `${adHead('🎓', '学生贷款', -S.stu.bal)}<div class="ad-desc">年利率 ${(S.stu.rate * 100).toFixed(1)}% · ${S.stu.repaying ? `正在还款，还剩约 ${Math.max(1, S.stu.n)} 个季度` : '毕业或退学后开始还，分 10 年还清'}。</div>`;
+    case 'locked': { const locked = Object.keys(LOCK_NAME).filter(x => !U[x]), soon = locked.filter(x => !LOCK_YEAR[x] || Y >= LOCK_YEAR[x] - 3), later = locked.length - soon.length;
+      return `<h3 style="margin-top:0">🔒 以后会出现的投资方式</h3>${soon.map(x => `<div class="jr-info">${LOCK_NAME[x]}：${LOCK_HINT[x]}</div>`).join('')}${later ? `<div class="jr-info">❔ 还有 ${later} 种要到以后的年代才会出现，到时候会先弹一张卡讲清楚。</div>` : ''}`; }
+  }
+  return '';
+}
+function houseDetail(){
+  const Y = S.year, U = S.unlocked, mt = mortgageTerms(Y), lim = mortgageLimit(), hp = S.housePx, dr = downRatio(Y), dri = downRatioInvest(Y);
+  return `${adHead('🏘️', '房地产', houseVal() - mortBal(), S.props.length ? `房产 ${money(houseVal())} − 房贷 ${money(mortBal())}` : '')}
+    ${S.props.map((p, i) => `<div class="app"><b>${p.kind === 'home' ? '🏡 自住房' : '🏘️ 出租房'}</b> <small>${p.bought} 年买入</small> · ${money(p.value)}${p.mort ? ` <small>· 房贷 ${money(p.mort.bal)}（${p.mort.type === 'balloon' ? '气球贷' : '分期'} ${(p.mort.rate * 100).toFixed(1)}%）</small>` : ''}<br>
+      ${p.kind === 'rent' && !hasHome() ? `<button class="btn small" onclick="doSwitchUse(${i})">搬进去自住 ⚡${ECOST.move}</button>` : ''}${p.kind === 'home' ? `<button class="btn small" onclick="doSwitchUse(${i})">搬出去，改成出租 ⚡${ECOST.move}</button>` : ''} <button class="btn small" onclick="doSellHouse(${i})">卖出（−5% 中介费）</button></div>`).join('')}
+    <div class="ad-rate"><span>一套普通住宅约 <b>${money(hp)}</b></span><span>房贷：${mt.label}</span><span>🏦 还能贷 <b>${money(Math.max(0, lim.max))}</b></span></div>
+    <div class="ad-desc">银行最多按收入的 ${loanMult(Y)} 倍放贷${lim.pre && S.gender === 'F' ? '（1975 年以前，银行通常只按一半计算女性的收入）' : lim.pre && S.married && lim.sp > 0 ? '（1975 年以前，妻子的收入通常只算一半）' : ''}。<b>首付</b>是买房时自己先付的那部分，其余向银行借（房贷），按月连本带息还。</div>
+    ${U.home && !hasHome() ? `<div class="ad-desc">🏡 <b>自住</b>：不用再交房租（租房的话每年约 ${money(livingInfo().rentEq)}），维护费每年约房价 1%。首付 ${Math.round(dr * 100)}% = ${money(hp * dr)}。</div>` : ''}
+    ${U.rental ? `<div class="ad-desc">🏘️ <b>出租</b>：毛租金回报约 <b>${rentYield(Y).toFixed(1)}%</b>（一年房租 ÷ 房价），扣掉房产税和维修约 2% 后净回报约 <b>${(rentYield(Y) - 2).toFixed(1)}%</b>；萧条时会空置。首付 ${Math.round(dri * 100)}%，贷款利率约 ${((mt.rate + 0.005) * 100).toFixed(1)}%${(rentYield(Y) - 2) < (mt.rate + 0.005) * 100 ? ' · ⚠️ 净租金回报低于贷款利率：贷款买的话每年要倒贴' : ''}。</div>` : ''}
+    ${histBox('house')}
+    <div class="ad-ctl">${U.home && !hasHome() ? `<button class="btn small" onclick="doBuyHouse('home','loan')">自住·贷款 ⚡${ECOST.house}</button><button class="btn small" onclick="doBuyHouse('home','cash')">自住·全款 ${money(hp)}</button>` : ''}
+      ${U.rental ? `<button class="btn small" onclick="doBuyHouse('rent','loan')">出租·贷款（首付 ${money(hp * dri)}）</button><button class="btn small" onclick="doBuyHouse('rent','cash')">出租·全款</button>` : ''}</div>`;
+}
+function moneyMgr(){
+  const sp = S.married && S.spouse;
+  return `<div class="pgb c1">${panel(mgrNote() + moneySec(sp), 'mgr', '交给别人管钱是怎么算的', 'grow')}</div>`;
+}
+function moneyIntel(){
+  return `<div class="pgb c2"><section class="pn grow dark"><div class="pn-b">${intelHTML()}</div></section>
+    <section class="pn grow"><h3>📈 股市的历史</h3><div class="pn-b fx">${histBox('stocks')}</div></section></div>`;
+}
+
+// ═════════ 历史曲线 ═════════
+function histData(kind){
+  const Y = S.year, tn = qi(Y, S.q), yrs = (a, b) => { const r = []; for (let y = a; y <= b; y++) r.push(y); return r; };
+  const infl = { n:'通胀（物价一年涨了多少）', p: yrs(START_YEAR, Y - 1).map(y => [y, D[y].cpi, `${y} 年`]) };
+  const pctF = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+  const cum = (f, lab) => { let v = 100; const p = [[START_YEAR, 100, `${START_YEAR} 年初`]]; for (let t = 0; t < tn; t++){ const [y, q] = qOf(t); v *= 1 + f(QM(y, q)) / 100; p.push([y + q / 4, v, `${y} 年${SEASON[q]}末`]); } return { n:lab, p }; };
+  switch (kind){
+    case 'savings': return { s:[{ n:'储蓄年利率', p: yrs(START_YEAR, Y).map(y => [y, savingsRate(y), `${y} 年`]) }, infl], fmt:pctF, pctAx:1 };
+    case 'mmf': return { s:[{ n:'短期利率（货币基金的收益）', p: yrs(START_YEAR, Y).map(y => [y, D[y].bill, `${y} 年`]) }, infl], fmt:pctF, pctAx:1 };
+    case 'bonds': return { s:[{ n:'国债收益率', p: yrs(START_YEAR, Y).map(y => [y, bondYield(y), `${y} 年`]) }, infl], fmt:pctF, pctAx:1 };
+    case 'stocks': return { s:[cum(m => m.stk, `${START_YEAR} 年初的 $100（股息再投进去）`)], fmt: v => money(v), log:1 };
+    case 'house': return { s:[cum(m => m.house, `${START_YEAR} 年初 $100 的房子`)], fmt: v => money(v), log:1 };
+    case 'gold': { const p = []; for (let t = 0; t <= tn; t++){ const [y, q] = qOf(t); p.push([y + (q - 1) / 4, goldQ(y, q), `${y} 年${SEASON[q]}初`]); } return { s:[{ n:'金价（美元/盎司）', p }], fmt: v => '$' + fmt(v), log:1 }; }
+  }
+  return null;
+}
+function hcStats(kind, H){
+  const s = H.s[0].p, Y = S.year, out = [];
+  if (kind === 'stocks' || kind === 'house' || kind === 'gold'){
+    const a = s[0], b = s[s.length - 1], yrs = b[0] - a[0];
+    if (yrs >= 1) out.push(`年化 <b>${pct((Math.pow(b[1] / a[1], 1 / yrs) - 1) * 100)}</b>`);
+    let pk = s[0][1], mdd = 0, at = null;
+    for (const p of s){ pk = Math.max(pk, p[1]); const d = p[1] / pk - 1; if (d < mdd){ mdd = d; at = p[2]; } }
+    if (mdd < -0.005) out.push(`最大跌幅 <b class="neg">${pct(mdd * 100)}</b>（${at}）`);
+    if (kind === 'stocks'){
+      const byY = {}; for (const p of s.slice(1)){ const y = Math.floor(p[0] - 1e-6); byY[y] = (byY[y] || 1) * 1; }
+      const ys = []; for (let y = START_YEAR; y < Y; y++){ let v = 1; for (let q = 1; q <= 4; q++) v *= 1 + QM(y, q).stk / 100; ys.push([y, (v - 1) * 100]); }
+      if (ys.length){ const best = ys.reduce((m, x) => x[1] > m[1] ? x : m), worst = ys.reduce((m, x) => x[1] < m[1] ? x : m); out.push(`最好的一年 ${best[0]} <b class="pos">${pct(best[1])}</b>`, `最差的一年 ${worst[0]} <b class="neg">${pct(worst[1])}</b>`); }
+    }
+  } else {
+    const r = H.s[0].p.filter(p => p[0] >= Y - 10 && p[0] < Y), inf = H.s[1].p.filter(p => p[0] >= Y - 10);
+    if (r.length && inf.length){ const ar = r.reduce((x, p) => x + p[1], 0) / r.length, ai = inf.reduce((x, p) => x + p[1], 0) / inf.length;
+      out.push(`近 ${r.length} 年平均利率 <b>${ar.toFixed(1)}%</b>`, `平均通胀 <b>${ai.toFixed(1)}%</b>`, `扣掉通胀的"实际利率" <b class="${ar - ai >= 0 ? 'pos' : 'neg'}">${(ar - ai).toFixed(1)}%</b>`); }
+  }
+  return out.length ? `<div class="hc-stats">📚 ${out.join(' · ')}</div>` : '';
+}
+function histBox(kind){
+  const f = Math.round(S.a.fin || 0);
+  if (f < HIST_FIN) return `<div class="ad-lock">📈 <b>历史曲线</b>：财商（理财能力）到 <b>${HIST_FIN}</b> 才看得懂、查得到，你现在 ${f}。到 ${HIST_FIN2} 还能看到年化回报、最好和最差的年份、最大跌幅。提高办法：自学时把重点放在理财上，做银行、金融、会计类工作。</div>`;
+  const H = histData(kind);
+  if (!H || H.s[0].p.length < 2) return `<div class="ad-lock">📈 历史曲线：数据从 ${START_YEAR} 年开始记，要等过完至少一个季度才画得出来。</div>`;
+  const note = { savings:'今年的利率现在就知道；通胀画到去年为止。两条线的差就是存款"真正"赚到的。', mmf:'今年的利率现在就知道；通胀画到去年为止。', bonds:'今年的收益率现在就知道；通胀画到去年为止。收益率上升的那些年，手里旧国债的价格在跌。',
+    stocks:'画到上一季末。纵轴是对数刻度：同样的高度代表同样的涨幅（翻一倍）。', house:'画到上一季末，只算房价，不含房租。纵轴是对数刻度。', gold:'每季季初的金价。纵轴是对数刻度。' }[kind];
+  return `<div class="hc-box"><div class="hc-leg">${H.s.map((s, i) => `<span><i class="l${i}"></i>${s.n}</span>`).join('')}</div>${histSVG('hc-' + kind, H)}
+    <div class="hint" style="margin:0">${note}</div>${f >= HIST_FIN2 ? hcStats(kind, H) : `<div class="hint" style="margin:0">财商到 ${HIST_FIN2} 能看到年化回报、最大跌幅这些统计。</div>`}</div>`;
+}
+const HCD = {};
+function niceStep(span, n){ const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
+function axMoney(v){ return v >= 1e6 ? '$' + +(v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? '$' + +(v / 1e3).toFixed(1) + 'k' : '$' + +v.toFixed(v < 10 ? 1 : 0); }
+function histSVG(id, H, W = 560, h = 160){
+  const L = 46, R = 18, T = 8, B = 20, iw = W - L - R, ih = h - T - B;
+  const all = H.s.flatMap(s => s.p), tf = v => H.log ? Math.log10(Math.max(v, 1e-6)) : v;
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])); if (x1 - x0 < 1) x1 = x0 + 1;
+  let y0 = Math.min(...all.map(p => tf(p[1]))), y1 = Math.max(...all.map(p => tf(p[1])));
+  if (!H.log){ y0 = Math.min(0, y0); y1 = Math.max(0, y1); }
+  if (y1 - y0 < 1e-9) y1 = y0 + 1;
+  const pad = (y1 - y0) * 0.08; y1 += pad; if (H.log || y0 < 0) y0 -= pad;
+  const X = x => L + (x - x0) / (x1 - x0) * iw, Yp = v => T + (1 - (tf(v) - y0) / (y1 - y0)) * ih;
+  let yt = [];
+  if (H.log){
+    for (const ms of [[1], [1, 2, 5], [1, 1.5, 2, 3, 5, 7]]){ yt = []; for (let e = Math.floor(y0) - 1; e <= Math.ceil(y1); e++) for (const m of ms){ const v = m * Math.pow(10, e), lv = Math.log10(v); if (lv >= y0 && lv <= y1) yt.push(v); } if (yt.length >= 3) break; }
+    if (yt.length > 7) yt = yt.filter((v, i) => i % Math.ceil(yt.length / 6) === 0);
+  } else { const st = niceStep(y1 - y0, 4); for (let v = Math.ceil(y0 / st) * st; v <= y1 + 1e-9; v += st) yt.push(+v.toFixed(6)); }
+  const xs = [1, 2, 5, 10, 20, 25, 50].find(s => (x1 - x0) / s <= 7) || 50, xt = [];
+  for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) xt.push(x);
+  const yl = v => H.pctAx ? `${+v.toFixed(1)}%` : axMoney(v);
+  const lines = H.s.map((s, i) => `<polyline class="s${i}" points="${s.p.map(p => `${X(p[0]).toFixed(1)},${Yp(p[1]).toFixed(1)}`).join(' ')}"/>`).join('');
+  HCD[id] = { H, W, h, L, T, iw, ih, x0, x1, X, Yp };
+  return `<div class="hc" id="${id}"><svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(H.s.map(s => s.n).join('、'))}的历史曲线">
+    ${yt.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Yp(v).toFixed(1)}" y2="${Yp(v).toFixed(1)}"/><text class="ax" x="${L - 5}" y="${(Yp(v) + 3.5).toFixed(1)}" text-anchor="end">${yl(v)}</text>`).join('')}
+    ${!H.log && y0 < 0 ? `<line class="z" x1="${L}" x2="${W - R}" y1="${Yp(0).toFixed(1)}" y2="${Yp(0).toFixed(1)}"/>` : ''}
+    ${xt.map(x => `<text class="ax" x="${X(x).toFixed(1)}" y="${h - 5}" text-anchor="middle">${x}</text>`).join('')}
+    ${lines}
+    <line class="xh" id="${id}-x" y1="${T}" y2="${T + ih}" x1="0" x2="0" style="display:none"/>
+    ${H.s.map((s, i) => `<circle class="dot${i}" id="${id}-d${i}" r="4" cx="0" cy="0" style="display:none"/>`).join('')}
+    <rect x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent" onmousemove="hcMove(event,'${id}')" onmouseleave="hcOut('${id}')"/>
+  </svg><div class="hc-tip" id="${id}-t"></div></div>`;
+}
+function hcNear(p, x){ let b = p[0]; for (const q of p) if (Math.abs(q[0] - x) < Math.abs(b[0] - x)) b = q; return b; }
+function hcMove(ev, id){
+  const d = HCD[id], box = document.getElementById(id); if (!d || !box) return;
+  const svg = box.querySelector('svg'), r = svg.getBoundingClientRect(), k = d.W / r.width;
+  const x = d.x0 + ((ev.clientX - r.left) * k - d.L) / d.iw * (d.x1 - d.x0);
+  const p0 = hcNear(d.H.s[0].p, x), px = d.X(p0[0]);
+  const xl = document.getElementById(id + '-x'); xl.setAttribute('x1', px); xl.setAttribute('x2', px); xl.style.display = '';
+  const vals = d.H.s.map((s, i) => { const p = i ? hcNear(s.p, p0[0]) : p0, dot = document.getElementById(`${id}-d${i}`); if (p && Math.abs(p[0] - p0[0]) <= 0.5){ dot.setAttribute('cx', d.X(p[0])); dot.setAttribute('cy', d.Yp(p[1])); dot.style.display = ''; return `${s.n.replace(/（.*）/, '')} <b>${d.H.fmt(p[1])}</b>`; } dot.style.display = 'none'; return ''; }).filter(Boolean);
+  const tip = document.getElementById(id + '-t'); tip.innerHTML = `${p0[2]}<br>${vals.join('<br>')}`; tip.style.display = 'block';
+  tip.style.left = (px / k) + 'px'; tip.style.top = (d.Yp(p0[1]) / k) + 'px';
+}
+// 曲线的框（电脑上占满详情里剩下的高度，手机上固定高度）画好以后量一下大小，按实际像素重画一次（字不会被拉变形）
+function hcFit(){
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('.fx .hc').forEach(el => {
+    const d = HCD[el.id], w = Math.round(el.clientWidth), h = Math.round(el.clientHeight);
+    if (!d || !(w >= 120) || !(h >= 60) || (Math.abs(w - d.W) < 2 && Math.abs(h - d.h) < 2)) return;
+    el.outerHTML = histSVG(el.id, d.H, w, h);
+  });
+}
+let hcFitT = 0;
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => { clearTimeout(hcFitT); hcFitT = setTimeout(hcFit, 150); });
+function hcOut(id){ for (const s of ['-x', '-t', '-d0', '-d1']){ const e = document.getElementById(id + s); if (e) e.style.display = 'none'; } }
 
 </script>
 </body>

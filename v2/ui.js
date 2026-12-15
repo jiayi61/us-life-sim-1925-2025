@@ -14,7 +14,15 @@ function toast(m){ const t = $('#toast'); t.innerHTML = m; t.classList.add('show
 let modalKind = null;
 function openModal(html, cls = '', kind = null){
   const m = $('#modal'); m.className = 'modal show ' + cls; modalKind = kind;
-  $('#modal-body').innerHTML = html; $('#modal-body').scrollTop = 0;
+  const x = kind && typeof PANEL_KINDS !== 'undefined' && PANEL_KINDS.has(kind) ? '<button class="mx" onclick="closeModal()" title="关闭（Esc）" aria-label="关闭">✕</button>' : '';
+  $('#modal-body').innerHTML = x + html; $('#modal-body').scrollTop = 0;
+  fitModal();
+}
+// 电脑上，卡片（事件、介绍）一屏放不下时改成宽的两栏，不用往下滑
+function fitModal(){
+  if (typeof window === 'undefined' || !window.matchMedia || !window.matchMedia('(min-width:761px)').matches) return;
+  const m = $('#modal'), b = $('#modal-body');
+  if (m && b && m.classList && m.classList.contains('event') && b.scrollHeight > b.clientHeight + 2) m.classList.add('cols');
 }
 function closeModal(){ $('#modal').className = 'modal'; modalKind = null; }
 // 重画同一个弹窗时保留滚动位置
@@ -37,80 +45,96 @@ const GENDER_NOTE = {
   M: '1920–50 年代，大多数家庭只靠丈夫一份收入。1940–1973 年有征兵：二战、朝鲜战争、越南战争期间，适龄男性随时可能接到入伍通知；读大学、结婚生子、某些职业可以缓召，规则随年代变化。',
   F: '你会经历真实的历史规则：很多学区、银行和办公室有"婚姻禁令"（结婚就得辞职）；工程、金融、法律等职业几十年里几乎不招女性；同一岗位工资也低一截；1975 年以前申请贷款时收入常被打折。二战期间工厂向女性敞开大门，1960–70 年代的几部法律逐步改变了这一切。',
 };
-function innBar(label, v, tip){ return `<div class="attr" title="${esc(tip)}"><span class="al">${label}</span><span class="ab"><i style="width:${clamp(v, 0, 100)}%"></i></span><span class="av">${Math.round(v)}</span></div>`; }
+function innBar(label, v, tip, id){ return `<div class="attr" title="${esc(tip)}"><span class="al">${label}</span><span class="ab"><i${id ? ` id="${id}-b"` : ''} style="width:${clamp(v, 0, 100)}%"></i></span><span class="av"${id ? ` id="${id}-v"` : ''}>${Math.round(v)}</span></div>`; }
+const INN_KEYS = ['math', 'looks', 'body'];
+// 重新投胎：只换三条天赋，画面其余部分原地不动（以前整页重画、跳回顶部，看起来像在抖）
+function rerollInnate(){
+  START.innate = rollInnate(null);
+  INN_KEYS.forEach(k => { const v = START.innate[k], b = document.getElementById(`inn-${k}-b`), n = document.getElementById(`inn-${k}-v`); if (b) b.style.width = clamp(v, 0, 100) + '%'; if (n) n.textContent = Math.round(v); });
+}
 function showStart(){
   const saved = load();
   const hasSave = saved && saved.v === 2 && saved.year;
   if (!START.innate) START.innate = rollInnate(null);
   const names = NAMES[1907][START.gender];
   if (!START.custom && !names.includes(START.name)) START.name = names[0];
-  const inn = START.innate;
-  openModal(`<div class="start">
-    <div class="logo">🇺🇸📈</div>
-    <h1>美国百年 · 季度版</h1>
-    <h2 class="sub">1925–2025：一个家族、四百个季度的经济史</h2>
-    <p class="left">你生于 1907 年，1925 年 1 月刚满 18 岁。每个季度（❄️冬 🌸春 ☀️夏 🍂秋）你都可以花<b>精力</b>做决定：找工作、读书、安排时间、存钱和投资。投资方式会随着历史一步步出现。你会恋爱、结婚、生孩子；你选定的孩子 18 岁那年夏天接手家业（没有孩子的话，65 岁时交给侄子或侄女）。</p>
-    ${hasSave ? `<button class="btn primary big" id="cont">▶ 继续：${esc(saved.name)}，${saved.year > END_YEAR ? '一百年已结束' : qName(saved.year, saved.q)}</button>` : ''}
-    <h3>① 性别</h3>
-    <div class="seg">${['M', 'F'].map(g => `<button class="chip big ${START.gender === g ? 'on' : ''}" data-g="${g}">${g === 'M' ? '👨 男' : '👩 女'}</button>`).join('')}</div>
-    <p class="hint left">${GENDER_NOTE[START.gender]}</p>
-    <h3>② 出身</h3>
-    <div class="bgs">${Object.entries(BACKGROUNDS).map(([k, b]) => `<button class="btn job ${START.bg === k ? 'sel' : ''}" data-bg="${k}"><span class="jicon">${b.icon}</span><b>${b.name}</b><br><small>${b.desc}</small><br>
-      <small>💵 ${money(b.cash)}${b.savings ? ' + 存款 ' + money(b.savings) : ''} · 🎓 ${EDU_NAMES[b.edu]} · 读大学时父母出 ${Math.round(b.college * 100)}% 学费</small></button>`).join('')}</div>
-    <h3>③ 名字</h3>
-    <div class="seg">${names.map(n => `<button class="chip ${START.name === n && !START.custom ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}
-      <input id="nm" class="nm" maxlength="10" placeholder="或者自己取名" value="${START.custom ? esc(START.name) : ''}"></div>
-    <h3>④ 天赋 <small>遗传而来；0–100 = 在同龄人中的百分位</small></h3>
-    <div class="attrs innate">
-      ${innBar('🧮 数理天赋', inn.math, '影响学数理、编程、金融等技能的速度，也影响起始数理能力')}
-      ${innBar('✨ 颜值', inn.looks, '外貌在前 30% 左右的人收入约高 5%，后 10% 左右约低 5–10%（Hamermesh & Biddle 1994）')}
-      ${innBar('💪 体质', inn.body, '影响健康，健康决定每季的精力上限')}
+  const inn = START.innate, B0 = BACKGROUNDS[START.bg];
+  const html = `<div class="start">
+    <div class="st-hero"><div class="logo">🇺🇸</div><div><h1>美国百年</h1><p class="sub">1925–2025 · 一个家族、四百个季度的经济史</p></div></div>
+    ${hasSave ? `<button class="btn primary big st-cont" id="cont">▶ 继续：${esc(saved.name)}，${saved.year > END_YEAR ? '一百年已结束' : qName(saved.year, saved.q)}</button>` : ''}
+    <div class="st-grid">
+      <div class="st-card">
+        <div class="st-tag">🪪 角色</div>
+        <div class="st-ava">${START.gender === 'F' ? '👩' : '👨'}<span>${B0.icon}</span></div>
+        <div class="st-name" id="st-name">${esc(START.name || names[0])}</div>
+        <div class="st-meta">生于 1907 年 · 1925 年 1 月刚满 18 岁<br>${B0.name} · 💵 ${money(B0.cash + B0.savings)} · 🎓 ${EDU_NAMES[B0.edu]}</div>
+        <div class="st-sub">天赋 <small>遗传而来；0–100 = 在同龄人中的百分位</small></div>
+        <div class="attrs innate">
+          ${innBar('🧮 数理天赋', inn.math, '影响学数理、编程、金融等技能的速度，也影响起始数理能力', 'inn-math')}
+          ${innBar('✨ 颜值', inn.looks, '外貌在前 30% 左右的人收入约高 5%，后 10% 左右约低 5–10%（Hamermesh & Biddle 1994）', 'inn-looks')}
+          ${innBar('💪 体质', inn.body, '影响健康，健康决定每季的精力上限', 'inn-body')}
+        </div>
+        <button class="btn small" id="reroll">🎲 重新投胎</button>
+        <p class="hint">下一代的天赋一半来自父母、一半随机。</p>
+      </div>
+      <div class="st-opts">
+        <p class="left">每个季度（❄️冬 🌸春 ☀️夏 🍂秋）花<b>精力</b>做决定：工作、读书、存钱、投资、恋爱、成家。你选定的孩子 18 岁那年接手家业（没有孩子的话，65 岁时交给侄子或侄女），一直玩到 2025 年。</p>
+        <h3>① 性别</h3>
+        <div class="st-gender"><div class="seg">${['M', 'F'].map(g => `<button class="chip big ${START.gender === g ? 'on' : ''}" data-g="${g}">${g === 'M' ? '👨 男' : '👩 女'}</button>`).join('')}</div>
+          <div class="st-gnote">${['M', 'F'].map(g => `<p class="hint left${START.gender === g ? '' : ' off'}">${GENDER_NOTE[g]}</p>`).join('')}</div></div>
+        <h3>② 出身</h3>
+        <div class="bgs">${Object.entries(BACKGROUNDS).map(([k, b]) => `<button class="btn job ${START.bg === k ? 'sel' : ''}" data-bg="${k}"><span class="jicon">${b.icon}</span><b>${b.name}</b><br><small>${b.desc}</small><br>
+          <small>💵 ${money(b.cash)}${b.savings ? ' + 存款 ' + money(b.savings) : ''} · 🎓 ${EDU_NAMES[b.edu]} · 读大学时父母出 ${Math.round(b.college * 100)}% 学费</small></button>`).join('')}</div>
+        <h3>③ 名字</h3>
+        <div class="seg">${names.map(n => `<button class="chip ${START.name === n && !START.custom ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}
+          <input id="nm" class="nm" maxlength="10" placeholder="或者自己取名" value="${START.custom ? esc(START.name) : ''}"></div>
+      </div>
     </div>
-    <p class="hint">下一代的天赋一半来自父母、一半随机。</p>
-    <button class="btn" id="reroll">🎲 重新投胎</button>
     <div class="startgo"><button class="btn primary big" id="go">${hasSave ? (START.confirm ? '⚠️ 再点一次：覆盖旧存档并开始' : '开始新的人生（会覆盖上面的存档）') : '开始人生 ▶'}</button></div>
     <p class="hint">经典版（按年）的存档是分开保存的，不受影响。</p>
-  </div>`, 'start', 'start');
+  </div>`;
+  // 在开局画面里换性别、出身、名字：重画后留在原来的滚动位置
+  if (modalKind === 'start') reopen(() => openModal(html, 'start', 'start')); else openModal(html, 'start', 'start');
   $$('[data-g]').forEach(b => b.onclick = () => { START.gender = b.dataset.g; if (!START.custom) START.name = null; START.confirm = false; showStart(); });
   $$('[data-bg]').forEach(b => b.onclick = () => { START.bg = b.dataset.bg; START.confirm = false; showStart(); });
   $$('[data-n]').forEach(b => b.onclick = () => { START.name = b.dataset.n; START.custom = false; showStart(); });
-  $('#nm').oninput = e => { const v = e.target.value.trim(); START.custom = !!v; START.name = v || null; };
-  $('#reroll').onclick = () => { START.innate = rollInnate(null); showStart(); };
+  $('#nm').oninput = e => { const v = e.target.value.trim(); START.custom = !!v; START.name = v || null; const n = document.getElementById('st-name'); if (n) n.textContent = v || names[0]; };
+  $('#reroll').onclick = rerollInnate;
   $('#go').onclick = () => { if (hasSave && !START.confirm){ START.confirm = true; return showStart(); } beginNew(); };
   if ($('#cont')) $('#cont').onclick = () => resume(saved);
 }
 function beginNew(){
   const name = (START.name || '').trim() || NAMES[1907][START.gender][0];
   startGame({ gender:START.gender, bg:START.bg, name, innate:START.innate });
+  S.tut = { seen:{}, fresh:{} };
   START.innate = null; START.confirm = false;
+  TAB = 'home'; hudReset();
   render();
   showWelcome(() => startQuarter());
 }
 function resume(saved){
   S = saved;
   S.flags = S.flags || {};
+  TAB = 'home'; hudReset();
+  const news = typeof tutResume === 'function' && tutResume();      // 旧存档第一次用新界面打开
   if (S.year > END_YEAR){ render(); return showEnd(); }
-  if (S.stage === 'pending') return startQuarter();
+  if (S.stage === 'pending'){ if (!news) return startQuarter(); render(); return showUiNews(() => startQuarter()); }
   closeModal(); render();
+  if (news) showUiNews(() => { closeModal(); render(); });
 }
 function showWelcome(next){
   const B = BACKGROUNDS[S.bg];
-  openModal(`<div class="ev">
+  openModal(`<div class="ev welcome">
     <div class="ev-tag">1925 年冬 · 欢迎</div>
-    <div class="ev-icon">${S.gender === 'F' ? '👩' : '👨'}</div>
+    <div class="ev-icon">${avatarOf(S.gender, S.age)}</div>
     <h2>${esc(S.name)}，18 岁</h2>
     <div class="ev-text">
       <p>${B.desc}</p>
       <ul class="help">
-        <li>🗓️ <b>每回合是一个季度</b>：❄️冬（1–3 月）、🌸春（4–6 月）、☀️夏（7–9 月）、🍂秋（10–12 月）。季度结束时，工资、开销、利息和股价涨跌一起结算。</li>
-        <li>⚡ <b>精力</b>：每季约 100 点，做事要花精力（投简历 8、面试 10、交易 5……）。加班、失业的焦虑、欠债都会提前吃掉一部分精力。精力不够也能透支，但会伤身体。</li>
-        <li>⏰ <b>时间</b>：每周清醒时间 112 小时。工作、上课、家务是固定的，剩下的分给自学、社交、运动和休息。</li>
-        <li>📊 <b>能力</b>：0–100 = 你在同龄人中的百分位。找工作时看能力、经验、学历和人脉，结果是一个概率，不是保证。</li>
-        <li>💰 现在你只有<b>现金</b>和<b>银行储蓄</b>。国债、股票、房子……会随着历史和你的财商一步步出现，每出现一种都会先给你讲清楚。</li>
-        <li>📰 每季开始先看左上角的<b>本季简报</b>：上一季的经济数据和你的待办事项。这一季股市会怎样，要等季度结束才知道。</li>
-        <li>🛒 <b>消费</b>：吃穿住行、娱乐、旅行、慈善……每一项都可以选节省、普通、讲究或奢侈，旁边写着同时代普通家庭花多少。花得多更快乐、更健康，但存下的钱就少了。</li>
-        <li>🕯️ <b>寿命</b>：按真实的历史生命表，每年都有一定的死亡风险（1925 年的 18 岁男性活到 65 岁的概率约六成）。保持健康能降低风险；早逝的话，家产由信托代管到继承人成年。</li>
-        <li>💞 <b>恋爱和家庭</b>：从第二个季度起，你会在家人介绍、朋友、同学、同事、教会、舞厅等地方认识人。结婚后，家务、带孩子和理财可以分工；你亲手养大的孩子会在 18 岁那年接班。${S.gender === 'M' ? '1940–1973 年还有征兵。' : ''}</li>
+        <li>🗓️ <b>一回合 = 一个季度</b>：❄️冬 🌸春 ☀️夏 🍂秋。做完决定，点右下角的 <b>结束本季 ▶</b>，工资、开销、利息、股价一起结算。</li>
+        <li>⚡ <b>精力</b>：每季约 100 点。投简历、面试、报名读书、买卖资产都要花精力；用完了就等下一季。</li>
+        <li>🎯 <b>目标</b>：让这个家族一百年后过得尽可能好。结局按财富（35%）、幸福（20%）、家庭（20%）、能力（15%）、声誉（10%）打分。</li>
+        <li>🌱 新的玩法会一项一项出现：储蓄、时间和能力、国债、股票、恋爱、买房……每出现一项，都会先弹一张卡讲清楚。</li>
       </ul>
     </div>
     <button class="btn primary" id="ev-next">开始第一个季度 ▶</button></div>`, 'event');
@@ -126,10 +150,13 @@ function afterBegin(br){
   const q = [];
   if (br.important && br.important.length) q.push(next => showNotice(br.important, next));
   (br.events || []).forEach(e => q.push(next => showEventCard(e, next)));
-  (br.unlocks || []).forEach(k => q.push(next => showUnlock(k, next)));
+  (br.unlocks || []).forEach(k => { if (typeof tutUnlocked === 'function') tutUnlocked(k); q.push(next => showUnlock(k, next)); });
   q.push(next => showCards(next));                 // 等你做决定的事：求婚、婚礼、取名、产后安排、入伍通知
+  // 新玩法的介绍卡：每季最多两张（新的投资方式也算）
+  if (typeof tutDue === 'function') tutDue((br.unlocks || []).filter(k => !isInfoUnlock(k)).length).forEach(k => q.push(next => showTut(k, next)));
+  TAB = 'home';
   render();
-  runQueue(q, render);
+  runQueue(q, () => { render(); if (typeof tutGo === 'function') tutGo(); });
 }
 const cardsThen = () => showCards(() => { closeModal(); render(); });
 function endTurn(){
@@ -182,9 +209,10 @@ function showNotice(list, next){
 function showEventCard(e, next){
   const effectMsg = e.effect ? e.effect(S) : '';
   const choices = (e.choices || []).filter(c => !c.cond || c.cond(S));
-  const tag = `${e.year} 年${SEASON[evQ(e)]} · ${e.phase === 'pre' ? '新闻' : '这一季发生了……'}`;
-  openModal(`<div class="ev">
-    <div class="ev-tag ${e.phase}">${tag}</div>
+  const news = e.phase === 'pre';
+  const tag = `${e.year} 年${SEASON[evQ(e)]} · ${news ? '新闻' : '这一季发生了……'}`;
+  openModal(`<div class="ev ${news ? 'news' : 'happen'}">
+    ${news ? `<div class="np-mast"><b>美国时报</b><small>THE AMERICAN TIMES · ${e.year} 年${SEASON[evQ(e)]}（${QMONTH[evQ(e)]}）</small></div>` : `<div class="ev-tag ${e.phase}">${tag}</div>`}
     <div class="ev-icon">${e.icon}</div>
     <h2>${e.title}</h2>
     <p class="ev-text">${evText(e)}</p>
@@ -215,15 +243,29 @@ function histLine(kind){
   if (!h || h.yrs < 1) return '';
   return `<p>📊 <b>游戏开始以来</b>（${h.yrs.toFixed(h.yrs < 3 ? 1 : 0)} 年）：年化 ${pct(h.ann)}，扣除通胀 ${pct(h.real)}；最差的一季 ${pct(h.worst)}（${h.wq}），最好的一季 ${pct(h.best)}（${h.bq}）；从高点算的最大跌幅 ${pct(h.mdd)}。</p>`;
 }
+// 介绍卡里的"名词解释"：每个新词第一次出现时就讲清楚，尽量用 $1,000 的例子
+function termsBox(items){ return `<div class="terms"><div class="terms-h">📖 这些词是什么意思</div><ul class="help">${items.map(([t, d]) => `<li><b>${t}</b>：${d}</li>`).join('')}</ul></div>`; }
+const per1k = r => '$' + fmt(Math.round(r * 10));   // r 是百分数：$1,000 放一年多出（或要付）多少
 const UNLOCK_TEXT = {
   bonds: () => ({ icon:'📜', title:'美国国债', html:`
     <p>把钱借给联邦政府，每年拿固定利息，到期还本。现在长期国债的收益率约 <b>${bondYield(S.year).toFixed(1)}%</b>，银行储蓄是 ${savingsRate(S.year).toFixed(1)}%。</p>
+    ${termsBox([
+      ['国债', '借钱给联邦政府的借条。政府每年付利息，到期（长期国债一般 20 年左右）把本金还给你；不想等到期，可以随时按市场价卖给别人。'],
+      ['收益率', `按现在的价格买进、一直拿到期，每年平均能得到的回报比例。现在约 ${bondYield(S.year).toFixed(1)}%：$1,000 一年约得 ${per1k(bondYield(S.year))} 利息。`],
+      ['价格和利率反着走', '你手里的旧国债每年付 4%，后来新发的国债付 6%：没人愿意按原价买你的旧债，它的价格要跌到"买它也能赚到约 6%"为止。利率下降时反过来，旧债涨价。'],
+      ['季度回报', '= 这一季拿到的利息 + 国债价格的涨跌。']])}
     <p>⚠️ <b>债券价格和利率反着走</b>：市场利率上升时，你手里低利率的旧债券就不值钱了；利率下降时则会涨价。所以国债也会亏钱，只是通常比股票温和得多。</p>
     ${histLine('bonds')}
     <p>🧭 <b>什么时候用它</b>：想比存款多赚一点、又不想承受股市大起大落的钱。利率处在高位时买长期国债，等于把高利率锁定很多年。</p>
     <p>⚡ 每次买卖花 ${ECOST.trade} 点精力。国债不会像 1930 年代的银行那样倒闭。</p>` }),
   stocks: () => ({ icon:'📈', title:'股票（大盘股票组合）', html:`
     <p>买入一篮子大公司的股票，相当于今天的指数基金。回报 = <b>分红</b>（现在股息率约 ${divYield(S.year).toFixed(1)}%）+ <b>股价涨跌</b>。</p>
+    ${termsBox([
+      ['股票', '公司的一小份所有权。公司赚了钱，股东能分到利润，股价也可能上涨；公司经营不好，股价就跌。'],
+      ['大盘', '所有大公司股票的平均表现（比如标准普尔 500 指数）。游戏里的"股票"就是按大盘算的。'],
+      ['股息率', `公司每年分给股东的现金（叫股息，也叫分红）÷ 现在的股价。现在约 ${divYield(S.year).toFixed(1)}%：$1,000 的股票一年约分到 ${per1k(divYield(S.year))}。股价本身的涨跌通常比这大得多。`],
+      ['年化回报', '把很多年的总回报平均成"相当于每年涨多少"。年化 7% 大约 10 年翻一倍，但中间每一年都可能大涨或大跌。'],
+      ['佣金', `每买或卖一次付给券商（替你下单的经纪公司）的手续费。现在约 ${(commission(S.year, S.q) * 100).toFixed(1)}%：买 $1,000 的股票付约 $${Math.round(commission(S.year, S.q) * 1000)}，卖的时候再付一次。`]])}
     <p>📊 1871–1925 年，美国股票含分红的年化回报约 7%（Cowles 委员会与 Shiller 整理的数据），但经常一年就跌 20% 以上。</p>
     ${histLine('stocks')}
     <p>⚠️ <b>短期涨跌没人能预测</b>。你在这个游戏里会看到季度回报从 −40% 到 +90% 都出现过。每季简报只告诉你上一季发生了什么。</p>
@@ -231,24 +273,43 @@ const UNLOCK_TEXT = {
     <p>💸 现在每笔交易的佣金约 <b>${(commission(S.year, S.q) * 100).toFixed(1)}%</b>（1975 年以前是固定佣金制，买卖都很贵）。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   margin: () => ({ icon:'📞', title:'借钱买股票（保证金交易）', html:`
     <p>券商允许你用股票做抵押借钱，买更多股票。现在的规则：借款最多是你自己股票权益的 <b>${maxLeverage(S.year)} 倍</b>，借款年利率约 <b>${callRate(S.year).toFixed(1)}%</b>。</p>
+    ${termsBox([
+      ['权益', '股票市值减去借款，也就是真正属于你的那部分。自己出 $1,000、再借 $2,000，买了 $3,000 的股票：权益是 $1,000。'],
+      ['杠杆（几倍）', `借款最多是权益的 ${maxLeverage(S.year)} 倍。借得越多，股价涨跌对你本金的影响放大得越厉害。`],
+      ['借款年利率', `借 $1,000 一年要付约 ${per1k(callRate(S.year))} 利息，不管股票是涨是跌。`],
+      ['维持保证金 / 爆仓', `权益占持仓市值的比例一旦跌破 ${Math.round(maintMargin(S.year) * 100)}%，券商不等你同意就强制卖掉股票还债，这叫强制平仓，俗称爆仓。`]])}
     <p>⚠️ <b>追加保证金</b>：如果季度内的某个时刻，股价跌到让你的权益低于持仓市值的 <b>${Math.round(maintMargin(S.year) * 100)}%</b>，券商会在最低点强制卖光你的股票。</p>
     <p>例子：$1,000 本金借 $2,000，持仓 $3,000。股价跌 17%，持仓只剩 $2,500，还掉 $2,000 借款后权益 $500，只占 20%，触发强制平仓。你的 $1,000 一个季度里就只剩 $500，而且错过了之后的反弹。</p>
     <p>🧭 杠杆会把涨跌都放大。1929 年的崩盘里，很多人就是这样被迫在最低点卖光的。</p>` }),
   home: () => ({ icon:'🏡', title:'买房自住', html:`
     <p>一套普通住宅现在约 <b>${money(S.housePx)}</b>，首付 <b>${Math.round(downRatio(S.year) * 100)}%</b>。今年的房贷：${mortgageTerms(S.year).label}。</p>
+    ${(() => { const t = mortgageTerms(S.year), dp = Math.round(downRatio(S.year) * 100), r = t.rate * 100; return termsBox([
+      ['首付', `买房时自己先付的那部分。首付 ${dp}%：买 $10,000 的房子，自己先拿出 $${fmt(dp * 100)}，其余向银行借，这笔借款就是房贷。`],
+      ['房贷利率', `房贷一年的利息比例。现在 ${+r.toFixed(2)}%：借 $1,000 一年约付 ${per1k(r)} 利息。`],
+      t.type === 'balloon' ? ['气球贷', `平时只付利息，${t.years} 年到期时要一次还清全部本金，还不上就得找银行续贷。`] : ['分期还款', `每个季度还一部分本金加利息，${t.years} 年还清；前几年还的大多是利息，越往后本金占得越多。`]]); })()}
     ${S.year < 1935 ? '<p>⚠️ 1930 年代以前的房贷是<b>气球贷</b>：几年里只付利息，到期必须一次还清本金或者续贷。如果到期时银行自己缺钱、不肯续贷，房子就可能被收回。</p>' : ''}
     <p>💡 住自己的房子就<b>不用再交房租</b>（租房的话每年约 ${money(livingInfo().rentEq)}），改为付房贷；每年维护费约房价的 1%。房价长期大致跟着通胀走，但也会大起大落。</p>
     <p>🏦 银行最多按你收入的 ${loanMult(S.year)} 倍放贷${S.gender === 'F' && S.year < 1975 ? '，而且 1975 年以前通常只按一半计算女性的收入' : ''}。⚡ 买卖房子都要花 ${ECOST.house} 点精力。</p>` }),
   rental: () => ({ icon:'🏘️', title:'出租房（当房东）', html:`
     <p>买房出租：毛租金回报约 <b>${rentYield(S.year).toFixed(1)}%</b>，扣掉房产税和维修（约房价的 2%）后净回报约 <b>${(rentYield(S.year) - 2).toFixed(1)}%</b>，再加上房价本身的涨跌。</p>
+    ${termsBox([
+      ['毛租金回报', `一年的房租 ÷ 房价，还没扣任何开销。现在约 ${rentYield(S.year).toFixed(1)}%：$10,000 的房子一年约收 $${fmt(Math.round(rentYield(S.year) * 100))} 房租。`],
+      ['净回报', '扣掉房产税、保险和维修以后剩下的比例，这才是你实际拿到的。'],
+      ['空置', '房子没租出去的那段时间没有房租，房产税和贷款照样要付。']])}
     <p>⚠️ 经济萧条时会空置、收不上租；贷款买的出租房首付 ${Math.round(downRatioInvest(S.year) * 100)}%，利率比自住高一点。如果净租金回报低于贷款利率，每年都要倒贴，只能赌房价上涨。</p>
     <p>⚡ 买卖要花 ${ECOST.house} 点精力，还要付约 5% 的中介费。</p>` }),
   mmf: () => ({ icon:'🫙', title:'货币市场基金', html:`
     <p>1970 年代出现的新产品：把大家的钱集中起来买短期国债和大额存单，收益约等于短期利率（现在约 <b>${D[S.year].bill.toFixed(1)}%</b>）。</p>
+    ${termsBox([
+      ['短期利率', '借钱几个月的利率（比如 3 个月期的国库券）。联储加息、减息时，它最先跟着变。'],
+      ['收益', `基金扣掉一点管理费后分给你的利息。现在约 ${D[S.year].bill.toFixed(1)}%：$1,000 一年约得 ${per1k(D[S.year].bill)}，每季随短期利率变。`]])}
     <p>💡 为什么它会火：Q 条例给银行存款利率设了上限（现在储蓄只有 ${savingsRate(S.year).toFixed(1)}%），而通胀越来越高。货币基金不受这个上限限制，1970 年代末大量存款从银行搬了过去。</p>
     <p>⚠️ 它不是银行存款，没有存款保险（不过历史上几乎没有亏过）。</p>` }),
   gold: () => ({ icon:'🪙', title:'黄金', html:`
     <p>从 1975 年 1 月 1 日起，美国人可以重新合法持有黄金了（1933 年起被禁止了四十多年）。现在金价约 <b>$${fmt(goldQ(S.year, S.q))}/盎司</b>。1971 年以前是 $35。</p>
+    ${termsBox([
+      ['盎司', '黄金的重量单位，1 盎司约 31 克。'],
+      ['差价', '金店的买进价和卖出价差约 1%：买 $1,000 的金子，马上卖回去只能拿回约 $990。']])}
     <p>⚠️ 黄金<b>没有利息、没有分红</b>，回报完全靠价格涨跌，而金价波动非常大：1974 年底到 1976 年跌了快一半，1980 年又冲到 $850。通胀失控、人们不信任纸币时，它往往表现最好。</p>
     <p>💸 买卖时金店收约 1% 的差价。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   mayday: () => ({ icon:'📉', title:'"五月节"：佣金自由化', info:true, html:`
@@ -262,12 +323,14 @@ const UNLOCK_TEXT = {
 };
 function showUnlock(k, next){
   const u = UNLOCK_TEXT[k] ? UNLOCK_TEXT[k]() : { icon:'🔓', title:k, html:'' };
-  openModal(`<div class="ev unlock">
+  const tab = typeof UNLOCK_TAB !== 'undefined' ? UNLOCK_TAB[k] : null, T = tab && typeof TABS !== 'undefined' ? TABS.find(t => t.k === tab) : null;
+  openModal(`<div class="ev unlock ${u.life ? 'life' : u.info ? 'info' : 'inv'}">
     <div class="ev-tag new">${u.life ? '🌱 人生的新阶段' : u.info ? '📰 市场的变化' : '🔓 新的投资方式'}</div>
     <div class="ev-icon">${u.icon}</div>
     <h2>${u.title}</h2>
     <div class="ev-text">${u.html}</div>
-    <button class="btn primary" id="ev-next">知道了 ▶</button></div>`, 'event');
+    <div class="tut-go">${T && !u.info ? `<button class="btn" id="un-go">${T.icon} 去${T.name}页看看</button>` : ''}<button class="btn primary" id="ev-next">知道了 ▶</button></div></div>`, 'event');
+  if ($('#un-go')) $('#un-go').onclick = () => { TUT_GO = () => goTab(tab); render(); next(); };
   $('#ev-next').onclick = () => { render(); next(); };
 }
 
@@ -275,26 +338,41 @@ function showUnlock(k, next){
 function render(){
   if (!S) return;
   renderTop();
+  renderSky();
   if (S.year > END_YEAR){
-    $('#brief').innerHTML = `<h3>🎬 一百年结束了</h3><button class="btn primary" onclick="showEnd()">看结局</button> <button class="btn" onclick="showStart()">重新开始</button>`;
-    $('#life').innerHTML = ''; $('#assets').innerHTML = ''; $('#bottom').innerHTML = '';
+    TAB = 'home'; showScreens(); renderNav();
+    $('#brief').innerHTML = `<div class="card"><h3>🎬 一百年结束了</h3><button class="btn primary" onclick="showEnd()">看结局</button> <button class="btn" onclick="showStart()">重新开始</button></div>`;
+    for (const s of ['#scene', '#career', '#life', '#assets', '#fam', '#net', '#bottom']){ const el = $(s); if (el) el.innerHTML = ''; }
     save(); return;
   }
-  renderBrief(); renderLife(); renderAssets(); renderBottom();
+  showScreens(); renderNav();
+  renderScene(); renderBrief(); renderCareer(); renderLife(); renderAssets(); renderFam(); renderNet(); renderBottom();
   save();
+}
+// —— 顶部状态栏
+function hudBar(id, cls, icon, lbl, v, max, tip, fn){
+  const r = clamp(v / Math.max(1, max), 0, 1);
+  return `<button class="hb ${cls} ${r < 0.3 ? 'low' : ''}" id="${id}" onclick="${fn}" title="${esc(tip)}"><span class="hb-i">${icon}</span>
+    <span class="hb-t"><span class="hb-l">${lbl}<b>${Math.round(v)}${max !== 100 ? `<small>/${Math.round(max)}</small>` : ''}</b></span><span class="hb-bar"><i style="width:${(r * 100).toFixed(1)}%"></i></span></span></button>`;
 }
 function renderTop(){
   const end = S.year > END_YEAR, nw = netWorth();
   const e = Math.round(S.energy), mx = Math.max(1, S.energyMax);
+  const y = Math.min(S.year, END_YEAR), era = eraOf(y, end ? 4 : S.q);
+  const title = end ? '一百年结束了' : S.dead ? '已故' : curTitle();
   $('#top').innerHTML = `
-    <div class="pill year">${end ? '🎬 2025 年终' : `${SEASON_ICON[S.q]} ${S.year} 年${SEASON[S.q]} <small>${QMONTH[S.q]}</small>`}</div>
-    <div class="pill">${genLabel(S.gen)} · ${esc(S.name)} · ${S.age} 岁</div>
-    ${end ? '' : `<button class="pill btnpill energy ${e < 15 ? 'low' : ''}" onclick="showEnergy()" title="点击查看精力怎么算">⚡ ${e}/${mx}<span class="ebar"><i style="width:${clamp(e / mx * 100, 0, 100)}%"></i></span></button>`}
-    <button class="pill btnpill money" onclick="showWealth()" title="点击查看家族财富曲线">💰 ${money(nw)}</button>
-    <div class="pill real" title="扣除通胀后，相当于 1925 年的购买力">🧺 1925$ ${money(nw / S.cpiIdx)}</div>
-    <button class="pill btnpill" onclick="showResume()">📄 简历</button>
-    <button class="pill btnpill" onclick="showGlossary()">📘 ${S.concepts.length}</button>
-    <button class="pill btnpill" onclick="showHelp()">❓</button>`;
+    <button class="hud-who" onclick="goTab('me')" title="${esc(S.name)}：${S.gender === 'F' ? '女' : '男'}，生于 ${S.born}，${BACKGROUNDS[S.bg].name}出身">
+      <span class="ava">${avatarOf(S.gender, S.age)}</span>
+      <span class="who-t"><b>${esc(S.name)}</b><small>${genLabel(S.gen)} · ${S.age} 岁</small><small>${esc(title)}</small></span></button>
+    <div class="hud-bars">
+      ${hudBar('hud-hp', 'hp', '❤️', '健康', S.a.health, 100, '健康：决定每季精力的上限。运动提高它；过劳、休息太少和年龄会降低它。', "goTab('me')")}
+      ${hudBar('hud-md', 'md', '😊', '精神', S.a.mood, 100, '精神状态：压力和幸福感。休息太少、失业、负债会让它下降；太低会降低学习效率和精力。结局的"幸福"分就是它一辈子的平均。', "goTab('me')")}
+      ${end ? '' : hudBar('hud-en', 'en', '⚡', '精力', e, mx, '这一季还剩的精力。做事要花精力；每个季度开始时恢复。点一下看怎么算。', 'showEnergy()')}
+    </div>
+    <button class="hud-money ${nw < 0 ? 'neg' : ''}" onclick="showWealth()" title="点一下看家族财富曲线"><small>💰 净资产</small><b id="hud-nw">${money(nw)}</b><small title="扣除通胀后，相当于 1925 年的购买力">1925 年美元 ${money(nw / S.cpiIdx)}</small></button>
+    <div class="hud-date" title="${esc(era.name + '：' + era.tip)}"><span class="hd-s">${end ? '🎬' : SEASON_ICON[S.q]}</span><span class="hd-t"><b>${end ? '2025 年终' : `${S.year} 年${SEASON[S.q]}`}</b><small>${era.name}</small></span></div>
+    <div class="hud-sys"><button onclick="showGlossary()" title="知识图鉴：已解锁 ${S.concepts.length} 个知识点">📘<small>${S.concepts.length}</small></button><button onclick="showHelp()" title="怎么玩">❓</button><button onclick="showMenu()" title="菜单">☰</button></div>`;
+  hudAnim(nw, end ? 0 : S.energy);
 }
 function prevMarket(){
   const [py, pq] = prevQ(S.year, S.q);
@@ -326,16 +404,16 @@ function renderBrief(){
     [`🎓 学生贷款${loansOpen(Y) ? '' : '（还没有）'}`, loansOpen(Y), '1958 年起联邦政府提供学生贷款'],
   ].filter(Boolean);
   const todos = todoList();
-  $('#brief').innerHTML = `
-    <h3>📰 本季简报 <small>${sub}</small></h3>
-    <div class="ind-grid">${inds}${pm && typeof invBriefInds === 'function' ? invBriefInds(py, pq, ind) : ''}</div>
-    ${typeof invBriefLine === 'function' ? invBriefLine() : ''}
-    <div class="rules">${rules.map(([t, on, tip]) => `<span class="${on ? '' : 'off'}" title="${esc(tip)}">${t}</span>`).join('')}</div>
-    <h4 class="sec">✅ 这一季可以做的事</h4>
-    <ul class="todo">${todos.map(t => `<li><span class="ti">${t.icon}</span><span class="tt">${t.text}</span>${t.btn ? `<button class="btn small" onclick="${t.fn}">${t.btn}</button>` : ''}</li>`).join('')}</ul>
-    <div class="ecosts">⚡ 精力花费：交易 ${ECOST.trade} · 调整时间 ${ECOST.time} · 投简历 ${ECOST.apply} · 面试 ${ECOST.interview} · 报名读书 ${ECOST.enroll} · 买卖房子 ${ECOST.house} · 辞职/退学 ${ECOST.quit} · 约会 ${ECOST.date} · 求婚 ${ECOST.propose} · 家庭安排 ${ECOST.family}</div>
-    ${wcMiniHTML()}`;
-  wcMini();
+  const qh = `<div class="card quests"><h3>🎯 这一季可以做的事 <button class="btn small ghost" onclick="showEnergy()" title="每件事花多少精力">⚡ 精力还剩 ${Math.round(S.energy)}</button></h3>
+      <ul class="todo">${todos.map(t => `<li><span class="ti">${t.icon}</span><span class="tt">${t.text}</span>${t.btn ? `<button class="btn small" onclick="${t.fn}">${t.btn} ▸</button>` : ''}</li>`).join('')}</ul></div>`;
+  const qEl = $('#quests'); if (qEl) qEl.innerHTML = qh;
+  $('#brief').innerHTML = `${qEl ? '' : qh}
+    <div class="ticker"><div class="tk-h">📰 上季行情 <small>${sub}</small></div>
+      <div class="ind-grid">${inds}${pm && typeof invBriefInds === 'function' && S.unlocked.stocks ? invBriefInds(py, pq, ind) : ''}</div>
+      ${typeof invBriefLine === 'function' ? invBriefLine() : ''}
+      <div class="rules">${rules.map(([t, on, tip]) => `<span class="${on ? '' : 'off'}" title="${esc(tip)}">${t}</span>`).join('')}</div></div>
+    ${qi(S.year, S.q) > 0 ? `<div class="card">${wcMiniHTML()}</div>` : ''}`;
+  if (qi(S.year, S.q) > 0) wcMini();
 }
 function todoList(){
   const t = [], Y = S.year, liv = livingAnnual();
@@ -361,11 +439,11 @@ function todoList(){
   }
   if (sp && sp.sat < 45) t.push({ icon:'😟', text:`${esc(sp.name)}的满意度只有 ${Math.round(sp.sat)}，离婚的风险在上升。`, btn:'家庭', fn:'showFamily()' });
   if (S.family.preg) t.push({ icon:'🤰', text:`${S.family.preg.by === 'me' ? '你' : esc(sp ? sp.name : '')}怀孕了，大约 ${Math.max(1, 3 - S.family.preg.q) * 3} 个月后出生。` });
-  if (!S.flags.timeSet) t.push({ icon:'⏰', text:'安排每周的业余时间：自学能提高能力，社交积累人脉，运动保持健康。', btn:'时间安排', fn:'showTime()' });
+  if (!S.flags.timeSet && tutSeen('t_time')) t.push({ icon:'⏰', text:'安排每周的业余时间：自学能提高能力，社交积累人脉，运动保持健康。', btn:'时间安排', fn:'showTime()' });
   const spare = S.cash - liv / 4 - 50;
-  if (spare > 100){
+  if (spare > 100 && tutSeen('t_money')){
     const opts = ['savings', 'bonds', 'stocks'].filter(k => S.unlocked[k]).map(k => k === 'savings' ? `银行储蓄 ${savingsRate(Y).toFixed(1)}%` : k === 'bonds' ? `国债约 ${bondYield(Y).toFixed(1)}%` : '股票');
-    t.push({ icon:'💵', text:`现金 ${money(S.cash)} 没有利息。留够一个季度的开销（约 ${money(liv / 4)}），其余可以放进：${opts.join('、')}。`, btn:'看资产', fn:"document.getElementById('assets').scrollIntoView({behavior:'smooth'})" });
+    t.push({ icon:'💵', text:`现金 ${money(S.cash)} 没有利息。留够一个季度的开销（约 ${money(liv / 4)}），其余可以放进：${opts.join('、')}。`, btn:'去财富页', fn:"goTab('money')" });
   }
   if (S.debt > 1) t.push({ icon:'💸', text:`你欠了 ${money(S.debt)}，年息 ${Math.round(debtRate(Y) * 100)}%。有现金时会自动先还债。` });
   if (S.loan > 0){ const dd = marginCallDrop(); t.push({ icon:'📞', text:`你借了 ${money(S.loan)} 买股票。季度内只要跌 <b>${Math.abs(dd).toFixed(0)}%</b> 就会被强制平仓。` }); }
@@ -373,7 +451,7 @@ function todoList(){
   if (S.energy < 15) t.push({ icon:'😮‍💨', text:`精力只剩 ${Math.round(S.energy)}。还能透支到 −20，但每透支 5 点，健康 −1。` });
   if (typeof extraTodos === 'function') t.push(...extraTodos());
   if (typeof careerTodos === 'function') t.push(...careerTodos());
-  if (!t.length) t.push({ icon:'☕', text:'没有特别要处理的事。可以直接结束本季，或者用"快进"跳到有事发生的时候。' });
+  if (!t.length) t.push({ icon:'☕', text:`没有特别要处理的事。可以直接结束本季${tutSeen('t_ff') ? '，或者用"快进"跳到有事发生的时候' : ''}。`, idle:true });
   return t;
 }
 function attrRow(k, v, desc, delta){
@@ -427,40 +505,27 @@ function renderLife(){
     : li.kind === 'floor' ? (li.wealthC > li.other ? '工资收入只够最低生活水平（约等于官方贫困线），但家底带来的额外消费见下面' : '收入太低，只能维持最低生活（约当年平均工资的 35% × 家庭规模系数，约等于官方贫困线）')
     : `按同等收入家庭的典型消费估算：你家的储蓄率约 ${pc(li.s)}（这一年普通家庭约 ${pc(li.sTyp)}）${li.eq > 1.05 ? `；家庭规模系数 ${li.eq.toFixed(1)}（两个大人算 1.6，每个孩子 0.3–0.5）` : ''}`;
   const W = D[S.year].wage, unit = W * (li.eq || 1);
-  $('#life').innerHTML = `
-    <h3>👤 ${esc(S.name)} <small>${S.gender === 'F' ? '女' : '男'} · ${B.name} · 生于 ${S.born}</small></h3>
-    ${statusLine()}
-    <div class="life-row small">${sp} · ${housingTxt(li)}${rentals().length ? ` · 🏘️ 房东（${rentals().length} 套出租房）` : ''}</div>
-    ${kidTxt}
-    <div class="life-row small">🎓 ${EDU_NAMES[S.edu]}${credList().length ? ' · ' + credList().join('、') : ''}</div>
-    <div class="btnrow">
-      <button class="btn small" onclick="showJobs()">🔎 求职市场</button>
-      <button class="btn small" onclick="showEdu()">🎓 教育</button>
-      <button class="btn small" onclick="showTime()">⏰ 时间</button>
-      <button class="btn small" onclick="showResume()">📄 简历</button>
-      ${typeof showOrgs === 'function' && S.age >= 18 ? `<button class="btn small" onclick="showOrgs()">🤝 圈子</button>` : ''}
-      ${typeof showCircle === 'function' && S.age >= 18 ? `<button class="btn small" onclick="showCircle()">💎 人脉与地位</button>` : ''}
-      ${S.unlocked.dating && !S.married ? `<button class="btn small" onclick="showDating()">💞 恋爱${S.dating.pool.length ? `（${S.dating.pool.length}）` : ''}</button>` : ''}
-      ${S.married || kids.length || S.ex ? `<button class="btn small" onclick="showFamily()">🏠 家庭</button>` : ''}
-      ${S.gender === 'M' && (S.mil || S.flags.vet || S.unlocked.draft) ? `<button class="btn small" onclick="showDraft()">🪖 兵役</button>` : ''}
-      ${S.job ? `<button class="btn small warn" onclick="doQuit()">辞职 ⚡${ECOST.quit}</button>` : ''}
-    </div>
-    <h4 class="sec">📊 能力 <small>0–100 = 同龄人中的百分位，点一下看说明</small></h4>
-    <div class="attrs">${Object.keys(ATTRS).map(k => attrRow(k, S.a[k], ATTRS[k].desc)).join('')}</div>
-    <h4 class="sec">🛠️ 专业技能 <small>0 外行 · 50 有几年经验的普通从业者 · 80+ 行业高手</small></h4>
-    <div class="attrs">${fields.length ? fields.map(k => attrRow(k, S.sk[k], k === 'home' ? '家务育儿：做家务、带孩子会慢慢提高；越熟练，同样的家务花的时间越少，陪孩子的质量也越高' : '专业技能：靠工作、读书和自学积累；三年不用会慢慢生疏')).join('') : '<p class="hint">还没有任何专业技能。</p>'}</div>
-    <h4 class="sec">⏰ 每周时间 <small>清醒时间共 112 小时</small> <button class="btn small" onclick="showTime()">调整 ⚡${ECOST.time}</button></h4>
-    ${timeBar(tb)}
-    <div class="living">
-      ${li.rent > 0 ? `<div>🔑 房租约 <b>${money(li.rent)}</b>/年（每月 ${money(li.rent / 12)}） <small>${S.year} 年全美租房户的房租中位数约每月 ${money(medRent(S.year))}（人口普查局，含水电）。${S.married ? '' : '单身一般租小一点的房子。'}买了自住房就不用再交房租。</small></div>` : ''}
+  const livRows = `      ${li.rent > 0 ? `<div>🔑 房租约 <b>${money(li.rent)}</b>/年（每月 ${money(li.rent / 12)}） <small>${S.year} 年全美租房户的房租中位数约每月 ${money(medRent(S.year))}（人口普查局，含水电）。${S.married ? '' : '单身一般租小一点的房子。'}买了自住房就不用再交房租。</small></div>` : ''}
       ${li.housing === 'own' ? `<div>🏡 住自己的房子：<b>不交房租</b> <small>同样的房子租的话每年约 ${money(li.rentEq)}；房贷和维修费（每年约房价的 1%）在季度结算里单独列出。</small></div>` : ''}
       ${li.housing === 'farm' ? `<div>🌾 住在农场：雇主提供住处，不交房租</div>` : ''}
       <div>🍞 日常开支约 <b>${money(li.other)}</b>/年 <small>吃穿用行${li.housing === 'own' || li.housing === 'rent' || li.housing === 'farm' ? '，不含房租' : ''}。${livTxt}。开支会随收入提高。</small></div>
-      ${typeof spendLifeHTML === 'function' ? spendLifeHTML(li) : ''}
+      ${typeof spendLifeHTML === 'function' && (tutSeen('t_spend') || !li.cats) ? '<div class="lv-keep">' + spendLifeHTML(li) + '</div>' : ''}
       ${famItems.length ? `<div>👨‍👩‍👧 家庭的固定开支约 <b>${money(4 * fp.cost)}</b>/年 <small>${famItems.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}。这些先从收入里扣掉，剩下的才按同类家庭的习惯花和存。</small></div>` : ''}
       ${famIn.length ? `<div>📥 其他收入约 <b>${money(4 * fp.inc)}</b>/年 <small>${famIn.map(([l, v]) => `${l} ${money(4 * v)}`).join(' · ')}</small></div>` : ''}
-      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。你现在相当于家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%。（研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。）</small></div>` : ''}
-    </div>`;
+      ${li.wealthC > 1 ? `<div>💎 家底带来的额外消费约 <b>${money(li.wealthC)}</b>/年 <small>家底（不算自住房）超过舒适线 ${money(li.comfy)} 的部分会多花一些，但越有钱，多花的比例越低：超出部分里，前 ${money(100 * unit)} 每年多花 2%，到 ${money(1000 * unit)} 为止多花 1%，再往上只多花 0.5%。你现在相当于家底的 ${(li.wealthC / li.fin * 100).toFixed(2)}%。（研究发现：较富裕的家庭，股票每多赚 $1，当年大约多花 3 美分；但身家上亿的人，花钱远远跟不上财富增长。）</small></div>` : ''}`;
+  if (SUB.me === 'time'){ $('#life').innerHTML = `<div class="pg">${meNav()}${timePage()}</div>`; return; }
+  $('#life').innerHTML = `<div class="pg">${meNav()}<div class="pgb c2"><div class="col">
+    <section class="pn"><h3>🧍 ${esc(S.name)} <small>${S.gender === 'F' ? '女' : '男'} · ${B.name} · 生于 ${S.born} · ${S.age} 岁</small></h3>
+    <div class="life-row small">${sp} · ${housingTxt(li)}${rentals().length ? ` · 🏘️ 房东（${rentals().length} 套出租房）` : ''}</div>
+    ${kidTxt}
+    <div class="life-row small">🎓 ${EDU_NAMES[S.edu]}${credList().length ? ' · ' + credList().join('、') : ''}</div></section>
+    <section class="pn grow"><h3>📊 能力 <small>0–100 = 同龄人中的百分位，点一下看说明；专业技能在 💼 事业页</small></h3>
+    <div class="attrs">${Object.keys(ATTRS).map(k => attrRow(k, S.a[k], ATTRS[k].desc)).join('')}</div>
+    ${fields.includes('home') ? `<div class="attrs one">${attrRow('home', S.sk.home, '家务育儿：做家务、带孩子会慢慢提高；越熟练，同样的家务花的时间越少，陪孩子的质量也越高')}</div>` : ''}</section>
+    <section class="pn"><h3>⏰ 每周时间 <small>清醒时间共 112 小时</small> <button class="btn small" onclick="goSub('me','time')">调整 ▸</button></h3>
+    ${timeBar(tb)}</section></div>
+    <div class="col"><section class="pn grow"><h3>🧾 开销和生活 <small>每一项怎么算，点 ⓘ</small> ${ib('living', '开销和生活：怎么算的', `<div class="living">${livRows}</div>`)}</h3>
+    <div class="pn-b"><div class="living lv-short">${livRows}</div></div></section></div></div></div>`;
 }
 function doQuit(){
   if (!S.job) return;
@@ -500,72 +565,26 @@ function arow(k, val, rate, btns){
     <div class="a-ctl">${amtInput(k)}<button class="chip" onclick="fillAmt('${k}', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('${k}', ${val})">全部持有</button>${btns}</div></div>`;
 }
 const LOCK_HINT = {
-  bonds:'1925 年夏，或财商达到 40', stocks:'1926 年冬，或财商达到 45', home:'21 岁、结婚，或攒够半套房的钱',
+  bonds:'1925 年秋（财商 40 以上可以早一些）', stocks:'1926 年冬（财商 45 以上可以早一些）', home:'21 岁、结婚，或攒够半套房的钱',
   rental:'能买房之后，1927 年起或财商达到 50', margin:'股票出现后，1927 年春', mmf:'1972 年（货币市场基金诞生）', gold:'1975 年（美国人重新可以合法持有黄金）',
 };
+// 远在以后的投资方式先不剧透：离出现还有三年以上的，只说还有几种
+const LOCK_YEAR = { mmf:1972, gold:1975 };
 const LOCK_NAME = { bonds:'📜 国债', stocks:'📈 股票', home:'🏡 买房自住', rental:'🏘️ 出租房', margin:'📞 借钱买股票', mmf:'🫙 货币市场基金', gold:'🪙 黄金' };
-function renderAssets(){
-  const Y = S.year, Q = S.q, U = S.unlocked, pm = prevMarket();
-  const sr = savingsRate(Y), by = bondYield(Y), dy = divYield(Y), c = commission(Y, Q);
-  const per1000 = r => `存 $1,000 一年约得 $${Math.round(r * 10)}`;
-  const capNote = (Y > 1950 && Y < 1986 && sr < D[Y].bill + 1.0) ? '（被 Q 条例封顶）' : '';
-  let h = `<h3>💼 资产 <small>点名称看说明 · 每次买卖 ⚡${ECOST.trade}</small></h3>
-    <div class="asset cash"><div class="a-name">💵 现金</div><div class="a-val">${money(S.cash)}</div>
-      <div class="rate">没有利息 · 工资结余自动进入这里 · 现金不够付开销时会自动动用存款、变卖资产，最后才借债</div></div>`;
-  const mi = mgrInfo();
-  if (mi) h += `<div class="note">💼 投资交给了${esc(mi.name)}：每年回报 = <b>${Math.round(mi.a * 100)}% × 大盘 ${mi.b >= 0 ? '+' : '−'} ${Math.abs(mi.b).toFixed(1)}%</b>${mi.pro ? `（一年合同，到 ${START_YEAR + Math.floor((mi.locked.until - 1) / 4)} 年第 ${(mi.locked.until - 1) % 4 + 1} 季）` : `（不是承诺${mi.panic ? '；股市大跌时可能慌了卖在低点' : ''}）`}。每季结算时把储蓄、国债和股票重新配成这个比例，你在这里的买卖会被调整回去。 <button class="btn small" onclick="showFamily()">改</button></div>`;
-  else if (U.stocks && typeof stockEdge === 'function'){ const e = stockEdge(S.a.fin); h += `<div class="note">📈 你自己管钱：理财能力 ${Math.round(S.a.fin)}，股票部分每年大约比大盘 <b class="${e >= 0 ? 'pos' : 'neg'}">${e >= 0 ? '+' : '−'}${Math.abs(e).toFixed(1)}%</b>（选股、选基金、买卖时机和交易成本${U.index ? '；有了指数基金，吃亏的部分减半' : ''}）。80 分才和大盘持平。</div>`; }
-  h += arow('savings', S.savings, `<b>年利率 ${sr.toFixed(1)}%</b>${capNote} · ${per1000(sr)}${Y < 1934 ? ' · ⚠️ 没有存款保险，银行可能倒闭' : ' · 🛡️ 有存款保险'}`,
-    `<button class="btn small" onclick="doTrade('savings','buy')">存入</button><button class="btn small" onclick="doTrade('savings','sell')">取出</button>`);
-  if (U.mmf) h += arow('mmf', S.mmf, `<b>收益约 ${D[Y].bill.toFixed(1)}%</b>（随短期利率浮动）· ${per1000(D[Y].bill)}`,
-    `<button class="btn small" onclick="doTrade('mmf','buy')">买入</button><button class="btn small" onclick="doTrade('mmf','sell')">卖出</button>`);
-  if (U.bonds) h += arow('bonds', S.bonds, `<b>收益率约 ${by.toFixed(1)}%</b> · 利率上升时债券价格下跌，利率下降时上涨`,
-    `<button class="btn small" onclick="doTrade('bonds','buy')">买入</button><button class="btn small" onclick="doTrade('bonds','sell')">卖出</button>`);
-  if (U.stocks && typeof intelHTML === 'function') h += intelHTML();      // 🔎 市场情报：理财能力决定看得到什么（ui_intel.js）
-  if (U.stocks){
-    const dd = marginCallDrop(), ml = maxLeverage(Y), eq = S.stocks - S.loan;
-    h += `<div class="asset">
-      <div class="a-name" onclick="toast(ASSETS.stocks.desc)">📈 股票（大盘）</div>
-      <div class="a-val">${money(S.stocks)}${S.loan > 0 ? `<br><small class="neg">借款 ${money(S.loan)} · 你的权益 ${money(eq)}</small>` : ''}</div>
-      <div class="rate"><b>股息率约 ${dy.toFixed(1)}%</b>${pm ? ` · 上一季 ${pct(pm.stk)}` : ''} · 佣金 ${(c * 100).toFixed(1)}% · 这一季的涨跌要到季末才知道</div>
-      ${U.margin ? `<div class="rate">📞 借钱买股：最多借权益的 <b>${ml}×</b>（还能借 ${money(Math.max(0, ml * eq - S.loan))}）· 年利率 ${callRate(Y).toFixed(1)}% · 季度内权益跌破持仓的 ${Math.round(maintMargin(Y) * 100)}% 就会被强制平仓${dd != null ? ` · <b class="neg">按现在的借款，季度内跌 ${Math.abs(dd).toFixed(0)}% 就会爆仓</b>` : ''}</div>` : ''}
-      <div class="a-ctl">${amtInput('stocks')}<button class="chip" onclick="fillAmt('stocks', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('stocks', S.stocks)">全部持有</button>
-        <button class="btn small" onclick="doTrade('stocks','buy')">买入</button><button class="btn small" onclick="doTrade('stocks','sell')">卖出</button>
-        ${U.margin && ml > 0 ? `<button class="btn small warn" onclick="doTrade('stocks','borrow')">借钱买入</button>` : ''}
-        ${S.loan > 0 ? `<button class="btn small" onclick="doTrade('stocks','repay')">还借款</button>` : ''}</div></div>`;
-  }
-  if (U.gold) h += arow('gold', goldVal(), `${S.goldOz.toFixed(2)} 盎司 × $${fmt(goldQ(Y, Q))} · 没有利息 · 价格可能大涨大跌 · 金店差价 1%`,
-    `<button class="btn small" onclick="doTrade('gold','buy')">买入</button><button class="btn small" onclick="doTrade('gold','sell')">卖出</button>`);
-  else if (S.goldOz > 0) h += `<div class="asset"><div class="a-name">🪙 黄金</div><div class="a-val">${S.goldOz.toFixed(1)} 盎司 ≈ ${money(goldVal())}</div><div class="rate">${Y <= 1932 ? '金本位：价格固定为 $20.67' : '偷偷藏着（1933–1974 年私人持有黄金违法）'}</div></div>`;
-  if (U.home || U.rental){
-    const mt = mortgageTerms(Y), lim = mortgageLimit(), hp = S.housePx, dr = downRatio(Y), dri = downRatioInvest(Y);
-    h += `<div class="asset props">
-      <div class="a-name">🏘️ 房地产 <small>买卖 ⚡${ECOST.house}</small></div><div class="a-val">${money(houseVal() - mortBal())}${S.props.length ? `<br><small>房产 ${money(houseVal())} − 房贷 ${money(mortBal())}</small>` : ''}</div>
-      ${S.props.map((p, i) => `<div class="prop"><span>${p.kind === 'home' ? '🏡 自住房' : '🏘️ 出租房'} <small>${p.bought} 年买入</small></span>
-        <span>${money(p.value)}${p.mort ? ` <small>· 房贷 ${money(p.mort.bal)}（${p.mort.type === 'balloon' ? '气球贷' : '分期'} ${(p.mort.rate * 100).toFixed(1)}%）</small>` : ''}</span>
-        <span>${p.kind === 'rent' && !hasHome() ? `<button class="btn small" onclick="doSwitchUse(${i})" title="搬进去以后不用交房租，也不再收这套房的租金">搬进去自住 ⚡${ECOST.move}</button>` : ''}${p.kind === 'home' ? `<button class="btn small" onclick="doSwitchUse(${i})" title="搬出去以后这套房子出租收租金，你自己改成租房住">搬出去，改成出租 ⚡${ECOST.move}</button>` : ''}<button class="btn small" onclick="doSellHouse(${i})">卖出（−5% 中介费）</button></span></div>`).join('')}
-      <div class="rate">一套普通住宅现价约 <b>${money(hp)}</b> · 今年的房贷：${mt.label}</div>
-      <div class="rate">🏦 银行最多按收入的 ${loanMult(Y)} 倍放贷：你还能贷 <b>${money(Math.max(0, lim.max))}</b>${lim.pre && S.gender === 'F' ? '（1975 年以前，银行通常只按一半计算女性的收入）' : lim.pre && S.married && lim.sp > 0 ? '（1975 年以前，妻子的收入通常只算一半）' : ''}</div>
-      ${U.home && !hasHome() ? `<div class="rate">🏡 <b>自住</b>：不用再交房租（租房的话每年约 ${money(livingInfo().rentEq)}），维护费每年约房价 1%。首付 ${Math.round(dr * 100)}% = ${money(hp * dr)}</div>` : ''}
-      ${U.rental ? `<div class="rate">🏘️ <b>出租</b>：毛租金回报约 <b>${rentYield(Y).toFixed(1)}%</b>，扣掉房产税和维修约 2% 后净回报约 <b>${(rentYield(Y) - 2).toFixed(1)}%</b>；萧条时会空置。首付 ${Math.round(dri * 100)}%，贷款利率约 ${((mt.rate + 0.005) * 100).toFixed(1)}%${(rentYield(Y) - 2) < (mt.rate + 0.005) * 100 ? ' · ⚠️ 净租金回报低于贷款利率：贷款买的话每年要倒贴' : ''}</div>` : ''}
-      <div class="a-ctl">
-        ${U.home && !hasHome() ? `<button class="btn small" onclick="doBuyHouse('home','loan')">自住·贷款</button><button class="btn small" onclick="doBuyHouse('home','cash')">自住·全款 ${money(hp)}</button>` : ''}
-        ${U.rental ? `<button class="btn small" onclick="doBuyHouse('rent','loan')">出租·贷款（首付 ${money(hp * dri)}）</button><button class="btn small" onclick="doBuyHouse('rent','cash')">出租·全款</button>` : ''}
-      </div></div>`;
-  }
-  if (typeof invAssetsHTML === 'function') h += invAssetsHTML();
-  if (typeof dealAssetsHTML === 'function') h += dealAssetsHTML();
-  if (S.debt > 0.5) h += `<div class="asset"><div class="a-name neg">💸 欠债</div><div class="a-val neg">${money(S.debt)}</div><div class="rate">年息 ${Math.round(debtRate(Y) * 100)}%，有现金时自动偿还</div></div>`;
-  if (S.stu && S.stu.bal > 0.5) h += `<div class="asset"><div class="a-name neg">🎓 学生贷款</div><div class="a-val neg">${money(S.stu.bal)}</div><div class="rate">年利率 ${(S.stu.rate * 100).toFixed(1)}% · ${S.stu.repaying ? `正在还款，还剩约 ${Math.max(1, S.stu.n)} 个季度` : '毕业或退学后开始还，分 10 年还清'}</div></div>`;
-  if (S.flags.florida) h += `<div class="asset"><div class="a-name">🌴 佛罗里达地皮</div><div class="a-val">${money(S.flags.florida)}</div></div>`;
-  const locked = Object.keys(LOCK_NAME).filter(k => !U[k]);
-  if (locked.length) h += `<div class="locked"><b>🔒 以后会出现的投资方式</b>${locked.map(k => `<div>${LOCK_NAME[k]}：${LOCK_HINT[k]}</div>`).join('')}</div>`;
-  $('#assets').innerHTML = h;
-}
+function renderAssets(){ const el = $('#assets'); if (!el) return; el.innerHTML = moneyPage(); if (typeof hcFit === 'function') hcFit(); }      // 财富页（ui_money.js）
+// —— 底部：一百年的进度 + 结束本季
 function renderBottom(){
+  const t = qi(S.year, S.q), N = (END_YEAR - START_YEAR + 1) * 4, p = t / N * 100;
+  const ticks = (S.genLog || []).map(g => `<i class="cy-tk" style="left:${((g.to - START_YEAR) / (END_YEAR - START_YEAR + 1) * 100).toFixed(1)}%" title="${g.to} 年交棒：${esc(g.name)} → 下一代"></i>`).join('');
+  const idle = S.energy < 15 || todoList().every(x => x.idle);
   $('#bottom').innerHTML = `
-    <button class="btn" onclick="doFF()" title="什么都不做，直到出现新闻、重要变化或需要你做决定">⏩ 快进到有事发生</button>
-    <button class="btn primary big" onclick="endTurn()">结束 ${qName(S.year, S.q)} ▶</button>`;
+    <div class="cy" title="一百年走到了第 ${t + 1} 季（共 ${N} 季）">
+      <span class="cy-y">1925</span><div class="cy-bar"><i style="width:${p.toFixed(2)}%"></i>${ticks}<b class="cy-me" style="left:${p.toFixed(2)}%">${avatarOf(S.gender, S.age)}</b></div><span class="cy-y">2025</span>
+    </div>
+    <div class="acts">
+      ${tutSeen('t_ff') ? `<button class="btn ff" onclick="doFF()" title="什么都不做，直到出现新闻、重要变化或需要你做决定">⏩ 快进</button>` : ''}
+      <button class="btn primary big endq ${idle ? 'pulse' : ''}" onclick="endTurn()"><span>结束本季 ▶</span><small>${S.year} 年${SEASON[S.q]} · 第 ${t + 1}/${N} 季</small></button>
+    </div>`;
 }
 
 // ═════════ 精力 ═════════
@@ -586,7 +605,7 @@ function showEnergy(){
     <h3>做事的花费</h3>
     <p>交易 ${ECOST.trade} · 调整时间 ${ECOST.time} · 投简历 ${ECOST.apply} · 面试 ${ECOST.interview} · 报名读书 ${ECOST.enroll} · 买卖房子 ${ECOST.house} · 辞职、退学 ${ECOST.quit}<br>约会 ${ECOST.date} · 求婚 ${ECOST.propose} · 参加或退出社交圈 ${ECOST.circle} · 家庭安排 ${ECOST.family} · 生育计划、培养孩子 ${ECOST.kid} · 离婚 ${ECOST.divorce}</p>
     <p class="hint">精力不够时还能透支到 −20，但每透支 5 点，健康 −1。</p>
-    <button class="btn primary" onclick="closeModal()">关闭</button>`);
+    <button class="btn primary" onclick="closeModal()">关闭</button>`, '', 'info');
 }
 
 // ═════════ 求职市场 ═════════
@@ -774,7 +793,9 @@ function doEnroll(k){
 function doDrop(){ const r = dropSchool(); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showEdu(); }
 
 // ═════════ 时间安排 ═════════
-function showTime(){
+// 时间安排直接在 🧍 生活页里调；生活页还没开放时才用弹窗
+function showTime(){ const T = TABS.find(x => x.k === 'me'); if (S && T && tabOpen(T)){ closeModalIfPanel(); SUB.me = 'time'; return goTab('me'); } showTimeModal(); }
+function showTimeModal(){
   const t = { ...S.time };
   const focusKeys = [...Object.keys(ATTRS).filter(k => ['math', 'comm', 'create', 'lead', 'fin'].includes(k)), ...Object.keys(FIELDS).filter(f => !FIELDS[f].noStudy)];
   const slider = (k, label, tip, max = 30) => `<div class="slrow"><label>${label} <b id="v-${k}">${t[k] || 0}</b> 小时/周</label><input type="range" min="0" max="${max}" value="${t[k] || 0}" data-k="${k}"><small>${tip}</small></div>`;
@@ -838,7 +859,7 @@ function showResume(){
     <h3>🧠 最突出的能力</h3>
     <div class="cv">${top.map(([k, v]) => `<div>${labelOf(k)} ${Math.round(v)} <small>（${ATTRS[k] ? '同龄人中' : '专业技能'}${ATTRS[k] ? pctTxt(v) : ''}）</small></div>`).join('')}</div>
     <p class="hint">雇主看不到你真实的能力，只能看简历上能证明的东西：学历、证书、经历、推荐人。经济学家 Spence 把这叫做"信号"。所以同样的能力，有没有那张"纸"，求职结果可能完全不同。</p>
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`);
+    <button class="btn primary" onclick="closeModal()">关闭</button></div>`, '', 'info');
 }
 
 // ═════════ 季度报告 ═════════
@@ -864,30 +885,44 @@ function showReport(rep, next){
   const dA = rep.dA.filter(([k, d]) => Math.abs(d) >= 0.5);
   const lessons = rep.lessons.map(l => CONCEPTS[l] ? `<div class="lesson">📘 相关知识点：<b>${l}</b> <button class="btn small" onclick="readConcept('${esc(l)}', this)">读一读</button></div>` : `<div class="lesson">💡 ${l}</div>`).join('');
   const [ny, nq] = rep.Q === 4 ? [rep.Y + 1, 1] : [rep.Y, rep.Q + 1];
+  const dNW = rep.nw - rep.nwBefore, pNW = rep.nwBefore > 0 ? dNW / rep.nwBefore * 100 : null;
+  const firstRep = !tutSeen('t_report'), firstYear = !!a && !tutSeen('t_infl');
+  if (firstRep) tutMark('t_report');
+  if (firstYear) tutMark('t_infl');
+  const big = (icon, lbl, v, cls, sub) => `<div class="rs-tile ${cls}"><small>${icon} ${lbl}</small><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const mgrNote = rep.mgr && rep.mgr.a != null ? `<div class="note">💼 ${esc(rep.mgr.name)}管的投资：这一季回报 = ${Math.round(rep.mgr.a * 100)}% × 大盘（${pct(rep.mgr.stk).replace('-', '−')}）${rep.mgr.b >= 0 ? '+' : '−'} ${Math.abs(rep.mgr.b / 4).toFixed(2)}%${Math.abs(rep.mgr.adj) >= 0.5 ? (rep.mgr.adj >= 0 ? `（实际利息不够的部分，按合同补给你 ${money(rep.mgr.adj)}）` : `（${rep.mgr.pro ? '管理费' : '理财能力的差距'}扣掉 ${money(-rep.mgr.adj)}）`) : ''}。</div>`
+    : rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}。</div>`
+    : rep.edge && Math.abs(rep.edge) >= 0.5 ? `<div class="note">📈 理财能力：你的股票这一季比大盘${rep.edge >= 0 ? '多赚' : '少赚'}约 ${money(Math.abs(rep.edge))}。</div>` : '';
   openModal(`<div class="report">
-    <h2>${SEASON_ICON[rep.Q]} ${rep.Y} 年${SEASON[rep.Q]}（${QMONTH[rep.Q]}）结算</h2>
-    <div class="macro-strip">
-      <span>📈 股市 <b class="${M.stk >= 0 ? 'pos' : 'neg'}">${pct(M.stk)}</b>${M.dd < Math.min(0, M.stk) - 2 ? ` <small>季度内最低 ${pct(M.dd)}</small>` : ''}${M.estStk ? ' <small>（年度数据拆分的近似值）</small>' : ''}</span>
-      <span>🛒 物价 ${pct(M.cpi)}</span><span>👷 失业率 ${M.un.toFixed(1)}%</span><span>💲 短期国债 ${pct(M.rf, false)}/季</span>${S.unlocked.gold ? `<span>🪙 金价 $${fmt(M.gold0)} → $${fmt(M.gold1)} <b class="${M.gold1 >= M.gold0 ? 'pos' : 'neg'}">${pct((M.gold1 / M.gold0 - 1) * 100)}</b></span>` : ''}${typeof invMacro === 'function' ? invMacro(rep) : ''}
-    </div>${S.unlocked.gold && M.goldNote ? `<div class="note">🪙 ${M.goldNote}</div>` : ''}
+    <div class="rs-head"><span class="rs-s">${SEASON_ICON[rep.Q]}</span><div><div class="rs-k">季度结算</div><h2>${rep.Y} 年${SEASON[rep.Q]} <small>${QMONTH[rep.Q]}</small></h2></div></div>
+    <div class="rs-tiles">
+      ${big('💰', '净资产', money(rep.nw), dNW >= 0 ? 'up' : 'dn', `${sgn(dNW)}${pNW != null && Math.abs(pNW) >= 0.05 ? `（${pNW >= 0 ? '+' : '−'}${Math.abs(pNW).toFixed(1)}%）` : ''}`)}
+      ${big('💵', '本季结余', sgn(rep.net), rep.net >= 0 ? 'up' : 'dn', '收入 − 税 − 开支')}
+      ${big('📈', '股市', pct(M.stk), M.stk >= 0 ? 'up' : 'dn', M.dd < Math.min(0, M.stk) - 2 ? `季度内最低 ${pct(M.dd)}` : M.estStk ? '年度数据拆分的近似值' : '大盘总回报，含分红')}
+      ${big('🛒', '物价', pct(M.cpi), '', `失业率 ${M.un.toFixed(1)}%`)}
+    </div>
+    <div class="macro-strip"><span>💲 短期国债 ${pct(M.rf, false)}/季</span>${S.unlocked.gold ? `<span>🪙 金价 $${fmt(M.gold0)} → $${fmt(M.gold1)} <b class="${M.gold1 >= M.gold0 ? 'pos' : 'neg'}">${pct((M.gold1 / M.gold0 - 1) * 100)}</b></span>` : ''}${typeof invMacro === 'function' ? invMacro(rep) : ''}<span>🧺 扣除通胀（1925 年美元）：${money(rep.realBefore)} → <b>${money(rep.real)}</b></span></div>
+    ${S.unlocked.gold && M.goldNote ? `<div class="note">🪙 ${M.goldNote}</div>` : ''}
+    ${firstRep ? `<div class="coach">🧭 <b>第一次结算</b>：<b>本季结余</b> = 工资等收入 − 税 − 各种开支，结余进入现金。<b>净资产</b> = 你拥有的一切（现金、存款、投资、房子）减去欠的债。以后每个季度都这样结算一次，下面是明细。</div>` : ''}
+    ${firstYear ? `<div class="coach">🧭 <b>第一个年终</b>：最下面多了一张"全年"的表。<b>1925 年美元</b>是扣除物价变化以后的净资产：物价涨了，同样的钱能买的东西就少了；物价跌了，现金反而更值钱（比如 1921 年，物价跌了一成多）。</div>` : ''}
     ${rep.important.map(m => `<div class="note imp">${m}</div>`).join('')}
-    <h3>💵 这一季的现金流</h3>
-    <table class="tbl">${rows}<tr class="sum"><td>净现金流</td><td class="${rep.net < 0 ? 'neg' : 'pos'}">${sgn(rep.net)}</td></tr></table>
-    <h3>📊 资产变化</h3>
-    <table class="tbl"><tr><th></th><th>季初</th><th>季末</th></tr>${arows}</table>
-    ${typeof invReportHTML === 'function' ? invReportHTML(rep) : ''}
-    ${typeof dealReportHTML === 'function' ? dealReportHTML(rep) : ''}
-    <div class="nw-line">💰 净资产 ${money(rep.nwBefore)} → <b>${money(rep.nw)}</b> <span class="${rep.nw >= rep.nwBefore ? 'pos' : 'neg'}">(${sgn(rep.nw - rep.nwBefore)})</span><br>
-      <small>扣除通胀（1925 年美元）：${money(rep.realBefore)} → ${money(rep.real)}</small></div>
-    ${(rep.oneoff || []).length ? `<h3>🧾 一次性的开支和收入</h3><table class="tbl">${rep.oneoff.map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}</table><p class="hint">这些当时就直接从现金或存款里付了，不计入上面的净现金流。</p>` : ''}
-    ${rep.mgr && rep.mgr.a != null ? `<div class="note">💼 ${esc(rep.mgr.name)}管的投资：这一季回报 = ${Math.round(rep.mgr.a * 100)}% × 大盘（${pct(rep.mgr.stk).replace('-', '−')}）${rep.mgr.b >= 0 ? '+' : '−'} ${Math.abs(rep.mgr.b / 4).toFixed(2)}%${Math.abs(rep.mgr.adj) >= 0.5 ? (rep.mgr.adj >= 0 ? `（实际利息不够的部分，按合同补给你 ${money(rep.mgr.adj)}）` : `（${rep.mgr.pro ? '管理费' : '理财能力的差距'}扣掉 ${money(-rep.mgr.adj)}）`) : ''}。</div>` : rep.mgr && rep.mgr.loss >= 0.5 ? `<div class="note">💼 投资交给了${esc(rep.mgr.name)}：这一季因为买卖时机不对，大约少赚了 ${money(rep.mgr.loss)}。</div>` : rep.edge && Math.abs(rep.edge) >= 0.5 ? `<div class="note">📈 理财能力：你的股票这一季比大盘${rep.edge >= 0 ? '多赚' : '少赚'}约 ${money(Math.abs(rep.edge))}。</div>` : ''}
-    ${dA.length ? `<h3>📈 能力变化</h3><div class="dA">${dA.map(([k, d]) => `<span class="${d > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>`).join('')}</div>` : ''}
+    <div class="rs-cols">
+      <div><h3>💵 这一季的现金流</h3>
+        <table class="tbl">${rows}<tr class="sum"><td>净现金流</td><td class="${rep.net < 0 ? 'neg' : 'pos'}">${sgn(rep.net)}</td></tr></table>
+        ${(rep.oneoff || []).length ? `<h3>🧾 一次性的开支和收入</h3><table class="tbl">${rep.oneoff.map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}</table><p class="hint">这些当时就直接从现金或存款里付了，不计入上面的净现金流。</p>` : ''}</div>
+      <div><h3>📊 资产变化</h3>
+        <table class="tbl"><tr><th></th><th>季初</th><th>季末</th></tr>${arows}<tr class="sum"><td>净资产</td><td>${money(rep.nwBefore)}</td><td>${money(rep.nw)}</td></tr></table>
+        ${typeof invReportHTML === 'function' ? invReportHTML(rep) : ''}
+        ${typeof dealReportHTML === 'function' ? dealReportHTML(rep) : ''}
+        ${mgrNote}
+        ${dA.length ? `<h3>📈 能力变化</h3><div class="dA">${dA.map(([k, d]) => `<span class="${d > 0 ? 'pos' : 'neg'}">${labelOf(k)} ${d > 0 ? '+' : ''}${d.toFixed(1)}</span>`).join('')}</div>` : ''}</div>
+    </div>
     ${rep.notes.map(n => `<div class="note">${n}</div>`).join('')}
     ${lessons}
-    ${a ? `<h3>📅 ${rep.Y} 年全年</h3>
+    ${a ? `<div class="rs-year"><h3>📅 ${rep.Y} 年全年</h3>
       <div class="macro-strip"><span>📈 股市全年 <b class="${a.stk >= 0 ? 'pos' : 'neg'}">${pct(a.stk)}</b></span><span>🛒 通胀 ${pct(a.cpi)}</span><span>👷 平均失业率 ${a.un.toFixed(1)}%</span></div>
       <table class="tbl">${[['工资', a.wage], ['配偶收入', a.spouse], ['失业救济', a.relief], ['军饷、赡养费等其他收入', a.famInc], ['税', -a.tax], ['房租', -(a.rentPay || 0)], ['日常开支', -a.living], ['家底带来的额外消费', -(a.wealthC || 0)], ['人寿保险保费', -(a.insPay || 0)], ['家庭的固定开支（托育、补偿、培养孩子……）', -(a.famCost || 0)], [a.school < 0 ? '博士津贴' : '学费', -a.school], ['净现金流', a.net], ['一次性开支（另外付的）', a.oneoff], ['理财的行为损耗（不在现金流里）', -(a.mgrLoss || 0)]].filter(([, v]) => Math.abs(v || 0) >= 0.5).map(([l, v]) => `<tr><td>${l}</td><td class="${v < 0 ? 'neg' : 'pos'}">${sgn(v)}</td></tr>`).join('')}
-        <tr class="sum"><td>净资产（年初 → 年末）</td><td>${money(a.nwStart)} → ${money(a.nwEnd)}</td></tr></table>` : ''}
+        <tr class="sum"><td>净资产（年初 → 年末）</td><td>${money(a.nwStart)} → ${money(a.nwEnd)}</td></tr></table></div>` : ''}
     <button class="btn primary big" id="rep-next">${ny > END_YEAR ? '看看这一百年 ▶' : `进入 ${qName(ny, nq)} ▶`}</button></div>`, 'report');
   $('#rep-next').onclick = next;
 }
@@ -959,12 +994,14 @@ function showGlossary(){
     ${all.map(k => S && S.concepts.includes(k)
       ? `<details class="gl"><summary>${k} <small>${CONCEPTS[k].year}</small></summary><p>${CONCEPTS[k].why}</p></details>`
       : `<div class="gl locked">🔒 ？？？ <small>${CONCEPTS[k].year}</small></div>`).join('')}
-    <button class="btn primary" onclick="closeModal()">关闭</button>`);
+    <button class="btn primary" onclick="closeModal()">关闭</button>`, '', 'info');
 }
 function showHelp(){
   openModal(`<h2>❓ 怎么玩</h2>
   <ul class="help">
-    <li>每回合是<b>一个季度</b>：❄️冬（1–3 月）、🌸春（4–6 月）、☀️夏（7–9 月）、🍂秋（10–12 月）。季初看简报、做决定，点"结束本季"后结算。</li>
+    <li><b>界面</b>：顶部是状态栏（头像、健康、精神状态、精力、净资产、季节和年代）；导航里有 🏠 本季 · 💼 事业 · 💰 财富 · 🧍 生活 · 💞 家庭 · 🤝 人脉；右下角是"结束本季"和"快进"。窗口右上角的 ✕ 或 Esc 关闭窗口。</li>
+    <li><b>新玩法逐步开放</b>：第 1 季找工作或读书；第 2 季财富页（储蓄）；第 3 季生活页（时间和能力）；1925 年秋国债、1926 年冬股票（财商高的人早一些）；1926 年春家庭页（恋爱）；21 岁以后有了工作或结婚，人脉页开放。每出现一项都会先弹一张卡讲清楚，新开放的页面挂 NEW。</li>
+    <li>每回合是<b>一个季度</b>：❄️冬（1–3 月）、🌸春（4–6 月）、☀️夏（7–9 月）、🍂秋（10–12 月）。季初在"本季"页看上一季的行情和这一季可以做的事，点"结束本季"后结算。</li>
     <li><b>精力</b>（⚡）每季恢复。做事要花精力：交易 5、调整时间 5、投简历 8、面试 10、报名读书 10、买卖房子 20、约会 8、求婚 10、家庭安排 5、离婚 20。</li>
     <li><b>能力</b>是同龄人中的百分位（0–100）。自学、读书、工作都会提高能力；三年不用的专业技能会慢慢生疏。</li>
     <li><b>找工作</b>是概率：先看岗位当时的"求职指数"（失业率、行业景气、对你性别的接纳程度），再看你的竞争力在应聘者中排第几。录用通知只在本季有效。</li>

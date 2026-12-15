@@ -15,7 +15,7 @@ Object.assign(UNLOCK_TEXT, {
     <p>认识谁，常常和你会什么一样重要。1973 年劳工统计局的调查发现，约 <b>26%</b> 的人是靠亲友介绍找到工作的；社会学家 Granovetter 发现，很多好机会来自"不太熟的熟人"。</p>
     <p>你现在可以加入各种组织：<b>扶轮社、兄弟会、妇女俱乐部、家长会、投资俱乐部</b>……每个都要花时间和会费，能涨人脉、声誉，求职时有人推荐，有的还会带来<b>投资机会</b>（入股小生意、天使投资）。教会和乡村俱乐部也算在里面。</p>
     <p>📉 Putnam 在《独自打保龄》里发现：1960 年代以后，美国人参加这类组织的比例普遍下降。</p>
-    <p>点"人生"里的 <b>🤝 圈子</b> 看看。</p>` }),
+    <p>导航里的 <b>🤝 人脉</b>页开放了：<b>🎖️ 组织</b>、<b>👥 熟人</b>、<b>💎 地位</b>三个子页，都直接铺在页面上。</p>` }),
   union: () => { const j = S.job; return { icon:'✊', title:'你的岗位有工会', life:true, html:`
     <p>你现在是<b>工会会员</b>。${S.year} 年，${OCC[j.key].name}这一行约 <b>${pc(unionDensity(j.key))}</b> 的岗位有工会；全国约 ${pc(tbl(UNION_ALL, S.year))} 的非农劳动者是工会会员。</p>
     <ul class="help">
@@ -79,23 +79,9 @@ function accredHTML(){
       : `1982 年以前没有明确的门槛，私募投资只卖给"能承担风险的有钱人"。游戏里按净资产约 ${money(a.needNW)}（平均年薪的 40 倍）或年收入约 ${money(a.needInc)} 算。你的净资产约 <b>${money(a.nw)}</b>，工资约 <b>${money(a.inc)}</b>。`}</div>
     <div class="jr-info small">📚 对冲基金、创业公司股份这类投资不用在证交会注册、信息很少，所以只卖给合格投资人。这条门槛 40 多年没有随通胀调整：1983 年约 2% 的家庭够格，2022 年约 18%（证交会 2023 年的报告）。</div></div>`;
 }
-function showOrgs(){
-  ensureDeals(S);
-  unlockConcept('社会资本');
-  const keys = ['church', 'club', ...ORG_ORDER].filter(k => k === 'church' || k === 'club' || S.year >= ORG[k].from - 5);
-  const tb = timeBudget();
-  const html = `<div class="jobs2">
-    <h2>🤝 圈子与组织 <small>${qName(S.year, S.q)}</small></h2>
-    <div class="macro-strip"><span>🤝 人脉 <b>${Math.round(S.a.net)}</b></span><span>⭐ 声誉 <b>${Math.round(S.a.rep)}</b></span><span>⏱️ 社交圈和组织每周 <b>${tb.circle}</b> 小时</span><span>💵 会费每年约 <b>${money(circleFees())}</b></span><span>⚡ 剩余 ${Math.round(S.energy)}</span></div>
-    <p class="hint">加入一个组织 ⚡${ECOST.circle}，之后每季自动产生效果（人脉、声誉等慢慢上涨），时间和会费也每季扣。求职时，同一个岗位只算最好的一个推荐。1973 年劳工统计局的调查：约 26% 的人靠亲友介绍找到工作，约三分之一是直接上门应聘。</p>
-    ${unionHTML()}
-    ${keys.map(orgCard).join('')}
-    ${S.year >= 1966 ? accredHTML() : ''}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  if (modalKind === 'orgs') reopen(() => openModal(html, 'wide', 'orgs')); else openModal(html, 'wide', 'orgs');
-}
-function doOrg(k){ const r = toggleOrg(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showOrgs(); }
-function doOrgChan(k){ const r = toggleChannel(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showOrgs(); }
+function showOrgs(){ if (!S) return; ensureDeals(S); closeModalIfPanel(); SUB.net = 'orgs'; goTab('net'); }
+function doOrg(k){ const r = toggleOrg(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
+function doOrgChan(k){ const r = toggleChannel(k); toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 
 // ═════════ 💼 私人投资 ═════════
 function baseRates(o){

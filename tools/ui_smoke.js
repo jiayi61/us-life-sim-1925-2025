@@ -5,7 +5,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const root = path.join(__dirname, '..');
 const V = process.env.V2DIR || 'v2';
 const opt = f => fs.existsSync(path.join(root, V, f)) ? [V + '/' + f] : [];
-const files = ['data.js', 'events.js', 'events2.js', V + '/qdata.js', V + '/model.js', V + '/events_v2.js', V + '/engine.js', ...opt('family.js'), ...opt('life.js'), ...opt('invest.js'), ...opt('deals.js'), ...opt('careers.js'), ...opt('elite.js'), ...opt('intel.js'), ...opt('partner.js'), V + '/ui.js', ...opt('ui_family.js'), ...opt('ui_life.js'), ...opt('ui_invest.js'), ...opt('ui_deals.js'), ...opt('ui_careers.js'), ...opt('ui_elite.js'), ...opt('ui_intel.js'), ...opt('ui_partner.js'), ...opt('chart.js')];
+const files = ['data.js', 'events.js', 'events2.js', V + '/qdata.js', V + '/model.js', V + '/events_v2.js', V + '/engine.js', ...opt('family.js'), ...opt('life.js'), ...opt('invest.js'), ...opt('deals.js'), ...opt('careers.js'), ...opt('elite.js'), ...opt('intel.js'), ...opt('partner.js'), V + '/ui.js', ...opt('ui_family.js'), ...opt('ui_life.js'), ...opt('ui_invest.js'), ...opt('ui_deals.js'), ...opt('ui_careers.js'), ...opt('ui_elite.js'), ...opt('ui_intel.js'), ...opt('ui_partner.js'), ...opt('chart.js'), ...opt('tutor.js'), ...opt('ui_shell.js'), ...opt('ui_pages.js'), ...opt('ui_money.js')];
+const SH = fs.existsSync(path.join(root, V, 'ui_shell.js'));
 const P2 = fs.existsSync(path.join(root, V, 'family.js'));
 const CH = fs.existsSync(path.join(root, V, 'chart.js'));
 const LF = fs.existsSync(path.join(root, V, 'ui_life.js'));
@@ -26,7 +27,7 @@ const store = {};
 if (process.env.SAVE) store[SAVE_KEY] = fs.readFileSync(process.env.SAVE, 'utf8');
 const sandbox = {
   console, Math, JSON, Object, Array, Number, String, Set, Map, Date, Proxy, setTimeout: () => 0, clearTimeout(){},
-  document: { querySelector: el, querySelectorAll: () => [], getElementById: id => el('#' + id) },
+  document: { querySelector: el, querySelectorAll: () => [], getElementById: id => el('#' + id), body: el('body') },
   window: { addEventListener(){} },
   localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
 };
@@ -44,7 +45,7 @@ T.setRNG(seeded(seed));
 const rnd = seeded(seed * 31 + 1);
 
 const checkHTML = (where) => {
-  for (const s of ['#top', '#brief', '#life', '#assets', '#bottom', '#modal-body', '#wc-mini', '#wc-line', '#wc-bar', '#wc-end', '#wc-end-bar']){
+  for (const s of ['#top', '#brief', '#quests', '#life', '#assets', '#bottom', '#modal-body', '#scene', '#career', '#fam', '#net', '#nav', '#wc-mini', '#wc-line', '#wc-bar', '#wc-end', '#wc-end-bar']){
     const h = el(s).innerHTML;
     if (/undefined|NaN|\[object Object\]|Infinity/.test(h)){
       const i = h.search(/undefined|NaN|\[object Object\]|Infinity/);
@@ -110,6 +111,14 @@ while (true){
   const views = ['showJobs()', 'showEdu()', 'showResume()', 'showEnergy()', 'showGlossary()', 'showHelp()', 'showTime()'];
   if (P2) views.push('showDating()', 'showFamily()', 'showDraft()');
   if (LF) views.push('showSpend()');
+  if (SH) views.push("goTab('career')", "goTab('money')", "goTab('me')", "goTab('family')", "goTab('net')", "goTab('home')", 'showMenu()');
+  // 一屏页面的子页：每个子页都画一遍（家庭、人脉、财富、生活）
+  if (fs.existsSync(path.join(root, V, 'ui_pages.js'))) views.push(
+    "SUB.family = 'sp'; goTab('family')", "SUB.family = 'love'; goTab('family')", "SUB.family = 'split'; goTab('family')", "SUB.family = 'kids'; goTab('family')",
+    "SUB.net = 'orgs'; goTab('net')", "SUB.net = 'people'; goTab('net')", "SUB.net = 'status'; goTab('net')",
+    "SUB.money = 'intel'; goTab('money')", "SUB.money = 'mgr'; goTab('money')", "SUB.money = 'assets'; goTab('money')",
+    "SUB.me = 'time'; goTab('me')", "SUB.me = 'me'; goTab('home')",
+    ...['cash', 'savings', 'mmf', 'bonds', 'stocks', 'gold', 'reit', 'picks', 'btc', 'deals', 'house', 'debt', 'stu', 'locked'].map(k => `PICK.asset = '${k}'; render()`));
   if (CH && rnd() < 0.15) views.push('showWealth()', "wcSet('range','gen')", "wcSet('unit','nom')", "wcSet('scale','lin')", "wcSet('table','y')", "wcSet('range','10y')", "wcSet('table','x')", "wcSet('range','all')", "wcSet('unit','real')", "wcSet('scale','log')");
   for (const f of views){ run(f); checkHTML(`${T.S.year}Q${T.S.q} ${f}`); }
   run('closeModal()');

@@ -64,34 +64,8 @@ function standingHTML(){
   return li.length ? `<ul class="help">${li.join('')}</ul>` : '<p class="hint">还没有。当董事、做理事、设基金会、做遗产规划……都会列在这里。</p>';
 }
 
-function showCircle(){
-  ensureElite(S);
-  if (typeof unlockConcept === 'function') unlockConcept('弱关系的力量');
-  const E = S.elite, Y = S.year, nw = netWorth(), t = eliteTier(nw), W = D[Y].wage;
-  const cur = i => i === t ? ' class="cur"' : '';
-  const ladder = WTIER.map((w, i) => `<tr><td${cur(i)}>${w.icon} ${w.name}${i === t ? ' ← 你家' : ''}</td><td${cur(i)}>${i ? `${money(tierLine(i))} 以上` : `${money(tierLine(1))} 以下`}</td><td${cur(i)}>${w.pct || '其余约 75%'}</td><td${cur(i)} style="text-align:left">${TIER_FX[i]}</td></tr>`).join('');
-  const tax = estateTaxV2(Y, Math.max(0, nw)), taxR = estateTaxDue(nw);
-  const cs = E.contacts.slice().sort((a, b) => b.close - a.close);
-  const log = E.log.slice(0, 8).map(l => `<li>${qName(...qOf(l.q))} ${l.icon} ${l.title}：${l.msg}</li>`).join('');
-  const html = `<div class="jobs2">
-    <h2>💎 人脉与地位 <small>${qName(Y, S.q)}</small></h2>
-    <div class="macro-strip"><span>${WTIER[t].icon} <b>${WTIER[t].name}</b></span><span>💰 净资产 <b>${money(nw)}</b></span><span>🤝 人脉 <b>${Math.round(S.a.net)}</b></span><span>⭐ 声誉 <b>${Math.round(S.a.rep)}</b></span><span>⚡ 剩余 ${Math.round(S.energy)}</span></div>
-    <h3>财富阶层</h3>
-    <table class="tbl"><tr><th>阶层</th><th>${Y} 年的家庭净资产</th><th>大约在全国</th><th>会碰到的事</th></tr>${ladder}</table>
-    <p class="hint">门槛来自美联储 2022 年《消费者金融调查》：家庭净资产前 25% 约 $658,000，前 10% 约 $194 万，前 1% 约 $1,367 万，前 0.1% 约 $6,180 万；游戏按"相当于多少年的平均工资"换算到 ${Y} 年（${Y} 年平均年薪 ${money(W)}）。阶层越高，每季碰到一件"有钱人才会碰到的事"的机会越大（你家现在每季约 ${pc(EV_P[t])}，人脉高还会多一点）。</p>
-    <h3>熟人（${cs.length} 位）</h3>
-    <p class="hint">请人帮忙要关系 50 以上，每人两年最多帮一次，会用掉一些情分（关系 −20）；平时不联系，关系每季会淡一点（每周社交时间 8 小时以上、或者同在乡村俱乐部，淡得慢）。关系低于 8 就断了联系。最多记 12 位。</p>
-    ${cs.length ? cs.map(contactCard).join('') : '<p class="hint">你还没有记下来的熟人。老同学聚会、乡村俱乐部、慈善晚宴、董事会……都会认识人。</p>'}
-    <h3>家族的地位和安排</h3>
-    ${standingHTML()}
-    <h3>如果现在交班</h3>
-    <p>按 ${Y} 年的税法（起征点 ${money(estEx(Y))}，最高税率 ${pc(estTop(Y))}），家产 ${money(nw)} 要交联邦遗产税约 <b>${money(taxR)}</b>${taxR < tax - 1 ? `（原本约 ${money(tax)}${E.trust ? '；做过遗产规划' : ''}${E.swiss ? `；瑞士账户里的 ${money(E.swiss.bal)} 不在账上` : ''}）` : ''}。</p>
-    <p class="hint">${estWhy()}</p>
-    ${log ? `<h3>最近的事</h3><ul class="help">${log}</ul>` : ''}
-    <button class="btn primary" onclick="closeModal()">关闭</button></div>`;
-  if (modalKind === 'circle') reopen(() => openModal(html, 'wide', 'circle')); else openModal(html, 'wide', 'circle');
-}
-function circleDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); showCircle(); }
+function showCircle(){ if (!S) return; ensureElite(S); closeModalIfPanel(); SUB.net = 'people'; goTab('net'); }
+function circleDo(r){ toast(r.ok ? r.msg : '⚠️ ' + r.msg); render(); }
 function doTreat(id){ circleDo(treatContact(id)); }
 function doFavor(id, f){ circleDo(askFavor(id, f)); }
 function doSellYacht(){ circleDo(sellYacht()); }

@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════════════════════════
 // v2 第四阶段的页面：个股 · REITs · 比特币 · 季度简报的投资部分
 // ═══════════════════════════════════════════════════════════════
+Object.assign(LOCK_YEAR, { picks:1970, reit:1972, btc:2010 });
 Object.assign(LOCK_NAME, { picks:'📊 个股', reit:'🏢 REITs（房地产信托）', btc:'₿ 比特币' });
 Object.assign(LOCK_HINT, { picks:'1970 年（游戏里有逐年数据的公司）', reit:'1972 年（REIT 指数从这一年开始）',
   btc:'2013 年；会编程（编程技能 30+）或财商 75+ 的人，2010 年就能接触到' });
@@ -14,12 +15,17 @@ const pkBench = () => Object.values(S.pk || {}).reduce((a, x) => a + x.b, 0);
 Object.assign(UNLOCK_TEXT, {
   picks: () => ({ icon:'📊', title:'个股：挑选单只公司的股票', html:`
     <p>游戏里的"股票"一直是一篮子大公司（相当于指数基金）。从现在起，你也可以挑<b>单只公司</b>的股票。1970 年代初，华尔街最流行的说法是"<b>漂亮 50</b>"：IBM、施乐、可口可乐、柯达、宝丽来这些高速成长的好公司，"买了就永远不用卖"，市盈率高达 40–90 倍。</p>
+    ${termsBox([
+      ['市盈率', '股价 ÷ 公司每股一年的利润。40 倍表示：利润不变的话，要 40 年才能把买入的价钱赚回来；大家愿意出这么高的价，是押注利润会快速增长。'],
+      ['国库券', '美国政府几个月就到期的短期借条，几乎没有风险，常被当作"把钱放着不冒险"能得到的回报。']])}
     <p>⚠️ <b>单只股票的风险比大盘大得多</b>：一家公司可能因为一项新技术、一次丑闻、一个错误的决定而一蹶不振，甚至破产归零。</p>
     <p>📊 研究者 Bessembinder（2018）统计了 1926–2016 年约 2.6 万只美国股票：<b>一半以上</b>整个上市期间的回报还不如国库券，全部的财富增长几乎都来自表现最好的约 <b>4%</b>。</p>
     <p>🧭 游戏里的名单是一些有名的公司，后来的命运各不相同。每只股票都附有"现在大家知道的情况"和<b>截至现在</b>的历史数据，不剧透未来。现实中你能挑的有几千只。</p>
     <p>💸 佣金和大盘股票一样（现在约 ${(commission(S.year, S.q) * 100).toFixed(1)}%）。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   reit: () => ({ icon:'🏢', title:'REITs：房地产投资信托', html:`
     <p>1960 年国会立法设立了 REIT：公司只要把至少 90% 的应税利润分给股东，就不用交公司所得税。你可以像买股票一样，买下一篮子写字楼、商场、公寓、仓库的一小部分。现在的股息率约 <b>${reitDY().toFixed(1)}%</b>（普通股票约 ${divYield(S.year).toFixed(1)}%）。</p>
+    ${termsBox([
+      ['REIT 的股息率', `每年分给你的现金 ÷ 现在的价格。现在约 ${reitDY().toFixed(1)}%：$1,000 的 REIT 一年约分到 ${per1k(reitDY())}。法律要求它把大部分利润分掉，所以股息率比普通股票高。`]])}
     <p>💡 和自己买出租房比：不用当房东、找租客、修水管；随时可以卖；一点钱就能分散到几百栋楼。代价是它的价格每天在交易所里波动，经济不好时会和股票一起大跌。</p>
     <p>⚠️ 1970 年代初还有很多专做建筑贷款的 REIT，1973–74 年大量违约。游戏里用的是只持有物业的"权益型 REIT"指数（FTSE Nareit，1972 年起）。</p>
     <p>💸 佣金和股票一样。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
@@ -32,6 +38,9 @@ Object.assign(UNLOCK_TEXT, {
     <p>现在一个比特币约 <b>${btcPxTxt(btcPx())}</b>。${qi(S.year, S.q) < qi(2013, 1) ? '你因为懂编程（或者对金融特别敏感），比大多数人更早听说了它。' : ''}</p>
     <p>⚠️ 比特币<b>没有利息、没有分红、没有利润</b>，价格完全取决于有多少人愿意买。它的波动比股票大得多：一个季度涨几倍、跌一大半都很常见。</p>
     <p>🔐 <b>放在哪里</b>是个大问题：放在交易所最方便，但交易所可能被盗或倒闭；自己保管不怕交易所出事，但私钥丢了就永远拿不回来。</p>
+    ${termsBox([
+      ['私钥', '一长串只有你知道的密码，谁拿到它谁就能动这些比特币；丢了就再也找不回来。'],
+      ['交易所', '替你买卖、保管比特币的公司，像券商，但没有存款保险，被盗或倒闭时钱可能拿不回来。']])}
     <p>💸 现在买卖的手续费约 ${(btcFee() * 100).toFixed(1)}%。⚡ 每次买卖 ${ECOST.trade} 点精力。</p>` }),
   zerocomm: () => ({ icon:'0️⃣', title:'零佣金时代', info:true, html:`
     <p>2019 年 10 月，嘉信理财、德美利、亿创理财等大券商在几天之内相继把网上买卖股票的佣金降到了 <b>0</b>（2013 年成立的罗宾汉 Robinhood 最早主打零佣金）。</p>
@@ -43,14 +52,15 @@ Object.assign(UNLOCK_TEXT, {
 });
 
 // ═════════ 资产面板里的三行 ═════════
-function invAssetsHTML(){
-  if (typeof ensureInv !== 'function') return '';
+function invAssetsHTML(){ return Object.values(invAssetBlocks()).join(''); }
+function invAssetBlocks(){
+  const B = {};
+  if (typeof ensureInv !== 'function') return B;
   ensureInv(S);
   const U = S.unlocked, Y = S.year, Q = S.q, c = commission(Y, Q), [py, pq] = prevQ(Y, Q);
-  let h = '';
   if (U.picks){
     const tot = pickTotal(), cost = pkCost(), bench = pkBench(), n = Object.keys(S.pk).length, avail = pkList().length;
-    h += `<div class="asset">
+    B.picks = `<div class="asset">
       <div class="a-name" onclick="showPicks()">📊 个股 ${n ? `<small>${n} 只</small>` : ''}</div><div class="a-val">${money(tot)}</div>
       <div class="rate">${n ? `投入 ${money(cost)} · ${tot >= cost ? '赚了' : '亏了'} ${money(Math.abs(tot - cost))}（${pct(cost > 0 ? (tot / cost - 1) * 100 : 0)}）· 同样的钱买大盘现在约 ${money(bench)}`
         : `现在可以挑 ${avail} 家公司的股票。单只股票的涨跌比大盘大得多：可能翻几十倍，也可能归零。`}</div>
@@ -58,7 +68,7 @@ function invAssetsHTML(){
   }
   if (U.reit){
     const st = reitStats(), lr = reitQ(py, pq);
-    h += `<div class="asset">
+    B.reit = `<div class="asset">
       <div class="a-name" onclick="toast(CONCEPTS['房地产信托（REITs）'].why)">🏢 REITs</div><div class="a-val">${money(S.reit)}</div>
       <div class="rate"><b>股息率约 ${reitDY().toFixed(1)}%</b>${lr != null ? ` · 上一季 ${pct(lr)}` : ''} · 一篮子写字楼、商场、公寓、仓库 · 佣金 ${(c * 100).toFixed(1)}%${st && st.yrs >= 1 ? ` · ${REIT_Y0} 年以来年化 ${pct(st.ann)}，最差的一季 ${pct(st.worst)}（${st.wq}）` : ''}</div>
       <div class="a-ctl">${amtInput('reit')}<button class="chip" onclick="fillAmt('reit', S.cash)">全部现金</button><button class="chip" onclick="fillAmt('reit', ${S.reit})">全部持有</button>
@@ -66,7 +76,7 @@ function invAssetsHTML(){
   }
   if (U.btc){
     const px = btcPx(), u = S.btc / px, lr = btcQ(py, pq), fee = btcFee(), etfOK = qi(Y, Q) >= qi(2024, 1);
-    h += `<div class="asset">
+    B.btc = `<div class="asset">
       <div class="a-name" onclick="showBtcInfo()">₿ 比特币</div><div class="a-val">${money(S.btc)}${S.btc > 0 ? `<br><small>${btcUnits(u)} 个</small>` : ''}</div>
       <div class="rate">现价约 <b>${btcPxTxt(px)}</b>/个${lr != null ? ` · 上一季 ${pct(lr)}` : ''} · 没有利息和分红，涨跌极大 · ${S.btcCust === 'etf' ? '现货 ETF：买卖免手续费，每年管理费 0.25%' : `买卖手续费约 ${(fee * 100).toFixed(1)}%`}</div>
       <div class="rate">🔐 保管：${Object.keys(BTC_CUST).filter(k => k !== 'etf' || etfOK).map(k => `<button class="chip ${S.btcCust === k ? 'on' : ''}" onclick="doBtcCust('${k}')" title="${esc(BTC_CUST[k].desc)}">${BTC_CUST[k].icon} ${BTC_CUST[k].name}</button>`).join(' ')} <small>${BTC_CUST[S.btcCust].desc} 换方式 ⚡${ECOST.trade}</small></div>
@@ -75,7 +85,7 @@ function invAssetsHTML(){
         <button class="btn small" onclick="doInvTrade('btc','buy')">买入</button><button class="btn small" onclick="doInvTrade('btc','sell')">卖出</button>
         <button class="btn small" onclick="showBtcInfo()">历史</button></div></div>`;
   }
-  return h;
+  return B;
 }
 function doInvTrade(asset, action){
   const el = document.getElementById('amt-' + asset), amt = el ? +el.value : 0;

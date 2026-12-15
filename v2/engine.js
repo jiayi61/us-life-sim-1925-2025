@@ -906,9 +906,10 @@ function sellHouse(i){
 }
 
 // ═════════ 投资方式逐步解锁 ═════════
+// 节奏：第 2 季讲储蓄，第 3 季讲时间，第 4 季国债，第 5 季股票，第 6 季恋爱（财商高的人国债、股票各早一季）
 const UNLOCKS = [
-  { k:'bonds',  when:()=> qi(S.year, S.q) >= qi(1925, 3) || S.a.fin >= 40 },
-  { k:'stocks', when:()=> qi(S.year, S.q) >= qi(1926, 1) || S.a.fin >= 45 },
+  { k:'bonds',  when:()=> qi(S.year, S.q) >= qi(1925, 4) || (S.a.fin >= 40 && qi(S.year, S.q) >= 1) },
+  { k:'stocks', when:()=> qi(S.year, S.q) >= qi(1926, 1) || (S.a.fin >= 45 && qi(S.year, S.q) >= 2) },
   { k:'home',   when:()=> S.age >= 21 || S.married || S.cash + S.savings > S.housePx * 0.5 },
   { k:'rental', when:()=> S.unlocked.home && (qi(S.year, S.q) >= qi(1927, 1) || S.a.fin >= 50) },
   { k:'margin', when:()=> S.unlocked.stocks && qi(S.year, S.q) >= qi(1927, 2) },
@@ -916,13 +917,24 @@ const UNLOCKS = [
   { k:'gold',   when:()=> S.year >= 1975 },
   { k:'mayday', when:()=> qi(S.year, S.q) >= qi(1975, 2) && S.unlocked.stocks, info:true },
   { k:'index',  when:()=> qi(S.year, S.q) >= qi(1976, 3) && S.unlocked.stocks, info:true },
-  { k:'dating', when:()=> qi(S.year, S.q) >= qi(START_YEAR, 2) || S.gen > 0, life:true },
+  { k:'dating', when:()=> qi(S.year, S.q) >= qi(START_YEAR + 1, 2) || S.gen > 0, life:true },
   { k:'family', when:()=> S.married, life:true },
   { k:'draft',  when:()=> S.gender === 'M' && !!draftPeriod(S.year, S.q), life:true },
 ];
+// 新的投资方式：开局第一季不出现，头五年每季最多出现一种（一次只学一样）；人生阶段和市场新闻不受限制
 function checkUnlocks(){
-  const out = [];
-  for (const u of UNLOCKS) if (!S.unlocked[u.k] && u.when()){ S.unlocked[u.k] = true; out.push(u.k); }
+  const out = [], t = qi(S.year, S.q);
+  let inv = 0;
+  for (const u of UNLOCKS){
+    if (S.unlocked[u.k] || !u.when()) continue;
+    // 开局的头几年（第一代，1930 年以前）新的投资方式一季最多出一个，第一季一个都不出；之后完全按历史
+    if (!u.life && !u.info && S.gen === 0 && t < qi(START_YEAR + 5, 1)){
+      if (t === 0) continue;
+      if (inv >= 1) continue;
+      inv++;
+    }
+    S.unlocked[u.k] = true; out.push(u.k);
+  }
   return out;
 }
 // 截至目前的历史统计（不剧透未来）

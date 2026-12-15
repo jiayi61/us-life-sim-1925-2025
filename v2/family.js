@@ -490,7 +490,7 @@ function breakUp(){
 function meetQuarter(important, notes){
   const D_ = S.dating;
   D_.pool = D_.pool.filter(c => nowQ() - c.metQ < 4);            // 一年没联系，就淡了
-  if (S.married || S.mil || S.age < 16 || !D_.looking) return;
+  if (S.married || S.mil || S.age < 16 || !D_.looking || !S.unlocked.dating) return;   // 恋爱这一项出现以前不认识新的人
   const order = CH_ORDER.map(ch => [ch, RNG()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   let met = 0;
   for (const ch of order){
